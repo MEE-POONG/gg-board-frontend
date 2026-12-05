@@ -1,0 +1,133 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { Socket } from 'socket.io-client';
+import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage } from './game-client-protocol';
+import './game-client-frame.css';
+
+const roomActions = new Set([
+  'game:action', 'game:refresh', 'game:resign',
+  'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pick-order',
+  'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
+  'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
+  'room:set-spectators', 'room:shuffle-board', 'room:start',
+]);
+
+type Props = {
+  url: string;
+  state: GameClientState;
+  socket?: Socket | null;
+  send: (event: string, payload?: object) => Promise<boolean>;
+  onLeft: () => void;
+  onResults?: (gameId: string, variant?: string) => void;
+};
+
+export default function GameClientFrame({ url, state, socket, send, onLeft, onResults }: Props) {
+  const iframe = useRef<HTMLIFrameElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [height, setHeight] = useState(280);
+  const modal = state.kind === 'create';
+  const src = typeof url === 'string' && /^\/(?![\/\\])[^\\]*$/.test(url) ? url : null;
+
+  function post(message: HostMessage, target = iframe.current?.contentWindow) {
+    target?.postMessage({ channel: gameClientChannel, message }, location.origin);
+  }
+
+  const receive = useEffectEvent(async (event: MessageEvent) => {
+    const target = iframe.current?.contentWindow;
+    if (!target || event.source !== target || event.origin !== location.origin || event.data?.channel !== gameClientChannel) return;
+    const message: GameMessage = event.data.message;
+    switch (message?.type) {
+      case 'ready':
+        setReady(true);
+        setFailed(false);
+        post({ type: 'state', state }, target);
+        break;
+      case 'resize':
+        if (Number.isFinite(message.height)) setHeight(Math.max(1, message.height));
+        break;
+      case 'action': {
+        const allowed = modal ? message.event === 'room:create' : roomActions.has(message.event);
+        const ok = allowed && await send(message.event, message.payload).catch(() => false);
+        if (target === iframe.current?.contentWindow) post({ type: 'result', id: message.id, ok }, target);
+        break;
+      }
+      case 'input':
+        if (state.kind !== 'room' || state.spectating || !socket?.connected) break;
+        if (message.event === 'pool:aim') socket.volatile.emit(message.event, message.payload);
+        if (message.event === 'tank:input' || message.event === 'rt:input') socket.emit(message.event, message.payload);
+        break;
+      case 'leave':
+        onLeft();
+        break;
+      case 'results':
+        onResults?.(message.gameId, message.variant);
+        break;
+    }
+  });
+
+  useEffect(() => {
+    const handler = (event: MessageEvent) => { void receive(event); };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, []);
+
+  useEffect(() => {
+    if (ready) post({ type: 'state', state });
+  }, [ready, state]);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    return () => element.close();
+  }, [modal]);
+
+  useEffect(() => {
+    if (!src || ready) return;
+    const timer = window.setTimeout(() => setFailed(true), 15_000);
+    return () => window.clearTimeout(timer);
+  }, [attempt, ready, src]);
+
+  useEffect(() => {
+    if (!socket || !ready) return;
+    const listeners = frameEvents.map(event => {
+      const handler = (payload: unknown) => post({ type: 'frame', event, payload });
+      socket.on(event, handler);
+      return () => socket.off(event, handler);
+    });
+    return () => listeners.forEach(unsubscribe => unsubscribe());
+  }, [socket, ready]);
+
+  const frame = <>
+    {(!ready || failed || !src) && <div className="game-client-status" role="status">
+      {failed || !src ? <>
+        <p>เปิดหน้าจอเกมไม่สำเร็จ</p>
+        {src && <button type="button" className="button secondary" onClick={() => {
+          setFailed(false);
+          setReady(false);
+          setAttempt(value => value + 1);
+        }}>ลองอีกครั้ง</button>}
+        {modal && <button type="button" className="button secondary" onClick={onLeft}>ปิด</button>}
+      </> : <p>กำลังเปิดหน้าจอเกม…</p>}
+    </div>}
+    {src && <iframe
+      key={attempt}
+      ref={iframe}
+      src={src}
+      title={state.kind === 'room' ? state.room.gameName : 'สร้างห้องเล่น'}
+      allowFullScreen
+      className={`game-client-frame${ready ? '' : ' game-client-pending'}`}
+      style={modal ? undefined : { height }}
+      onError={() => setFailed(true)}
+    />}
+  </>;
+
+  return modal ? <dialog
+    ref={dialog}
+    className="game-client-dialog"
+    aria-label="สร้างห้องเล่น"
+    onCancel={event => { event.preventDefault(); if (!state.busy) onLeft(); }}
+  >{frame}</dialog> : frame;
+}

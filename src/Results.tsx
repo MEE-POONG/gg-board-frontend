@@ -1,0 +1,305 @@
+import { useEffect, useMemo, useState } from 'react';
+import { BarChart3, Crown, Medal, Trophy } from 'lucide-react';
+import type { Game, GameStat, Leaderboard, MatchRecord } from './types';
+import { api, date, num } from './lib';
+import { Avatar, Empty } from './ui';
+import GamePickerButton from './GamePickerButton';
+import { RESULT_LABEL, resultOf, scoreUnitFor } from './matchResults';
+
+
+export default function Results({
+  games,
+  matches,
+  gameStats = [],
+  memberId,
+  initialGameId,
+  initialVariant = 'all',
+}: {
+  games: Game[];
+  matches: MatchRecord[];
+  gameStats?: GameStat[];
+  memberId?: string | null;
+  initialGameId?: string;
+  initialVariant?: string;
+}) {
+  const defaultGame = initialGameId || gameStats[0]?.gameId || games.find(g => g.releaseStatus === 'available')?.id || games[0]?.id || '';
+  const [gameId, setGameId] = useState(defaultGame);
+  const [variant, setVariant] = useState(initialVariant || 'all');
+  const [metric, setMetric] = useState<'points' | 'game'>('points');
+  const [board, setBoard] = useState<Leaderboard | null>(null);
+  const [error, setError] = useState('');
+
+  // Sync automatically whenever the caller passes a new active game context (e.g. room game or clicked game).
+  useEffect(() => {
+    if (initialGameId && games.some(g => g.id === initialGameId)) {
+      setGameId(initialGameId);
+    }
+  }, [initialGameId, games]);
+
+  useEffect(() => {
+    setVariant(initialVariant || 'all');
+  }, [gameId, initialVariant]);
+  // Rank by the real in-game score (e.g. Block Drop points, Poker chips) whenever the game has one.
+  useEffect(() => {
+    setMetric(board?.scoreUnit && board.rows.some(row => row.bestGameScore !== null && row.bestGameScore !== undefined) ? 'game' : 'points');
+  }, [board]);
+
+  useEffect(() => {
+    if (!gameId) return;
+    let live = true;
+    setError('');
+    setBoard(null);
+    const qs = variant && variant !== 'all' ? `?variant=${encodeURIComponent(variant)}` : '';
+    void api<Leaderboard>(`/public/leaderboard/${encodeURIComponent(gameId)}${qs}`)
+      .then(data => {
+        if (live) setBoard(data);
+      })
+      .catch(e => {
+        if (live) setError(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [gameId, variant, matches]);
+
+  const solo = board?.mode === 'singleplayer';
+  const unit = board?.scoreUnit || null;
+  const byGameScore = metric === 'game' && !!unit;
+  // Leaderboard rows for the chosen metric: competition points (default) or best in-game score.
+  const rows = useMemo(() => {
+    if (!board) return [];
+    if (!byGameScore) return board.rows.map(row => ({ ...row, shown: row.value }));
+    return board.rows
+      .filter(row => row.bestGameScore !== null && row.bestGameScore !== undefined)
+      .map(row => ({ ...row, shown: row.bestGameScore as number }))
+      .sort((a, b) => b.shown - a.shown || b.wins - a.wins)
+      .map((row, index) => ({ ...row, rank: index + 1 }));
+  }, [board, byGameScore]);
+  const valueLabel = byGameScore ? `${unit}สูงสุด` : solo ? 'คะแนนสูงสุด' : 'คะแนนแข่งขัน';
+  const valueUnit = byGameScore ? unit! : 'คะแนน';
+
+
+
+  return (
+    <section className="results-view">
+      <div className="results-heading" id="results-leaderboard">
+        <div>
+          <h2>
+            <Trophy size={22} />
+            อันดับผู้เล่น
+          </h2>
+          <p>
+            {byGameScore
+              ? `จัดอันดับด้วย${unit}สูงสุดที่เคยทำได้ใน 1 เกม · วิธีนับ: ${board?.scoreRule || unit}`
+              : solo
+                ? 'จัดอันดับด้วยคะแนนสูงสุดที่เซิร์ฟเวอร์ยืนยัน'
+                : 'ชนะ 3 คะแนน · เสมอ 1 คะแนน · แพ้ 0 คะแนน'}{' '}
+            · ไม่รวมการทดลองของแอดมิน
+          </p>
+        </div>
+        <div className="results-filters">
+          {!!board?.variants?.length && (
+            <div className="view-toggle" role="group" aria-label="กรองอันดับตามโหมดเกม">
+              {board.variants.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={variant === item.id ? 'selected' : ''}
+                  aria-pressed={variant === item.id}
+                  onClick={() => setVariant(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {unit && (
+            <div className="view-toggle" role="group" aria-label="เลือกวิธีจัดอันดับ">
+              <button type="button" className={!byGameScore ? 'selected' : ''} aria-pressed={!byGameScore} onClick={() => setMetric('points')}>
+                แพ้-ชนะ
+              </button>
+              <button type="button" className={byGameScore ? 'selected' : ''} aria-pressed={byGameScore} onClick={() => setMetric('game')}>
+                {unit}สูงสุด
+              </button>
+            </div>
+          )}
+          <GamePickerButton
+            label="เกมที่ดูอันดับ"
+            title="เลือกเกมดูอันดับ"
+            description="เลือกเกมเพื่อดูอันดับผู้เล่นและสถิติของคุณในเกมนั้น"
+            games={[...games].sort((a, b) => Number(gameStats.some(s => s.gameId === b.id)) - Number(gameStats.some(s => s.gameId === a.id)))}
+            value={gameId}
+            onChange={setGameId}
+            notes={Object.fromEntries(gameStats.map(s => [s.gameId, `เล่นแล้ว ${s.played} ครั้ง${s.rank ? ` · อันดับ #${s.rank}` : ''}`]))}
+          />
+        </div>
+      </div>
+
+      {error && <p className="form-error">{error}</p>}
+
+      <div className="podium" aria-label="ผู้เล่นสามอันดับแรก">
+        {[1, 2, 3].map(rank => {
+          const row = rows[rank - 1];
+          return (
+            <article className={`podium-place place-${rank}`} key={rank} aria-label={`อันดับ ${rank}`}>
+              <div className="podium-player">
+                {row ? (
+                  <>
+                    <Avatar name={row.name} index={rank - 1} />
+                    <h3>{row.name}</h3>
+                    <strong>
+                      {num(row.shown)} <small>{valueUnit}</small>
+                    </strong>
+                    <p>
+                      เล่น {row.played} ครั้ง · ชนะ {row.wins} ครั้ง
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <Trophy className="empty-trophy" size={32} />
+                    <h3>{board ? 'ยังไม่มีผู้เล่น' : error ? 'โหลดอันดับไม่ได้' : 'กำลังโหลด…'}</h3>
+                    {board && <p>เล่นเกมจบเพื่อขึ้นอันดับ</p>}
+                  </>
+                )}
+              </div>
+              <div className="podium-step">
+                {rank === 1 ? <Crown size={22} /> : <Medal size={18} />}
+                <b>อันดับ {rank}</b>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {!!rows.length && (
+        <div className="panel leaderboard-table">
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>อันดับ</th>
+                  <th>ผู้เล่น</th>
+                  <th>{valueLabel}</th>
+                  <th>เล่น</th>
+                  <th>{solo ? 'ชนะ' : 'ชนะ / เสมอ / แพ้'}</th>
+                  {unit && !byGameScore && <th>{unit}สูงสุด</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(row => (
+                  <tr key={row.memberId} className={row.memberId === memberId ? 'is-me' : ''}>
+                    <td>
+                      <strong>#{row.rank}</strong>
+                    </td>
+                    <td>
+                      {row.name}
+                      {row.memberId === memberId && <small className="me-tag"> (คุณ)</small>}
+                    </td>
+                    <td>
+                      <strong className="board-value">{num(row.shown)} <small>{valueUnit}</small></strong>
+                    </td>
+                    <td>{row.played}</td>
+                    <td>
+                      {solo ? (
+                        row.wins
+                      ) : (
+                        <span className="wdl">
+                          <b className="stat-win">{row.wins}</b> / {row.draws} / <b className="stat-loss">{row.losses}</b>
+                        </span>
+                      )}
+                    </td>
+                    {unit && !byGameScore && <td>{row.bestGameScore !== null ? num(row.bestGameScore) : '—'}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {memberId && <MyGameStats stat={gameStats.find(stat => stat.gameId === gameId)} gameName={board?.gameName || games.find(g => g.id === gameId)?.name || ''} matches={matches.filter(m => m.game_id === gameId)} memberId={memberId} />}
+
+    </section>
+  );
+}
+
+/** My statistics for one game: totals, win rate, best scores, streaks and recent form, from the server stats and my match history. */
+function MyGameStats({ stat, gameName, matches, memberId }: { stat?: GameStat; gameName: string; matches: MatchRecord[]; memberId: string }) {
+  const finished = matches.filter(m => m.status === 'completed');
+  const solo = stat ? stat.mode === 'singleplayer' : finished[0]?.mode === 'singleplayer';
+  const kinds = finished.map(m => resultOf(m, memberId)); // newest first
+  const form = kinds.slice(0, 10);
+  let streak = 0;
+  for (const kind of kinds) { if (kind === kinds[0]) streak++; else break; }
+  let bestWinStreak = 0, run = 0;
+  for (const kind of [...kinds].reverse()) { run = kind === 'win' ? run + 1 : 0; bestWinStreak = Math.max(bestWinStreak, run); }
+  const mine = finished.map(m => m.scores.find(s => s.member_id === memberId)).filter((s): s is MatchRecord['scores'][number] => !!s);
+  const unit = finished.map(scoreUnitFor).find(Boolean);
+  const gameScores = mine.map(s => s.game_score).filter((v): v is number => typeof v === 'number');
+  const soloScores = solo ? mine.map(s => s.score) : [];
+  const average = (values: number[]) => (values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null);
+  const winRate = stat && stat.played ? Math.round((stat.wins / stat.played) * 100) : null;
+  const unfinished = matches.length - finished.length;
+
+  if (!stat) {
+    return (
+      <section className="panel game-stats-panel">
+        <div className="panel-heading"><div><h2><BarChart3 size={20} />สถิติของฉัน · {gameName}</h2><p>ยังไม่เคยเล่นเกมนี้จนจบ</p></div></div>
+        <Empty title="ยังไม่มีสถิติในเกมนี้" description="เล่นให้จบสักรอบ แล้วคะแนน อัตราชนะ และสถิติจะขึ้นที่นี่" />
+      </section>
+    );
+  }
+  const tiles: { label: string; value: string; hint?: string; tone?: string }[] = solo
+    ? [
+      { label: 'เล่นจบ', value: num(stat.played), hint: unfinished ? `ออกก่อนจบ ${unfinished} ครั้ง` : undefined },
+      { label: 'คะแนนสูงสุด', value: num(stat.bestScore), hint: 'คะแนน', tone: 'gold' },
+      { label: 'คะแนนเฉลี่ย', value: average(soloScores) !== null ? num(average(soloScores)!) : '—', hint: 'จากรอบล่าสุด' },
+      { label: 'รอบล่าสุด', value: soloScores.length ? num(soloScores[0]) : '—', hint: 'คะแนน' },
+      { label: 'อันดับ', value: stat.rank ? `#${stat.rank}` : '—', hint: `จาก ${stat.rankedPlayers} คน`, tone: 'violet' },
+    ]
+    : [
+      { label: 'เล่นจบ', value: num(stat.played), hint: unfinished ? `ออกก่อนจบ ${unfinished} ครั้ง` : undefined },
+      { label: 'อัตราชนะ', value: winRate !== null ? `${winRate}%` : '—', hint: `ชนะ ${stat.wins} · เสมอ ${stat.draws} · แพ้ ${stat.losses}`, tone: 'green' },
+      { label: 'คะแนนแข่งขันรวม', value: num(stat.totalPoints), hint: 'ชนะ 3 · เสมอ 1 · แพ้ 0' },
+      ...(unit ? [
+        { label: `${unit}สูงสุด`, value: stat.bestGameScore !== null ? num(stat.bestGameScore) : '—', hint: 'ในหนึ่งเกม', tone: 'gold' },
+        { label: `${unit}เฉลี่ย`, value: average(gameScores) !== null ? num(average(gameScores)!) : '—', hint: `จาก ${gameScores.length} เกม` },
+      ] : []),
+      { label: 'ชนะติดกันสูงสุด', value: num(bestWinStreak), hint: kinds[0] ? `ตอนนี้${RESULT_LABEL[kinds[0]]}ติดกัน ${streak} ครั้ง` : undefined },
+      { label: 'อันดับ', value: stat.rank ? `#${stat.rank}` : '—', hint: `จาก ${stat.rankedPlayers} คน`, tone: 'violet' },
+    ];
+  return (
+    <section className="panel game-stats-panel" aria-labelledby="game-stats-title">
+      <div className="panel-heading">
+        <div>
+          <h2 id="game-stats-title"><BarChart3 size={20} />สถิติของฉัน · {stat.gameName}</h2>
+          <p>{stat.lastPlayed ? `เล่นล่าสุด ${date(stat.lastPlayed)}` : 'สถิติจากเกมที่เล่นจบแล้ว'}</p>
+        </div>
+      </div>
+      <div className="game-stat-tiles">
+        {tiles.map(tile => (
+          <div key={tile.label} className={`game-stat-tile ${tile.tone ? `tone-${tile.tone}` : ''}`}>
+            <span>{tile.label}</span>
+            <strong>{tile.value}</strong>
+            {tile.hint && <small>{tile.hint}</small>}
+          </div>
+        ))}
+      </div>
+      {!solo && stat.played > 0 && (
+        <div className="game-stat-bar" aria-label={`ชนะ ${stat.wins} เสมอ ${stat.draws} แพ้ ${stat.losses}`}>
+          <i className="win" style={{ flexGrow: stat.wins }} />
+          <i className="draw" style={{ flexGrow: stat.draws }} />
+          <i className="loss" style={{ flexGrow: stat.losses }} />
+        </div>
+      )}
+      {form.length > 0 && (
+        <div className="game-form">
+          <span>ผลล่าสุด</span>
+          <ol aria-label="ผล 10 เกมล่าสุด เรียงจากล่าสุด">
+            {form.map((kind, i) => <li key={i} className={`form-${kind}`} title={RESULT_LABEL[kind]}>{kind === 'win' ? 'W' : kind === 'loss' ? 'L' : kind === 'draw' ? 'D' : '•'}</li>)}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}

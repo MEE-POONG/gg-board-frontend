@@ -1,0 +1,293 @@
+/* System-wide calm, gentle, fluid animations & smooth theme transitions */
+:root {
+  --ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-bounce: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Smooth page-wide cross-fade only while actively switching Light <-> Dark */
+:root.theme-transitioning,
+:root.theme-transitioning body,
+:root.theme-transitioning .sidebar,
+:root.theme-transitioning .topbar,
+:root.theme-transitioning .player-header,
+:root.theme-transitioning .trial-header,
+:root.theme-transitioning .panel,
+:root.theme-transitioning .game-card,
+:root.theme-transitioning .asset-card,
+:root.theme-transitioning .reward-card,
+:root.theme-transitioning .button,
+:root.theme-transitioning .nav-item,
+:root.theme-transitioning .badge,
+:root.theme-transitioning .stat,
+:root.theme-transitioning .notice,
+:root.theme-transitioning .popover,
+:root.theme-transitioning input,
+:root.theme-transitioning select,
+:root.theme-transitioning textarea {
+  transition:
+    background-color 0.34s var(--ease-smooth),
+    color 0.28s var(--ease-smooth),
+    border-color 0.34s var(--ease-smooth),
+    box-shadow 0.34s var(--ease-smooth) !important;
+}
+
+/* Tactile buttons & controls */
+.button,
+.icon-button,
+.nav-item,
+.tabs button,
+.view-toggle button,
+.demo-player,
+.text-button {
+  transition:
+    background-color 0.28s var(--ease-smooth),
+    color 0.28s var(--ease-smooth),
+    border-color 0.28s var(--ease-smooth),
+    box-shadow 0.34s var(--ease-spring),
+    transform 0.32s var(--ease-spring);
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(32, 18, 72, 0.12);
+}
+.button.primary:hover:not(:disabled) {
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--green) 32%, transparent);
+}
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.view-toggle button:active:not(:disabled),
+.demo-player:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.icon-button:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.nav-item {
+  position: relative;
+}
+.nav-item:hover {
+  transform: translateX(2px);
+}
+.nav-item.active {
+  transform: translateX(1px);
+}
+
+.tabs button {
+  position: relative;
+}
+.tabs button:hover {
+  transform: translateY(-1px);
+}
+
+/* Smooth switch toggle */
+.switch {
+  transition: background-color 0.34s var(--ease-smooth), box-shadow 0.3s ease;
+}
+.switch span {
+  transition: transform 0.42s var(--ease-spring), box-shadow 0.3s ease;
+}
+
+/* Elevated cards & interactive surfaces */
+.game-card,
+.asset-card,
+.reward-card {
+  transition:
+    transform 0.44s var(--ease-spring),
+    box-shadow 0.44s var(--ease-spring),
+    border-color 0.34s ease;
+  will-change: transform;
+}
+.game-card:hover,
+.asset-card:hover,
+.reward-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px rgba(28, 18, 62, 0.11);
+  border-color: color-mix(in srgb, var(--green) 36%, var(--line));
+}
+:root[data-theme="dark"] .game-card:hover,
+:root[data-theme="dark"] .asset-card:hover,
+:root[data-theme="dark"] .reward-card:hover {
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
+}
+
+.game-art > svg,
+.game-cover-image,
+.asset-art > svg {
+  transition: transform 0.56s var(--ease-spring), filter 0.4s ease;
+}
+.game-card:hover .game-art > svg {
+  transform: scale(1.04);
+}
+.game-card:hover .game-cover-image {
+  transform: scale(1.03);
+}
+.asset-card:hover .asset-art > svg {
+  transform: scale(1.04);
+}
+
+.stat {
+  transition: transform 0.36s var(--ease-spring), box-shadow 0.36s var(--ease-spring), filter 0.28s ease;
+}
+.stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(32, 18, 72, 0.07);
+}
+
+.room-list-row,
+.achievement-row,
+.mission-row,
+.activity-row,
+tbody tr {
+  transition: background-color 0.2s var(--ease-smooth), transform 0.22s var(--ease-spring);
+}
+.room-list-row:hover {
+  background: color-mix(in srgb, var(--pale) 42%, transparent);
+}
+
+/* Smooth modals, drawers, popovers, and toasts */
+@keyframes gg-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gg-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gg-modal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes gg-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gg-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gg-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.panel,
+.welcome-banner,
+.wallet-summary,
+.mission-banner,
+.player-game-grid > .game-card,
+.game-grid > .game-card {
+  animation: gg-fade-up 0.52s var(--ease-spring) both;
+}
+
+.player-game-grid > .game-card:nth-child(2),
+.game-grid > .game-card:nth-child(2) { animation-delay: 35ms; }
+.player-game-grid > .game-card:nth-child(3),
+.game-grid > .game-card:nth-child(3) { animation-delay: 70ms; }
+.player-game-grid > .game-card:nth-child(4),
+.game-grid > .game-card:nth-child(4) { animation-delay: 105ms; }
+.player-game-grid > .game-card:nth-child(5),
+.game-grid > .game-card:nth-child(5) { animation-delay: 140ms; }
+.player-game-grid > .game-card:nth-child(6),
+.game-grid > .game-card:nth-child(6) { animation-delay: 175ms; }
+
+dialog.drawer[open] {
+  animation: gg-drawer-in 0.46s var(--ease-spring) both;
+}
+dialog.centered-modal[open],
+dialog.game-outcome[open] {
+  animation: gg-modal-pop 0.48s var(--ease-spring) both;
+}
+dialog::backdrop {
+  backdrop-filter: blur(4px);
+  animation: gg-backdrop-in 0.36s ease both;
+}
+
+.popover {
+  transform-origin: top right;
+  animation: gg-popover-in 0.32s var(--ease-spring) both;
+}
+
+.toast {
+  animation: gg-toast-in 0.44s var(--ease-spring) both;
+}
+
+/* Smooth game board micro-interactions */
+.tic-board button,
+.rev-cell,
+.ld-face-btn,
+.tet-touch-btn,
+.arcade-dpad button,
+.room-player-list > span {
+  transition:
+    transform 0.32s var(--ease-spring),
+    background-color 0.28s var(--ease-smooth),
+    border-color 0.28s var(--ease-smooth),
+    box-shadow 0.32s var(--ease-spring);
+}
+.tic-board button:hover:not(:disabled) {
+  transform: scale(1.02);
+}
+.tic-board button:active:not(:disabled),
+.rev-cell.is-legal:active:not(:disabled),
+.tet-touch-btn:active,
+.arcade-dpad button:active {
+  transform: scale(0.96);
+}
+
+.badge,
+.arcade-chip,
+.ld-pill,
+.co-rule-tag {
+  transition: transform 0.2s var(--ease-spring), background-color 0.25s ease, border-color 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-transitioning,
+  :root.theme-transitioning *,
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

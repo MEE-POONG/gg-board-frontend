@@ -1,0 +1,52 @@
+.auth-links { display:flex; flex-wrap:wrap; gap:12px 22px; align-items:center; }
+.login-page.is-office .login-art {
+  background: linear-gradient(155deg, #1b1636 0%, #2b1d54 55%, #12182b 100%);
+  color: #f4f1ff;
+}
+.login-page.is-office .login-art p { color: #cbc4e8; }
+.office-login-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.2);
+  border: 1px solid rgba(196, 181, 253, 0.45);
+  color: #e9d5ff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.login-form { padding-bottom:100px; }
+.auth-office-link {
+  position:fixed;
+  right:max(20px, env(safe-area-inset-right));
+  bottom:max(16px, env(safe-area-inset-bottom));
+  z-index:10;
+  min-height:44px;
+  padding:10px 14px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--page);
+  font-size:.875rem;
+}
+.login-form .notice { margin:0; }
+.login-form .auth-links { margin-bottom:16px; }
+.demo-entry { margin-top:20px; font-size:.86rem; color:var(--muted); }
+.demo-entry summary { cursor:pointer; }
+.login-form small, .game-build small { color:var(--muted); }
+.sidebar nav { min-height:0; overflow:auto; overscroll-behavior:contain; }
+.wallet-page { display:grid; gap:22px; }
+.wallet-methods { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:start; gap:16px; }
+.wallet-methods .settings-form { gap:16px; }
+.wallet-methods input { min-width:0; }
+.role-select { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+.game-build { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
+.game-build span { flex:1; overflow-wrap:anywhere; font-size:.85rem; }
+.game-build small { width:100%; font-size:.77rem; }
+.build-picker { position:relative; cursor:pointer; }
+.build-picker input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+.build-picker:focus-within { outline:2px solid var(--green); outline-offset:2px; }
+.game-fee { color:var(--green); font-weight:700; }
+.login-form .auth-google { display: flex; justify-content: center; width: 100%; margin-top: 12px; }

@@ -1,0 +1,206 @@
+/* Colorful Club: action violet, category colors, and clear semantic states. */
+:root {
+  --green: #6d3ded;
+  --green-dark: #5226c5;
+  --ink: #29334b;
+  --muted: #5f6980;
+  --line: #e6e7f2;
+  --pale: #f0eaff;
+  --chart-line: #8050dd;
+  --chart-fill: #eee6ff;
+  --chart-grid: #e9e8f3;
+  --shadow: 0 12px 40px #38245a19;
+  color: var(--ink);
+  background: #f7f7fc;
+}
+
+body { background: #f7f7fc; }
+h1, h2, h3 { color: #28314b; }
+::selection { background: #e3d5ff; color: #422080; }
+* { scrollbar-color: #c9bee6 #f7f7fc; }
+button:focus-visible, a:focus-visible { outline-color: #8655d8; }
+input:focus, textarea:focus, select:focus { outline-color: #8655d8; }
+.search-box:focus-within { outline-color: #8655d8; }
+
+.sidebar { background: #fdfbff; }
+.brand > span { color: #3b2462; }
+.brand small { color: #766584; }
+.workspace-switch { background: #f5f0ff; border-color: #e8def7; }
+.workspace-dot { background: #e9dcff; color: #6032b6; }
+.workspace-switch small { color: #746482; }
+.nav-item { --nav-color: #6233b2; --nav-wash: #efe7ff; color: #60647c; }
+.nav-item[href="#overview"] { --nav-color: #6d3ded; --nav-wash: #eee5ff; }
+.nav-item[href="#games"] { --nav-color: #086c91; --nav-wash: #e0f5ff; }
+.nav-item[href="#members"] { --nav-color: #a22e74; --nav-wash: #fce5f3; }
+.nav-item[href="#wallet"] { --nav-color: #8a5b09; --nav-wash: #fff2cf; }
+.nav-item[href="#topups"] { --nav-color: #ad4a22; --nav-wash: #ffebdf; }
+.nav-item[href="#achievements"] { --nav-color: #7040c1; --nav-wash: #efe6ff; }
+.nav-item[href="#missions"] { --nav-color: #08776d; --nav-wash: #dff6f0; }
+.nav-item[href="#rewards"] { --nav-color: #bd335b; --nav-wash: #ffe5ed; }
+.nav-item[href="#settings"] { --nav-color: #5964a1; --nav-wash: #e9edff; }
+.nav-item > svg { color: var(--nav-color); }
+.nav-item:hover, .nav-item.active { background: var(--nav-wash); color: var(--nav-color); }
+.nav-count { background: #ffdbad; color: #79470c; }
+.sidebar-note { color: #746285; }
+.sidebar-note strong { color: #6b467d; }
+.sidebar-note > span { color: #776485; }
+.mini-board { color: #8a41c8; background: #f0e4ff; }
+.sidebar-profile small { color: var(--muted); }
+
+.topbar { background: #fff; }
+.breadcrumbs { color: #73758b; }
+.breadcrumbs > strong { color: #4d4269; }
+.demo-label { background: #eee6ff; color: #7043b2; }
+.header-separator { background: #e9e1f3; }
+.bell i { background: #ed6891; }
+.icon-button { color: #737189; }
+.icon-button:hover { background: #f0eaff; color: var(--green); }
+.text-button:hover { color: #4e269a; }
+.secondary { border-color: #dedfec; color: #5b5475; }
+.secondary:hover { background: #f5f0ff; }
+.range-select, .filter-select { color: #696078; border-color: #e1deec; }
+.search-box { border-color: #e1deec; color: #7c7292; }
+.search-box input { color: #4b3b66; }
+.search-box input::placeholder { color: #756b82; }
+input, textarea, select { border-color: #dedbea; color: #49365e; }
+input::placeholder, textarea::placeholder { color: #766a82; }
+.editor-form label, .settings-form label, .login-form label { color: #57456f; }
+.editor-form label small { color: #766780; }
+.upload-zone { background: #f7f2ff; border-color: #a885d5; color: #70409d !important; }
+.checkbox-label input { accent-color: var(--green); }
+
+.welcome-banner { background: #350d72; }
+.welcome-banner::before { background-image: url('/images/board-banner-colorful.png'); }
+.welcome-banner h2 { color: #fff; }
+.welcome-banner p { color: #e0d2ff; }
+.banner-button { border-color: #c9b5f8; background: #ffffff0c; }
+.banner-button:hover { background: #ffffff20; }
+
+.stats-strip { gap: 12px; padding: 23px 0; }
+.stat, .stat:first-child {
+  padding: 15px 17px;
+  border: 0;
+  border-radius: 10px;
+  gap: 13px;
+}
+.stat:nth-child(1) { --metric-ink: #6e3abb; background: #efe6ff; }
+.stat:nth-child(2) { --metric-ink: #086d8d; background: #e0f3ff; }
+.stat:nth-child(3) { --metric-ink: #875809; background: #fff1cf; }
+.stat:nth-child(4) { --metric-ink: #ad472f; background: #ffe6df; }
+.stat strong, .stat.attention strong { color: var(--metric-ink); }
+.stat-icon { color: var(--metric-ink); }
+.stat-label { color: var(--metric-ink); }
+.stat:hover { filter: brightness(.98); }
+.chart-legend i { background: var(--chart-line); }
+.chart-wrap text { fill: #63637f; }
+.panel-heading p strong { color: #7544bc; }
+.activity-icon { background: #eee5ff; color: #8150bd; }
+.activity-1 { background: #fff0d0; color: #8d630b; }
+.activity-2 { background: #e1f3ff; color: #267594; }
+.activity-row strong { color: #4f4266; }
+.tiny-line { background: #d5c6e6; }
+thead { background: #f1edfc; color: #67557f; }
+tbody tr:hover { background: #fbf9ff; }
+td { border-bottom-color: #efedf6; }
+.engine-tag { background: #f4f0fb; border-color: #e7dff3; color: #735a89; }
+.tabs button.selected { color: var(--green); border-bottom-color: var(--green); }
+.tab-count { color: #6a3c9f; background: #eee4ff; }
+.view-toggle .selected { background: #eee5ff; color: #7540b2; }
+.pager { color: #72677f; }
+.page-footer { color: #746b84; }
+
+.mint, .emerald { background: #c5f2e9; color: #08766c; }
+.sand { background: #ffe5b0; color: #98600b; }
+.coral { background: #ffd1c2; color: #b5452b; }
+.blue { background: #cceaff; color: #2a67af; }
+.lavender { background: #e1d0ff; color: #7e3eb9; }
+.yellow { background: #fff0a6; color: #866200; }
+.game-art-letter { color: #141720d9; }
+.game-art.is-poker { background: #c5f2e9; color: #08766c; }
+.game-art.is-poker .board-pattern {
+  background-image: conic-gradient(#08766c26 25%, transparent 0 50%, #08766c26 0 75%, transparent 0);
+  opacity: .9;
+}
+.game-meta span:first-child { background: #f2ebfc; color: #75608b; }
+.game-card-foot { border-top-color: #ece6f4; }
+.board-pattern { opacity: .85; }
+.avatar { background: #e6d9ff; color: #7244ab; }
+.avatar-1 { background: #ffe4b6; color: #8d570b; }
+.avatar-2 { background: #f9d6ed; color: #a13679; }
+.avatar-3 { background: #cfecff; color: #2d6eac; }
+.avatar-4 { background: #ccf2e9; color: #247c6c; }
+
+.coin { color: #875a0e; }
+.coin svg { color: #a27417; }
+.positive { color: #168361 !important; }
+.negative { color: #c03c59 !important; }
+.badge.green { background: #def7ec; color: #176849; }
+.badge.gray { background: #f0eef6; color: #686078; }
+.badge.neutral { background: #f1eafb; color: #76518e; }
+.badge.amber { background: #fff0c7; color: #80550b; }
+.switch { background: #dcd8e7; }
+.switch[aria-checked=true] { background: #199477; }
+.status-switch { color: #6c637b; }
+.wallet-total { background: #efe5ff; color: #7242b3; }
+.wallet-total > span:nth-child(2) { color: #76538e; }
+.wallet-total strong { color: #6434a3; }
+.balance-note { color: #7e6193; }
+.integration-summary > svg { color: #c08c18; }
+.integration-summary strong { color: #765619; }
+.integration-summary span { color: #75657f; }
+.tx-icon.in { background: #e1f7ef; color: #18795c; }
+.tx-icon.out { background: #ffe8ee; color: #b74368; }
+.notice { background: #f0e9ff; color: #71508f; }
+.topup-notice { background: #fff0d2 !important; color: #875b18 !important; }
+.provider-mark { color: #ae7b15; }
+.provider-mark p, .settings-content > p, .settings-list dt { color: var(--muted); }
+.settings-list dd { color: #6e428b; }
+
+.achievement-medal { background: #fff0bd; color: #a47508; }
+.medal-1 { background: #dfebff; color: #4e76bf; }
+.medal-2 { background: #f0dfff; color: #9a4ec1; }
+.achievement-condition strong { color: #76538d; }
+.achievement-reward > span:last-child:not(.coin) { color: #805b92; }
+.mission-banner { background: #e7d9ff; color: #7b46b6; }
+.mission-banner h2 { color: #62378d; }
+.mission-banner p { color: #76518f; }
+.mission-banner > svg:last-child { color: #9e75c3; }
+.mission-symbol { background: #e4f6f1; color: #168c7d; }
+.mission-coins > span:first-child { color: #806697; }
+.reward-topline > span { color: #8a568a; }
+.rewards-intro > div { color: #aa3e73; }
+.settings-panel .notice { background: #f4ebff; }
+.toast { background: #503075; box-shadow: 0 8px 35px #38215e25; }
+.toast.error { background: #a83751; }
+.toast > .icon-button { color: #e6d3ff; }
+.form-error { color: #a62c4b; background: #fff0f3; }
+.error-banner { color: #a52e4b; background: #fff0f4; border-color: #f4c7d6; }
+.login-art { background-color: #350d72; background-image: url('/images/board-banner-colorful.png'); }
+.login-art p { color: #e4d6ff; }
+
+.player-onboarding > div:first-child h1 { color: #59357f; }
+.player-title .title-dot { color: #d9518c; }
+.player-perks > span { color: #80538e; }
+.demo-player { border-color: #e5dcf1; }
+.demo-player:hover { background: #f6efff; }
+.player-demo { color: #776181; }
+.room-list-row > svg { color: #8b55b6; }
+.room-player-list > span { border-color: #e7ddf1; }
+.tic-board button { background: #f7f2ff; border-color: #e2d8f3; }
+.tic-board button:not(:disabled):hover { background: #eee1ff; }
+.tic-board .cross { color: #7751cb; }
+.tic-board .nought { color: #e56676; }
+.player-missions .mission-row progress { accent-color: #9770db; }
+.player-achievements .locked .achievement-medal { color: #81718f; background: #f1edf6; }
+
+@media (max-width: 1240px) {
+  .stat, .stat:first-child { padding: 13px 12px; gap: 10px; }
+}
+@media (max-width: 760px) {
+  .stats-strip { gap: 11px; padding: 20px 0; }
+  .stat, .stat:first-child, .stat:nth-child(3) { padding: 13px 12px; gap: 10px; }
+  .stat strong { font-size: 1.45rem; }
+  .stat-label { font-size: .7rem; }
+  .stat-icon svg { width: 20px !important; }
+  .sidebar { background: #fdfbff; }
+}
