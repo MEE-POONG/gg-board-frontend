@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
-import { Search, ShieldCheck, Star, Users } from 'lucide-react';
+import { Check, ChevronDown, LayoutGrid, RotateCcw, Search, ShieldCheck, Star, User, Users, X } from 'lucide-react';
 import type { Game, Room } from './types';
 import { Empty, GameArt } from './ui';
 import { useTheme } from './ThemeToggle';
@@ -8,6 +8,94 @@ import RoomLobby from './RoomLobby';
 import GameClientFrame from './GameClientFrame';
 
 const EMPTY_ROOMS: Room[] = [];
+
+type DropdownOption = {
+  value: string;
+  label: string;
+  count?: number;
+  icon?: ReactNode;
+};
+
+function FilterDropdown({
+  label,
+  value,
+  options,
+  icon,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: DropdownOption[];
+  icon: ReactNode;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const current = options.find(o => o.value === value) ?? options[0];
+  const isFiltered = value !== 'all';
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className={`gg-dropdown ${open ? 'is-open' : ''} ${isFiltered ? 'is-filtered' : ''}`}>
+      <button
+        type="button"
+        className="gg-dropdown-trigger"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen(prev => !prev)}
+      >
+        <span className="gg-dropdown-icon" aria-hidden="true">{icon}</span>
+        <span className="gg-dropdown-text">
+          <small>{label}</small>
+          <strong>{current?.label}</strong>
+        </span>
+        {isFiltered && <i className="gg-dropdown-dot" aria-hidden="true" />}
+        <ChevronDown size={16} className="gg-dropdown-chevron" aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="gg-dropdown-menu" role="listbox" aria-label={label}>
+          {options.map(opt => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                className={`gg-dropdown-option ${active ? 'is-active' : ''}`}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+              >
+                {opt.icon && <span className="gg-dropdown-opt-icon" aria-hidden="true">{opt.icon}</span>}
+                <span className="gg-dropdown-opt-label">{opt.label}</span>
+                {typeof opt.count === 'number' && <em className="gg-dropdown-opt-count">{opt.count}</em>}
+                {active && <Check size={15} className="gg-dropdown-check" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type Props = {
   view: 'games' | 'rooms';
@@ -200,42 +288,82 @@ export default function PlayerGames({
         />
       ) : (
         <>
-          <div className="library-filters player-game-filters">
-            <label className="search-box">
-              <Search size={17} />
+          <div className="gg-filter-bar" role="search" aria-label="ค้นหาและกรองเกม">
+            <div className={`gg-search-field ${query ? 'has-value' : ''}`}>
+              <Search size={17} className="gg-search-icon" aria-hidden="true" />
               <input
+                type="text"
                 aria-label="ค้นหาเกมสำหรับเล่น"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="วันนี้อยากเล่นเกมไหน…"
+                placeholder="ค้นหาชื่อเกมที่อยากเล่น…"
               />
-            </label>
-            <label className="filter-select">
-              <select aria-label="หมวดหมู่เกมสำหรับเล่น" value={category} onChange={e => setCategory(e.target.value)}>
-                <option value="all">ทุกหมวดหมู่</option>
-                {Object.entries(categories).map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="filter-select">
-              <select aria-label="โหมดการเล่น" value={mode} onChange={e => setMode(e.target.value)}>
-                <option value="all">ทุกประเภทการเล่น</option>
-                <option value="singleplayer">เล่นคนเดียว</option>
-                <option value="multiplayer">แข่งขันหลายคน</option>
-              </select>
-            </label>
+              {query && (
+                <button
+                  type="button"
+                  className="gg-search-clear"
+                  aria-label="ล้างคำค้นหา"
+                  onClick={() => setQuery('')}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <FilterDropdown
+              label="หมวดหมู่"
+              value={category}
+              icon={<LayoutGrid size={16} />}
+              options={[
+                { value: 'all', label: 'ทุกหมวดหมู่', count: games.length },
+                ...Object.entries(categories).map(([v, l]) => ({
+                  value: v,
+                  label: l,
+                  count: games.filter(g => g.category === v).length,
+                })),
+              ]}
+              onChange={setCategory}
+            />
+
+            <FilterDropdown
+              label="ประเภทการเล่น"
+              value={mode}
+              icon={mode === 'singleplayer' ? <User size={16} /> : <Users size={16} />}
+              options={[
+                { value: 'all', label: 'ทุกประเภท', count: games.length, icon: <LayoutGrid size={14} /> },
+                { value: 'singleplayer', label: 'เล่นคนเดียว', count: games.filter(g => g.mode === 'singleplayer' || g.minPlayers === 1).length, icon: <User size={14} /> },
+                { value: 'multiplayer', label: 'แข่งขันหลายคน', count: games.filter(g => g.mode === 'multiplayer').length, icon: <Users size={14} /> },
+              ]}
+              onChange={setMode}
+            />
+
             <button
               type="button"
-              className="button secondary favorite-games-filter"
+              className={`gg-fav-toggle ${favoritesOnly ? 'is-active' : ''}`}
               aria-pressed={favoritesOnly}
               onClick={() => setFavoritesOnly(value => !value)}
             >
-              <Star size={17} aria-hidden="true" />
-              เกมที่ชอบ
+              <Star size={16} aria-hidden="true" />
+              <span>เกมที่ชอบ</span>
+              {favoriteGameIds.length > 0 && <em>{favoriteGameIds.length}</em>}
             </button>
+
+            {(query || category !== 'all' || mode !== 'all' || favoritesOnly) && (
+              <button
+                type="button"
+                className="gg-filter-reset"
+                title="ล้างตัวกรองทั้งหมด"
+                onClick={() => {
+                  setQuery('');
+                  setCategory('all');
+                  setMode('all');
+                  setFavoritesOnly(false);
+                }}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                <span>ล้าง</span>
+              </button>
+            )}
           </div>
 
           <div className="player-game-grid">

@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useRef,useState,type ComponentType } from 'react';
 import { io,type Socket } from 'socket.io-client';
-import { ArrowLeft,Check,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,Trophy,Users,Wallet } from 'lucide-react';
+import { ArrowLeft,Check,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,Trophy,Wallet } from 'lucide-react';
 import { api,ApiError,assetTypes,key,num } from './lib';
 import type { Account,Achievement,Asset,Game,GameStat,Inventory,Member,Mission,Reward,Room,MatchRecord,MemberEconomy } from './types';
 import { AssetArt,Avatar,Badge,Coin,Empty,Logo,Toast } from './ui';
@@ -15,8 +15,15 @@ import { rebaseRoomClock } from './games/serverClock';
 type PlayerState={economy:MemberEconomy;member:Member;inventory:Inventory[];missions:Mission[];achievements:Achievement[];matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[]};
 type Catalog={gameClientUrl:string;games:Game[];rewards:Reward[];assets:Asset[];site:{siteName:string};localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
 type NavItem={id:string;label:string;Icon:ComponentType<{size?:number}>};
-const playNav:NavItem[]=[{id:'games',label:'เลือกเกม',Icon:Gamepad2},{id:'rooms',label:'หาห้องเล่น',Icon:Users}];
-const accountNav:NavItem[]=[{id:'wallet',label:'พอยต์ของฉัน',Icon:Wallet},{id:'missions',label:'ภารกิจ',Icon:Flag},{id:'collection',label:'ของสะสมของฉัน',Icon:Medal},{id:'rewards',label:'แลกรางวัล',Icon:Gift},{id:'results',label:'อันดับ & สถิติ',Icon:Trophy},{id:'history',label:'ประวัติการเล่น',Icon:History}];
+const mainNav:NavItem[]=[
+  {id:'games',label:'เลือกเกม',Icon:Gamepad2},
+  {id:'wallet',label:'พอยต์ของฉัน',Icon:Wallet},
+  {id:'missions',label:'ภารกิจ',Icon:Flag},
+  {id:'collection',label:'ของสะสมของฉัน',Icon:Medal},
+  {id:'rewards',label:'แลกรางวัล',Icon:Gift},
+  {id:'results',label:'อันดับ & สถิติ',Icon:Trophy},
+  {id:'history',label:'ประวัติการเล่น',Icon:History},
+];
 function rememberRoom(memberId:string|null|undefined,id:string|null){if(!memberId)return;try{const storageKey=`gg-room-v1:${memberId}`;if(id)sessionStorage.setItem(storageKey,id);else sessionStorage.removeItem(storageKey)}catch{}}
 function legacyFavorites(key:string){
   try{
@@ -27,6 +34,7 @@ function legacyFavorites(key:string){
 export default function Player(){
   const [catalog,setCatalog]=useState<Catalog|null>(null);const [account,setAccount]=useState<Account|null>(null);const [checkingSession,setCheckingSession]=useState(true);const [data,setData]=useState<PlayerState|null>(null);const [rooms,setRooms]=useState<Room[]>([]);const [room,setRoom]=useState<Room|null>(null);const [tab,setTab]=useState('games');const [toast,setToast]=useState<{message:string;error?:boolean}|null>(null);const [launch,setLaunch]=useState('');const [connected,setConnected]=useState(false);const [busy,setBusy]=useState(false);
   const [socket,setSocket]=useState<Socket|null>(null);
+  const [hasAdminSession,setHasAdminSession]=useState(false);
   const [demoMembers,setDemoMembers]=useState<{id:string;name:string}[]>();
   const currentRoom=useRef<string|null>(null);
   // Spectator mode: the room being watched (never one we sit in).
@@ -64,7 +72,7 @@ export default function Player(){
   },[]);
   useEffect(()=>{
     let live=true;
-    api<{account:Account|null;localDemo:boolean;demoMembers:{id:string;name:string}[]}>('/player/session').then(session=>{if(live){setAccount(session.account);setDemoMembers(session.localDemo?session.demoMembers:undefined)}})
+    api<{account:Account|null;isAdmin?:boolean;localDemo:boolean;demoMembers:{id:string;name:string}[]}>('/player/session').then(session=>{if(live){setAccount(session.account);setHasAdminSession(Boolean(session.isAdmin||session.account?.isAdmin));setDemoMembers(session.localDemo?session.demoMembers:undefined)}})
       .catch(e=>{if(live)setToast({message:e.message,error:true})}).finally(()=>{if(live)setCheckingSession(false)});
     return ()=>{live=false};
   },[]);
@@ -168,29 +176,27 @@ export default function Player(){
     try{
       await api('/auth/logout',{player:true});refreshVersion.current++;
       rememberRoom(account?.member_id,null);currentRoom.current=null;
-      setAccount(null);setData(null);setRoom(null);setLaunch('');setRooms([]);setTab('games');setToast(null);
+      setAccount(null);setHasAdminSession(false);setData(null);setRoom(null);setLaunch('');setRooms([]);setTab('games');setToast(null);
     }catch(err){setToast({message:(err as Error).message,error:true})}
   }
   if(checkingSession)return <main className="loading-screen" role="status">กำลังตรวจสอบบัญชี…</main>;
-  if(!account)return <AuthPanel player demoMembers={demoMembers} onSuccess={a=>{setToast(null);setAccount(a)}} failure={toast?.error?toast.message:''}/>;
-  const playing=tab==='games'||tab==='rooms';
-  const openRooms=rooms.filter(r=>r.status==='waiting').length;
+  if(!account)return <AuthPanel player demoMembers={demoMembers} onSuccess={a=>{setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);}} failure={toast?.error?toast.message:''}/>;
+  const playing=tab==='games';
+  const canSeeBackoffice=Boolean(account.isAdmin||hasAdminSession);
   const roomStatus=room?.status==='playing'?'กำลังเล่นอยู่':room?.status==='finished'?'จบเกมแล้ว':room?.status==='order_draw'?'กำลังจับลำดับ':'รอผู้เล่นในห้อง';
-  const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span>{id==='rooms'&&openRooms>0&&<b className="player-nav-count" aria-label={`${openRooms} ห้องที่รอผู้เล่น`}>{openRooms}</b>}</button>;
-  return <div className="player-app"><header className="player-header"><Logo/><a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a><div className="player-account"><ThemeToggle/>{data&&<><Coin value={data.member.balance}/><Avatar name={data.member.name}/><span>{data.member.name}</span></>}{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span></button>;
+  return <div className="player-app"><header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<><Coin value={data.member.balance}/><Avatar name={data.member.name}/><span>{data.member.name}</span></>}{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
       <nav className="player-nav" aria-label="เมนูผู้เล่น">
-        <p className="player-nav-label">เล่นเกม</p>
-        {room?<button type="button" className={`player-room-link ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>setTab('games')}><span className="player-room-icon"><Gamepad2 size={18}/><i className={room.status==='playing'?'live':''}/></span><span className="player-room-text"><small>{roomStatus}</small><strong>{room.name||room.gameName}</strong><em>{room.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${room.code}`}</em></span><ChevronRight size={16}/></button>:watching?<button type="button" className={`player-room-link is-watching ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>setTab('games')}><span className="player-room-icon"><Eye size={18}/><i className={watching.status==='playing'?'live':''}/></span><span className="player-room-text"><small>กำลังรับชม</small><strong>{watching.name||watching.gameName}</strong><em>{watching.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${watching.code}`}</em></span><ChevronRight size={16}/></button>:playNav.map(navButton)}
-        <p className="player-nav-label">บัญชีของฉัน</p>
-        {accountNav.map(navButton)}
+        {room?<button type="button" className={`player-room-link ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>setTab('games')}><span className="player-room-icon"><Gamepad2 size={18}/><i className={room.status==='playing'?'live':''}/></span><span className="player-room-text"><small>{roomStatus}</small><strong>{room.name||room.gameName}</strong><em>{room.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${room.code}`}</em></span><ChevronRight size={16}/></button>:watching?<button type="button" className={`player-room-link is-watching ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>setTab('games')}><span className="player-room-icon"><Eye size={18}/><i className={watching.status==='playing'?'live':''}/></span><span className="player-room-text"><small>กำลังรับชม</small><strong>{watching.name||watching.gameName}</strong><em>{watching.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${watching.code}`}</em></span><ChevronRight size={16}/></button>:null}
+        {(room||watching?mainNav.filter(item=>item.id!=='games'):mainNav).map(navButton)}
       </nav>
     </aside>
     <main className="player-main">
         <div className="player-title"><div><h1>สวัสดี {data?.member.name.split(' ')[0]||'นักเล่น'}<span className="title-dot">.</span></h1><p>วันนี้จะเดินหมากไหน ไปสนุกด้วยกัน</p></div><Badge active={connected}>{connected?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ'}</Badge></div>
         {tab==='wallet'&&data?.economy&&<PlayerWallet economy={data.economy} balance={data.member.balance} refresh={refresh}/>}
-        {playing&&catalog&&data&&<PlayerGames key={account.member_id} view={tab==='rooms'?'rooms':'games'} watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={data.member.balance} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');setTab('results');void refresh()}}/>}
+        {playing&&catalog&&data&&<PlayerGames key={account.member_id} view="games" watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={data.member.balance} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');setTab('results');void refresh()}}/>}
         {tab==='results'&&catalog&&<Results games={catalog.games} matches={data?.matches||[]} gameStats={data?.gameStats||[]} memberId={account.member_id} initialGameId={room?.gameId||resultGameId} initialVariant={resultVariant}/>}
         {tab==='history'&&catalog&&<MatchHistory games={catalog.games} matches={data?.matches||[]} memberId={account.member_id} initialGameId={resultGameId||undefined}/>}
         {tab==='missions'&&<><div className="notice"><CalendarIcon/>ภารกิจรายวันเริ่มใหม่ 00:00 น. รายสัปดาห์เริ่มวันจันทร์ ตามเวลาไทย</div>{(['daily','weekly'] as const).map(c=><section className="player-missions" key={c}><h2>{c==='daily'?'Daily Mission':'Weekly Mission'}</h2>{data?.missions.filter(m=>m.cadence===c).map(m=><article className="panel mission-row" key={m.id}><span className="mission-symbol"><Flag size={25}/></span><div><h3>{m.name}</h3><p>{m.description}</p><progress value={Math.min(m.progress||0,m.target)} max={m.target}/><small>{Math.min(m.progress||0,m.target)}/{m.target} ครั้ง</small></div><Coin value={m.coins}/><button className={`button ${m.claimed?'secondary':'primary'}`} disabled={busy||m.claimed||(m.progress||0)<m.target} onClick={()=>void action(()=>api(`/player/missions/${m.id}/claim`,{}),'รับ coin จากภารกิจแล้ว')}>{m.claimed?<><Check size={16}/>รับแล้ว</>:'รับรางวัล'}</button></article>)}</section>)}</>}
