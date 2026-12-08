@@ -188,7 +188,7 @@ export default function Player(){
       </nav>
     </aside>
     <main className="player-main">
-        <div className="player-title"><div><h1>สวัสดี {data?.member.name.split(' ')[0]||'นักเล่น'}<span className="title-dot">.</span></h1><p>วันนี้จะเดินหมากไหน ไปสนุกด้วยกัน</p></div><Badge active={connected}>{connected?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ'}</Badge></div>
+        <div className="player-title"><div><h1>สวัสดี {data?.member.name.split(' ')[0]||'นักเล่น'}<span className="title-dot">.</span></h1></div></div>
         {tab==='wallet'&&data?.economy&&<PlayerWallet economy={data.economy} balance={data.member.balance} refresh={refresh}/>}
         {playing&&catalog&&data&&<PlayerGames key={account.member_id} view={tab==='rooms'?'rooms':'games'} watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={data.member.balance} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');setTab('results');void refresh()}}/>}
         {tab==='results'&&catalog&&<Results games={catalog.games} matches={data?.matches||[]} gameStats={data?.gameStats||[]} memberId={account.member_id} initialGameId={room?.gameId||resultGameId} initialVariant={resultVariant}/>}
