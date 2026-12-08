@@ -118,6 +118,102 @@
 .player-app .player-game-grid .game-rank-link{font-size:.88rem;margin-top:10px;padding:6px 0}
 :root[data-theme="dark"] .player-app .player-game-grid .game-card-content>p{color:#c3c6da}
 :root[data-theme="dark"] .player-app .player-game-grid .game-meta{color:#d7d9ea}
+
+/* Image-only poster game cards on Frontend with hover title & player-count reveal */
+.player-app .player-game-grid>.game-card.is-poster-card{
+  position:relative;
+  overflow:hidden;
+  border-radius:16px;
+  padding:0;
+  border:1px solid var(--line);
+  background:#0f172a;
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.player-app .player-game-grid>.game-card.is-poster-card:hover,
+.player-app .player-game-grid>.game-card.is-poster-card:focus-within{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--green) 55%,var(--line));
+  box-shadow:0 14px 30px rgba(15,23,42,.28);
+}
+.player-app .player-game-grid>.game-card.is-poster-card .game-favorite-button{
+  z-index:3;
+  inset:10px 10px auto auto;
+  width:40px;
+  height:40px;
+}
+.game-poster-trigger{
+  position:relative;
+  display:block;
+  width:100%;
+  padding:0;
+  border:0;
+  background:transparent;
+  text-align:left;
+  cursor:pointer;
+}
+.game-poster-trigger:disabled{cursor:wait}
+.game-poster-trigger .game-art.large{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:16/10;
+  border-radius:0;
+  transition:transform .32s ease;
+}
+.game-card.is-poster-card:hover .game-poster-trigger .game-art.large,
+.game-card.is-poster-card:focus-within .game-poster-trigger .game-art.large{
+  transform:scale(1.045);
+}
+.game-poster-overlay{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  align-items:flex-start;
+  gap:7px;
+  padding:16px;
+  background:linear-gradient(180deg,rgba(8,11,24,.04) 28%,rgba(8,11,24,.78) 76%,rgba(8,11,24,.94) 100%);
+  opacity:0;
+  transform:translateY(6px);
+  transition:opacity .2s ease,transform .2s ease;
+  pointer-events:none;
+}
+.game-card.is-poster-card:hover .game-poster-overlay,
+.game-card.is-poster-card:focus-within .game-poster-overlay{
+  opacity:1;
+  transform:translateY(0);
+}
+.game-poster-overlay h2{
+  margin:0;
+  font-size:1.06rem;
+  font-weight:800;
+  line-height:1.35;
+  color:#ffffff;
+  text-shadow:0 2px 8px rgba(0,0,0,.55);
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  overflow:hidden;
+}
+.game-poster-players{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 10px;
+  border-radius:999px;
+  background:rgba(124,58,237,.88);
+  border:1px solid rgba(255,255,255,.28);
+  color:#ffffff;
+  font-size:.76rem;
+  font-weight:700;
+  backdrop-filter:blur(6px);
+}
+@media(hover:none){
+  .game-poster-overlay{opacity:1;transform:none}
+}
 :root[data-theme="dark"] .player-app .player-game-grid .game-classification>span{color:var(--violet);background:var(--wash-violet)}
 @media(max-width:760px){
 .player-app .player-game-grid .game-card-content>h2{font-size:1.15rem}

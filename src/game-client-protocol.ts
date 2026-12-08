@@ -7,7 +7,20 @@ export type InputEvent = 'tank:input' | 'rt:input' | 'pool:aim';
 
 export type GameClientState =
   | { kind: 'room'; room: Room; spectating: boolean; games: Game[]; memberId: string | null; busy: boolean; connected: boolean; launch: string }
-  | { kind: 'create'; games: Game[]; fixedGameId?: string; busy: boolean };
+  | { kind: 'create'; games: Game[]; fixedGameId?: string; busy: boolean }
+  | {
+      kind: 'standalone';
+      gameId: string;
+      game: Game;
+      room: Room | null;
+      spectating: boolean;
+      rooms: Room[];
+      memberId: string | null;
+      memberName: string;
+      balance?: number;
+      busy: boolean;
+      connected: boolean;
+    };
 
 export type HostMessage =
   | { type: 'state'; state: GameClientState }

@@ -10,6 +10,10 @@ const roomActions = new Set([
   'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
   'room:set-spectators', 'room:shuffle-board', 'room:start',
 ]);
+const standaloneActions = new Set([
+  ...roomActions,
+  'room:create', 'room:join', 'room:quick-join', 'room:spectate', 'room:unspectate',
+]);
 
 type Props = {
   url: string;
@@ -48,16 +52,24 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         if (Number.isFinite(message.height)) setHeight(Math.max(1, message.height));
         break;
       case 'action': {
-        const allowed = modal ? message.event === 'room:create' : roomActions.has(message.event);
+        const allowed = modal
+          ? message.event === 'room:create'
+          : state.kind === 'standalone'
+            ? standaloneActions.has(message.event)
+            : roomActions.has(message.event);
         const ok = allowed && await send(message.event, message.payload).catch(() => false);
         if (target === iframe.current?.contentWindow) post({ type: 'result', id: message.id, ok }, target);
         break;
       }
-      case 'input':
-        if (state.kind !== 'room' || state.spectating || !socket?.connected) break;
+      case 'input': {
+        const canInput =
+          (state.kind === 'room' && !state.spectating) ||
+          (state.kind === 'standalone' && Boolean(state.room) && !state.spectating);
+        if (!canInput || !socket?.connected) break;
         if (message.event === 'pool:aim') socket.volatile.emit(message.event, message.payload);
         if (message.event === 'tank:input' || message.event === 'rt:input') socket.emit(message.event, message.payload);
         break;
+      }
       case 'leave':
         onLeft();
         break;
@@ -116,7 +128,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       key={attempt}
       ref={iframe}
       src={src}
-      title={state.kind === 'room' ? state.room.gameName : 'สร้างห้องเล่น'}
+      title={state.kind === 'room' ? state.room.gameName : state.kind === 'standalone' ? state.game.name : 'สร้างห้องเล่น'}
       allowFullScreen
       className={`game-client-frame${ready ? '' : ' game-client-pending'}`}
       style={modal ? undefined : { height }}

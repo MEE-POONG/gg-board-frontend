@@ -9,6 +9,7 @@ const backendPaths = [
   '/api/game-builds/:path*',
   '/api/game-build-files/:path*',
   '/images/games/:path*',
+  '/games/:path*',
   '/game-client',
   '/game-client-assets/:path*',
 ];
