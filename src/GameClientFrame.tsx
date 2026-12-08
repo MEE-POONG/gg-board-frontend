@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage } from './game-client-protocol';
+import { useTheme } from './ThemeToggle';
 import './game-client-frame.css';
 
 const roomActions = new Set([
@@ -30,7 +31,9 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [height, setHeight] = useState(280);
+  const [height, setHeight] = useState(state.kind === 'standalone' ? 660 : 280);
+  const lastPostedJson = useRef<string>('');
+  const theme = useTheme();
   const modal = state.kind === 'create';
   const src = typeof url === 'string' && /^\/(?![\/\\])[^\\]*$/.test(url) ? url : null;
 
@@ -46,10 +49,15 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       case 'ready':
         setReady(true);
         setFailed(false);
+        lastPostedJson.current = JSON.stringify(state);
         post({ type: 'state', state }, target);
+        post({ type: 'theme', theme }, target);
         break;
       case 'resize':
-        if (Number.isFinite(message.height)) setHeight(Math.max(1, message.height));
+        if (Number.isFinite(message.height)) {
+          const next = Math.max(1, Math.ceil(message.height));
+          setHeight(prev => (Math.abs(prev - next) >= 2 ? next : prev));
+        }
         break;
       case 'action': {
         const allowed = modal
@@ -86,8 +94,16 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   }, []);
 
   useEffect(() => {
-    if (ready) post({ type: 'state', state });
+    if (!ready) return;
+    const nextJson = JSON.stringify(state);
+    if (nextJson === lastPostedJson.current) return;
+    lastPostedJson.current = nextJson;
+    post({ type: 'state', state });
   }, [ready, state]);
+
+  useEffect(() => {
+    if (ready) post({ type: 'theme', theme });
+  }, [ready, theme]);
 
   useEffect(() => {
     const element = dialog.current;

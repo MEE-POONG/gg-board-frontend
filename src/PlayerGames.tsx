@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { Search, ShieldCheck, Star, Users } from 'lucide-react';
 import type { Game, Room } from './types';
 import { Empty, GameArt } from './ui';
+import { useTheme } from './ThemeToggle';
 import RoomLobby from './RoomLobby';
 import GameClientFrame from './GameClientFrame';
+
+const EMPTY_ROOMS: Room[] = [];
 
 type Props = {
   view: 'games' | 'rooms';
@@ -65,12 +68,41 @@ export default function PlayerGames({
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [roomCreation, setRoomCreation] = useState<{ gameId?: string } | null>(null);
   const [openStandaloneId, setOpenStandaloneId] = useState<string | null>(null);
+  const theme = useTheme();
 
   const activeRoom = room || watching;
   const activeRoomGame = activeRoom ? games.find(g => g.id === activeRoom.gameId) ?? null : null;
   const standaloneGame =
     (activeRoomGame?.embedUrl ? activeRoomGame : null) ??
     (openStandaloneId ? games.find(g => g.id === openStandaloneId && Boolean(g.embedUrl)) ?? null : null);
+
+  const matchedRoom = standaloneGame && activeRoom && activeRoom.gameId === standaloneGame.id ? activeRoom : null;
+  const isSpectatingThis = Boolean(standaloneGame && !room && watching && watching.gameId === standaloneGame.id);
+
+  // Isolate each game completely: while inside a room/match, NEVER forward unrelated rooms:list updates into the iframe;
+  // while on the game's menu, forward ONLY rooms belonging to that specific gameId.
+  const standaloneRooms = useMemo(() => {
+    if (!standaloneGame || matchedRoom) return EMPTY_ROOMS;
+    return rooms.filter(r => r.gameId === standaloneGame.id);
+  }, [standaloneGame, matchedRoom, rooms]);
+
+  const standaloneState = useMemo(() => {
+    if (!standaloneGame) return null;
+    return {
+      kind: 'standalone' as const,
+      gameId: standaloneGame.id,
+      game: standaloneGame,
+      room: matchedRoom,
+      spectating: isSpectatingThis,
+      rooms: standaloneRooms,
+      memberId,
+      memberName,
+      balance,
+      theme,
+      busy,
+      connected,
+    };
+  }, [standaloneGame, matchedRoom, isSpectatingThis, standaloneRooms, memberId, memberName, balance, theme, busy, connected]);
 
   useEffect(() => {
     if (activeRoom?.id || standaloneGame?.id) {
@@ -102,27 +134,13 @@ export default function PlayerGames({
     .sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
 
   // Standalone embedded game (e.g. Block Drop under /games/block-drop): entire menu, lobby, settings, skins & gameplay live inside the game!
-  if (standaloneGame && standaloneGame.embedUrl) {
-    const matchedRoom = activeRoom && activeRoom.gameId === standaloneGame.id ? activeRoom : null;
-    const isSpectatingThis = Boolean(!room && watching && watching.gameId === standaloneGame.id);
+  if (standaloneGame && standaloneGame.embedUrl && standaloneState) {
     return (
       <div id="player-room">
         <GameClientFrame
           key={`standalone:${standaloneGame.id}`}
           url={standaloneGame.embedUrl}
-          state={{
-            kind: 'standalone',
-            gameId: standaloneGame.id,
-            game: standaloneGame,
-            room: matchedRoom,
-            spectating: isSpectatingThis,
-            rooms,
-            memberId,
-            memberName,
-            balance,
-            busy,
-            connected,
-          }}
+          state={standaloneState}
           socket={socket}
           send={send}
           onLeft={() => {

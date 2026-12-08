@@ -18,12 +18,14 @@ export type GameClientState =
       memberId: string | null;
       memberName: string;
       balance?: number;
+      theme?: 'light' | 'dark';
       busy: boolean;
       connected: boolean;
     };
 
 export type HostMessage =
   | { type: 'state'; state: GameClientState }
+  | { type: 'theme'; theme: 'light' | 'dark' }
   | { type: 'frame'; event: FrameEvent; payload: unknown }
   | { type: 'result'; id: number; ok: boolean };
 
