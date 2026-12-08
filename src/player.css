@@ -466,3 +466,398 @@ html:has(.play-stage.is-active){overflow:hidden}
 .game-picker-note{display:block;font-size:.72rem;font-weight:600;color:var(--green);margin-top:2px}
 :root[data-theme="dark"] .game-picker-card .game-picker-thumb.game-picker-all-thumb{background:linear-gradient(135deg,var(--wash-violet),var(--wash-blue));color:var(--violet)}
 @media(max-width:760px){.game-picker-trigger{min-width:0;width:100%;max-width:none}}
+
+/* ============================================================================
+   Custom G&G BOARD Search & Dropdown Filter Bar (Light & Dark Theme Native)
+   ============================================================================ */
+.gg-filter-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 22px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 20px rgba(45, 29, 86, 0.06);
+}
+:root[data-theme="dark"] .gg-filter-bar {
+  background: rgba(28, 28, 43, 0.92);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.gg-search-field {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 12px 0 14px;
+  border-radius: 12px;
+  background: var(--surface-soft, #f4f1fc);
+  border: 1.5px solid transparent;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.gg-search-field:focus-within {
+  background: var(--surface, #fff);
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
+}
+.gg-search-icon {
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+.gg-search-field:focus-within .gg-search-icon {
+  color: var(--green);
+}
+.gg-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.gg-search-field input::placeholder {
+  color: var(--muted);
+}
+.gg-search-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.gg-search-clear:hover {
+  background: color-mix(in srgb, var(--green) 22%, transparent);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .gg-search-field {
+  background: #141422;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+:root[data-theme="dark"] .gg-search-field:focus-within {
+  background: #18182a;
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px rgba(188, 156, 255, 0.18);
+}
+:root[data-theme="dark"] .gg-search-field:focus-within .gg-search-icon {
+  color: var(--violet);
+}
+
+/* Custom Dropdown */
+.gg-dropdown {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 175px;
+}
+.gg-dropdown-trigger {
+  width: 100%;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface, #fff);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.gg-dropdown-trigger:hover {
+  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+}
+.gg-dropdown.is-open .gg-dropdown-trigger {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
+}
+.gg-dropdown.is-filtered .gg-dropdown-trigger {
+  background: color-mix(in srgb, var(--green) 7%, var(--surface, #fff));
+  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+}
+.gg-dropdown-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft, #f1edfc);
+  color: var(--green);
+  flex-shrink: 0;
+}
+.gg-dropdown-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.18;
+}
+.gg-dropdown-text small {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.gg-dropdown-text strong {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gg-dropdown-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.gg-dropdown-chevron {
+  margin-left: auto;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+.gg-dropdown-dot + .gg-dropdown-chevron {
+  margin-left: 2px;
+}
+.gg-dropdown.is-open .gg-dropdown-chevron {
+  transform: rotate(180deg);
+  color: var(--green);
+}
+
+.gg-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 280px;
+  z-index: 60;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 38px rgba(27, 18, 59, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: gg-drop-in 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gg-drop-in {
+  from { opacity: 0; transform: translateY(-5px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.gg-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.gg-dropdown-option:hover {
+  background: var(--surface-soft, #f1edfc);
+}
+.gg-dropdown-option.is-active {
+  background: color-mix(in srgb, var(--green) 13%, transparent);
+  color: var(--green);
+  font-weight: 700;
+}
+.gg-dropdown-opt-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.gg-dropdown-option.is-active .gg-dropdown-opt-icon {
+  color: var(--green);
+}
+.gg-dropdown-opt-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.gg-dropdown-opt-count {
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-soft, #f1edfc);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.gg-dropdown-option.is-active .gg-dropdown-opt-count {
+  background: color-mix(in srgb, var(--green) 20%, transparent);
+  color: var(--green);
+}
+.gg-dropdown-check {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .gg-dropdown-trigger {
+  background: #171726;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+:root[data-theme="dark"] .gg-dropdown-icon {
+  background: var(--wash-violet);
+  color: var(--violet);
+}
+:root[data-theme="dark"] .gg-dropdown.is-filtered .gg-dropdown-trigger {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(188, 156, 255, 0.45);
+}
+:root[data-theme="dark"] .gg-dropdown.is-open .gg-dropdown-trigger {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px rgba(188, 156, 255, 0.18);
+}
+:root[data-theme="dark"] .gg-dropdown-menu {
+  background: #1e1e30;
+  border-color: rgba(148, 163, 184, 0.24);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+:root[data-theme="dark"] .gg-dropdown-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+:root[data-theme="dark"] .gg-dropdown-option.is-active {
+  background: rgba(139, 92, 246, 0.24);
+  color: #e9dcff;
+}
+:root[data-theme="dark"] .gg-dropdown-option.is-active .gg-dropdown-opt-icon,
+:root[data-theme="dark"] .gg-dropdown-option.is-active .gg-dropdown-check {
+  color: var(--violet);
+}
+:root[data-theme="dark"] .gg-dropdown-opt-count {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Custom Favorite Toggle & Reset */
+.gg-fav-toggle {
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.gg-fav-toggle:hover {
+  border-color: #eab308;
+}
+.gg-fav-toggle em {
+  font-style: normal;
+  font-size: 0.72rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-soft, #f1edfc);
+  color: var(--muted);
+}
+.gg-fav-toggle.is-active {
+  background: #fef9c3;
+  border-color: #eab308;
+  color: #854d0e;
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.22);
+}
+.gg-fav-toggle.is-active svg {
+  fill: #eab308;
+  color: #ca8a04;
+}
+.gg-fav-toggle.is-active em {
+  background: rgba(202, 138, 4, 0.18);
+  color: #854d0e;
+}
+:root[data-theme="dark"] .gg-fav-toggle {
+  background: #171726;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+:root[data-theme="dark"] .gg-fav-toggle.is-active {
+  background: rgba(234, 179, 8, 0.18);
+  border-color: rgba(250, 204, 21, 0.55);
+  color: #fde047;
+}
+:root[data-theme="dark"] .gg-fav-toggle.is-active svg {
+  fill: #facc15;
+  color: #facc15;
+}
+:root[data-theme="dark"] .gg-fav-toggle.is-active em {
+  background: rgba(250, 204, 21, 0.22);
+  color: #fef08a;
+}
+
+.gg-filter-reset {
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.gg-filter-reset:hover {
+  color: var(--ink);
+  border-color: var(--green);
+  background: var(--surface-soft, #f1edfc);
+}
+:root[data-theme="dark"] .gg-filter-reset:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 760px) {
+  .gg-filter-bar {
+    padding: 8px;
+    gap: 8px;
+  }
+  .gg-search-field {
+    flex: 1 1 100%;
+  }
+  .gg-dropdown {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+  .gg-fav-toggle {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
