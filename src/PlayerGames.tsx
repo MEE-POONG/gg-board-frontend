@@ -112,7 +112,7 @@ type Props = {
   memberId: string | null;
   memberName?: string;
   balance?: number;
-  send: (event: string, payload?: object) => Promise<boolean>;
+  send: (event: string, payload?: object, onError?: (message: string) => void) => Promise<boolean>;
   busy: boolean;
   connected: boolean;
   launch: string;

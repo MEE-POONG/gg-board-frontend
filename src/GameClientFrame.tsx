@@ -6,9 +6,9 @@ import './game-client-frame.css';
 
 const roomActions = new Set([
   'game:action', 'game:refresh', 'game:resign',
-  'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pick-order',
-  'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
-  'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
+  'room:add-bot', 'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pick-order',
+  'room:promote', 'room:ready', 'room:rematch', 'room:remove-bot', 'room:reopen', 'room:reset',
+  'room:set-bot-level', 'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
   'room:set-spectators', 'room:shuffle-board', 'room:start',
 ]);
 const standaloneActions = new Set([
@@ -20,7 +20,7 @@ type Props = {
   url: string;
   state: GameClientState;
   socket?: Socket | null;
-  send: (event: string, payload?: object) => Promise<boolean>;
+  send: (event: string, payload?: object, onError?: (message: string) => void) => Promise<boolean>;
   onLeft: () => void;
   onResults?: (gameId: string, variant?: string) => void;
 };
@@ -65,8 +65,10 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
           : state.kind === 'standalone'
             ? standaloneActions.has(message.event)
             : roomActions.has(message.event);
-        const ok = allowed && await send(message.event, message.payload).catch(() => false);
-        if (target === iframe.current?.contentWindow) post({ type: 'result', id: message.id, ok }, target);
+        let error: string | undefined;
+        const ok = allowed && await send(message.event, message.payload, msg => { error = msg; }).catch(() => false);
+        if (!allowed && !error) error = 'คำสั่งนี้ไม่ได้รับอนุญาตในโหมดปัจจุบัน';
+        if (target === iframe.current?.contentWindow) post({ type: 'result', id: message.id, ok, ...(error ? { error } : {}) }, target);
         break;
       }
       case 'input': {
