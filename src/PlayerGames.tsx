@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
 import { Check, ChevronDown, LayoutGrid, RotateCcw, Search, ShieldCheck, Star, User, Users, X } from 'lucide-react';
 import type { Game, Room } from './types';
-import type { ChatSyncSnapshot, PlayerPreferences } from './game-client-protocol';
-import type { GlobalChatBridge } from './GlobalChat';
+import type { PlayerPreferences } from './game-client-protocol';
 import { Empty, GameArt } from './ui';
 import { useTheme } from './ThemeToggle';
 import RoomLobby from './RoomLobby';
@@ -119,8 +118,8 @@ type Props = {
   onOpenGameIdChange: (gameId: string | null) => void;
   onPreferencesChange?: (patch: PlayerPreferences) => void;
   registerBackHandler?: (fn: (() => void) | null) => void;
-  chatBridgeRef?: React.RefObject<GlobalChatBridge | null>;
-  registerChatSyncHandler?: (fn: ((chat: ChatSyncSnapshot) => void) | null) => void;
+  gameFullscreen?: boolean;
+  onGameFullscreenChange?: (active: boolean) => void;
   send: (event: string, payload?: object, onError?: (message: string) => void) => Promise<boolean>;
   busy: boolean;
   connected: boolean;
@@ -152,8 +151,8 @@ export default function PlayerGames({
   onOpenGameIdChange,
   onPreferencesChange,
   registerBackHandler,
-  chatBridgeRef,
-  registerChatSyncHandler,
+  gameFullscreen,
+  onGameFullscreenChange,
   send,
   busy,
   connected,
@@ -255,8 +254,8 @@ export default function PlayerGames({
           onResults={onResults}
           onPreferencesChange={onPreferencesChange}
           registerBackHandler={registerBackHandler}
-          chatBridgeRef={chatBridgeRef}
-          registerChatSyncHandler={registerChatSyncHandler}
+          gameFullscreen={gameFullscreen}
+          onFullscreenChange={onGameFullscreenChange}
         />
       </div>
     );

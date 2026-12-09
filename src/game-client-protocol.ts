@@ -38,41 +38,13 @@ export type GameClientState =
       connected: boolean;
     };
 
-export type ChatChannel = 'global' | 'room' | 'whisper';
-export type ChatMessageItem = {
-  id: string;
-  channel?: ChatChannel;
-  roomId?: string;
-  memberId: string;
-  name: string;
-  toMemberId?: string;
-  toName?: string;
-  text: string;
-  createdAt: string;
-};
-export type ChatOnlinePlayer = { id: string; name: string; inRoom?: boolean };
-export type ChatSyncSnapshot = {
-  connected: boolean;
-  memberId: string | null;
-  activeRoomId: string | null;
-  activeRoomCode?: string | null;
-  globalHidden: boolean;
-  global: ChatMessageItem[];
-  room: ChatMessageItem[];
-  whisper: ChatMessageItem[];
-  onlinePlayers: ChatOnlinePlayer[];
-  unread: Record<ChatChannel, number>;
-  latestToast?: ChatMessageItem | null;
-};
-
 export type HostMessage =
   | { type: 'state'; state: GameClientState }
   | { type: 'theme'; theme: 'light' | 'dark' }
   | { type: 'frame'; event: FrameEvent; payload: unknown }
   | { type: 'result'; id: number; ok: boolean; error?: string }
   | { type: 'request-back' }
-  | { type: 'chat:sync'; chat: ChatSyncSnapshot }
-  | { type: 'chat:send-result'; reqId: number; ok: boolean; error?: string; message?: ChatMessageItem };
+  | { type: 'fullscreen'; active: boolean };
 
 export type GameMessage =
   | { type: 'ready' }
@@ -80,9 +52,6 @@ export type GameMessage =
   | { type: 'action'; id: number; event: string; payload: object }
   | { type: 'input'; event: InputEvent; payload: unknown }
   | { type: 'preferences'; patch: PlayerPreferences }
-  | { type: 'chat:send'; reqId: number; payload: { channel?: ChatChannel; text: string; toMemberId?: string; toName?: string } }
-  | { type: 'chat:refresh-players' }
-  | { type: 'chat:mark-read'; channel: ChatChannel }
-  | { type: 'chat:toggle-global-hidden' }
+  | { type: 'fullscreen'; active: boolean }
   | { type: 'leave' }
   | { type: 'results'; gameId: string; variant?: string };

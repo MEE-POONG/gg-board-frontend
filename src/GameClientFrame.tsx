@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
-import { gameClientChannel, frameEvents, type ChatChannel, type ChatSyncSnapshot, type GameClientState, type GameMessage, type HostMessage, type PlayerPreferences } from './game-client-protocol';
-import type { GlobalChatBridge } from './GlobalChat';
+import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage, type PlayerPreferences } from './game-client-protocol';
 import { useTheme } from './ThemeToggle';
 import './game-client-frame.css';
 
@@ -26,11 +25,11 @@ type Props = {
   onResults?: (gameId: string, variant?: string) => void;
   onPreferencesChange?: (patch: PlayerPreferences) => void;
   registerBackHandler?: (fn: (() => void) | null) => void;
-  chatBridgeRef?: React.RefObject<GlobalChatBridge | null>;
-  registerChatSyncHandler?: (fn: ((chat: ChatSyncSnapshot) => void) | null) => void;
+  gameFullscreen?: boolean;
+  onFullscreenChange?: (active: boolean) => void;
 };
 
-export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onPreferencesChange, registerBackHandler, chatBridgeRef, registerChatSyncHandler }: Props) {
+export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onPreferencesChange, registerBackHandler, gameFullscreen = false, onFullscreenChange }: Props) {
   const iframe = useRef<HTMLIFrameElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
@@ -57,9 +56,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         lastPostedJson.current = JSON.stringify(state);
         post({ type: 'state', state }, target);
         post({ type: 'theme', theme }, target);
-        if (chatBridgeRef?.current) {
-          post({ type: 'chat:sync', chat: chatBridgeRef.current.getSnapshot() }, target);
-        }
+        post({ type: 'fullscreen', active: gameFullscreen }, target);
         break;
       case 'resize':
         if (Number.isFinite(message.height)) {
@@ -91,23 +88,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       case 'preferences':
         onPreferencesChange?.(message.patch);
         break;
-      case 'chat:send': {
-        const res = chatBridgeRef?.current
-          ? await chatBridgeRef.current.sendMessage(message.payload)
-          : { ok: false, error: 'ระบบแชทยังไม่พร้อมใช้งาน' };
-        if (target === iframe.current?.contentWindow) {
-          post({ type: 'chat:send-result', reqId: message.reqId, ok: res.ok, error: res.error, message: res.message }, target);
-        }
-        break;
-      }
-      case 'chat:refresh-players':
-        chatBridgeRef?.current?.refreshPlayers();
-        break;
-      case 'chat:mark-read':
-        chatBridgeRef?.current?.markRead(message.channel as ChatChannel);
-        break;
-      case 'chat:toggle-global-hidden':
-        chatBridgeRef?.current?.toggleGlobalHidden();
+      case 'fullscreen':
+        onFullscreenChange?.(Boolean(message.active));
         break;
       case 'leave':
         onLeft();
@@ -131,12 +113,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   }, [registerBackHandler]);
 
   useEffect(() => {
-    if (!registerChatSyncHandler) return;
-    registerChatSyncHandler((chat: ChatSyncSnapshot) => {
-      if (iframe.current?.contentWindow) post({ type: 'chat:sync', chat });
-    });
-    return () => registerChatSyncHandler(null);
-  }, [registerChatSyncHandler]);
+    if (ready) post({ type: 'fullscreen', active: gameFullscreen });
+  }, [ready, gameFullscreen]);
 
   useEffect(() => {
     if (!ready) return;

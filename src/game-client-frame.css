@@ -38,3 +38,20 @@
 .game-client-dialog::backdrop { background: transparent; }
 .game-client-dialog > .game-client-frame { height: 100%; }
 .game-client-dialog > .game-client-status { min-height: 100%; background: var(--surface); }
+
+/* Host-level fullscreen so the single real GlobalChat stays on top at bottom-left */
+.player-app.is-game-fullscreen {
+  background: #0f1120;
+  overflow: hidden;
+}
+.player-app.is-game-fullscreen .game-client-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100dvh !important;
+  border-radius: 0;
+}
+.player-app.is-game-fullscreen .toast {
+  z-index: 2100;
+}

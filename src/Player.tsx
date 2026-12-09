@@ -8,11 +8,11 @@ import PlayerGames from './PlayerGames';
 import Results from './Results';
 import MatchHistory from './MatchHistory';
 import ThemeToggle from './ThemeToggle';
-import GlobalChat, { type GlobalChatBridge } from './GlobalChat';
+import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWallet from './PlayerWallet';
 import { rebaseRoomClock } from './games/serverClock';
-import type { ChatSyncSnapshot, PlayerPreferences } from './game-client-protocol';
+import type { PlayerPreferences } from './game-client-protocol';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
 type PlayerState={economy:MemberEconomy;member:Member;inventory:Inventory[];missions:Mission[];achievements:Achievement[];matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];preferences?:PlayerPreferences};
 type Catalog={gameClientUrl:string;games:Game[];rewards:Reward[];assets:Asset[];site:{siteName:string};localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
@@ -44,8 +44,8 @@ export default function Player(){
   const watchingRoom=useRef<string|null>(null);
   const watchingPassword=useRef<string|undefined>(undefined);
   const backHandlerRef=useRef<(()=>void)|null>(null);
-  const chatBridgeRef=useRef<GlobalChatBridge|null>(null);
-  const chatSyncHandlerRef=useRef<((chat:ChatSyncSnapshot)=>void)|null>(null);
+  const [appEl,setAppEl]=useState<HTMLDivElement|null>(null);
+  const [gameFullscreen,setGameFullscreen]=useState(false);
   const navInitializedRef=useRef(false);
   const navStackRef=useRef<NavHistoryState[]>([]);
   const skipNextPopRef=useRef(false);
@@ -230,15 +230,30 @@ export default function Player(){
   const registerBackHandler=useCallback((fn:(()=>void)|null)=>{
     backHandlerRef.current=fn;
   },[]);
-  const registerChatBridge=useCallback((bridge:GlobalChatBridge|null)=>{
-    chatBridgeRef.current=bridge;
+  const handleGameFullscreenChange=useCallback((active:boolean)=>{
+    setGameFullscreen(active);
+    if(active){
+      if(appEl&&typeof appEl.requestFullscreen==='function'&&document.fullscreenEnabled!==false&&document.fullscreenElement!==appEl){
+        void appEl.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      }
+    }else if(appEl&&document.fullscreenElement===appEl){
+      void document.exitFullscreen().catch(()=>{});
+    }
+  },[appEl]);
+
+  useEffect(()=>{
+    const onFsChange=()=>{
+      if(!document.fullscreenElement)setGameFullscreen(false);
+    };
+    document.addEventListener('fullscreenchange',onFsChange);
+    return()=>document.removeEventListener('fullscreenchange',onFsChange);
   },[]);
-  const registerChatSyncHandler=useCallback((fn:((chat:ChatSyncSnapshot)=>void)|null)=>{
-    chatSyncHandlerRef.current=fn;
-  },[]);
-  const forwardChatSnapshot=useCallback((snapshot:ChatSyncSnapshot)=>{
-    chatSyncHandlerRef.current?.(snapshot);
-  },[]);
+
+  useEffect(()=>{
+    if(gameFullscreen&&(tab!=='games'||(!openGameId&&!room&&!watching))){
+      handleGameFullscreenChange(false);
+    }
+  },[gameFullscreen,tab,openGameId,room,watching,handleGameFullscreenChange]);
 
   const savePreferences=useCallback((patch:PlayerPreferences)=>{
     if(!account?.member_id)return;
@@ -344,6 +359,7 @@ export default function Player(){
   async function action(task:()=>Promise<unknown>,message:string){setBusy(true);try{await task();await refresh();setToast({message})}catch(e){setToast({message:(e as Error).message,error:true})}finally{setBusy(false)}}
   async function logout(){
     try{
+      handleGameFullscreenChange(false);
       await api('/auth/logout',{player:true});refreshVersion.current++;
       rememberRoom(account?.member_id,null);currentRoom.current=null;navInitializedRef.current=false;navStackRef.current=[];
       setAccount(null);setHasAdminSession(false);setData(null);setRoom(null);setOpenGameId(null);setLaunch('');setRooms([]);setTab('games');setToast(null);
@@ -355,7 +371,7 @@ export default function Player(){
   const canSeeBackoffice=Boolean(account.isAdmin||hasAdminSession);
   const roomStatus=room?.status==='playing'?'กำลังเล่นอยู่':room?.status==='finished'?'จบเกมแล้ว':room?.status==='order_draw'?'กำลังจับลำดับ':'รอผู้เล่นในห้อง';
   const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={19}/><span>{label}</span></button>;
-  return <div className="player-app"><header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<><Coin value={data.member.balance}/><Avatar name={data.member.name}/><span>{data.member.name}</span></>}{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  return <div ref={setAppEl} className={`player-app${gameFullscreen?' is-game-fullscreen':''}`}><header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<><Coin value={data.member.balance}/><Avatar name={data.member.name}/><span>{data.member.name}</span></>}{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
       <nav className="player-nav" aria-label="เมนูผู้เล่น">
@@ -366,7 +382,7 @@ export default function Player(){
     <main className="player-main">
         <div className="player-title"><div><h1>สวัสดี {data?.member.name.split(' ')[0]||'นักเล่น'}<span className="title-dot">.</span></h1></div></div>
         {tab==='wallet'&&data?.economy&&<PlayerWallet economy={data.economy} balance={data.member.balance} refresh={refresh}/>}
-        {playing&&catalog&&data&&<PlayerGames key={account.member_id} view="games" watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={data.member.balance} preferences={data.preferences} openGameId={openGameId} onOpenGameIdChange={handleOpenGameIdChange} onPreferencesChange={savePreferences} registerBackHandler={registerBackHandler} chatBridgeRef={chatBridgeRef} registerChatSyncHandler={registerChatSyncHandler} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');navigateTab('results');void refresh()}}/>}
+        {playing&&catalog&&data&&<PlayerGames key={account.member_id} view="games" watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={data.member.balance} preferences={data.preferences} openGameId={openGameId} onOpenGameIdChange={handleOpenGameIdChange} onPreferencesChange={savePreferences} registerBackHandler={registerBackHandler} gameFullscreen={gameFullscreen} onGameFullscreenChange={handleGameFullscreenChange} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');navigateTab('results');void refresh()}}/>}
         {tab==='results'&&catalog&&<Results games={catalog.games} matches={data?.matches||[]} gameStats={data?.gameStats||[]} memberId={account.member_id} initialGameId={room?.gameId||resultGameId} initialVariant={resultVariant}/>}
         {tab==='history'&&catalog&&<MatchHistory games={catalog.games} matches={data?.matches||[]} memberId={account.member_id} initialGameId={resultGameId||undefined}/>}
         {tab==='missions'&&<><div className="notice"><CalendarIcon/>ภารกิจรายวันเริ่มใหม่ 00:00 น. รายสัปดาห์เริ่มวันจันทร์ ตามเวลาไทย</div>{(['daily','weekly'] as const).map(c=><section className="player-missions" key={c}><h2>{c==='daily'?'Daily Mission':'Weekly Mission'}</h2>{data?.missions.filter(m=>m.cadence===c).map(m=><article className="panel mission-row" key={m.id}><span className="mission-symbol"><Flag size={25}/></span><div><h3>{m.name}</h3><p>{m.description}</p><progress value={Math.min(m.progress||0,m.target)} max={m.target}/><small>{Math.min(m.progress||0,m.target)}/{m.target} ครั้ง</small></div><Coin value={m.coins}/><button className={`button ${m.claimed?'secondary':'primary'}`} disabled={busy||m.claimed||(m.progress||0)<m.target} onClick={()=>void action(()=>api(`/player/missions/${m.id}/claim`,{}),'รับ coin จากภารกิจแล้ว')}>{m.claimed?<><Check size={16}/>รับแล้ว</>:'รับรางวัล'}</button></article>)}</section>)}</>}
@@ -375,7 +391,7 @@ export default function Player(){
       <footer className="page-footer"><span>G&G BOARD · Every move brings us together.</span><span>Let’s play fair. Let’s play together.</span></footer>
     </main>
     </div>
-    {account&&<GlobalChat key={account.id} socket={socket} connected={connected} memberId={account.member_id} activeRoom={room||watching} onSyncSnapshot={forwardChatSnapshot} registerBridge={registerChatBridge}/>}
+    {account&&<GlobalChat key={account.id} socket={socket} connected={connected} memberId={account.member_id} activeRoom={room||watching} portalTarget={appEl}/>}
     {toast&&<Toast {...toast} onClose={()=>setToast(null)}/>}
   </div>;
 }

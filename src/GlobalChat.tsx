@@ -3,22 +3,23 @@ import { createPortal } from 'react-dom';
 import { AtSign, BellOff, DoorOpen, Eye, EyeOff, Globe, Lock, MessageCircle, RefreshCw, Send, ShieldAlert, X } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import type { Room } from './types';
-import type { ChatChannel, ChatMessageItem, ChatOnlinePlayer, ChatSyncSnapshot } from './game-client-protocol';
 import { Avatar } from './ui';
 import './global-chat.css';
 
-type Channel = ChatChannel;
-type Message = ChatMessageItem;
-type OnlinePlayer = ChatOnlinePlayer;
-type FloatingItem = { message: Message; fading: boolean };
-
-export type GlobalChatBridge = {
-  getSnapshot: () => ChatSyncSnapshot;
-  sendMessage: (payload: { channel?: Channel; text: string; toMemberId?: string; toName?: string }) => Promise<{ ok: boolean; error?: string; message?: Message }>;
-  refreshPlayers: () => void;
-  markRead: (channel: Channel) => void;
-  toggleGlobalHidden: () => void;
+type Channel = 'global' | 'room' | 'whisper';
+type Message = {
+  id: string;
+  channel?: Channel;
+  roomId?: string;
+  memberId: string;
+  name: string;
+  toMemberId?: string;
+  toName?: string;
+  text: string;
+  createdAt: string;
 };
+type OnlinePlayer = { id: string; name: string; inRoom?: boolean };
+type FloatingItem = { message: Message; fading: boolean };
 
 type ChatState = {
   open: boolean;
@@ -128,17 +129,13 @@ export default function GlobalChat({
   memberId,
   connected,
   activeRoom = null,
-  hidden = false,
-  onSyncSnapshot,
-  registerBridge,
+  portalTarget = null,
 }: {
   socket: Socket | null;
   memberId: string | null;
   connected: boolean;
   activeRoom?: Room | null;
-  hidden?: boolean;
-  onSyncSnapshot?: (snapshot: ChatSyncSnapshot) => void;
-  registerBridge?: (bridge: GlobalChatBridge | null) => void;
+  portalTarget?: Element | null;
 }) {
   const [state, dispatch] = useReducer(updateChat, initialChat);
   const { open, tab, unread } = state;
@@ -161,9 +158,6 @@ export default function GlobalChat({
   const [onlinePlayers, setOnlinePlayers] = useState<OnlinePlayer[]>([]);
   const [whisperTarget, setWhisperTarget] = useState<OnlinePlayer | null>(null);
   const [floating, setFloating] = useState<FloatingItem[]>([]);
-  const [latestToast, setLatestToast] = useState<Message | null>(null);
-  const hiddenRef = useRef(hidden);
-  hiddenRef.current = hidden;
 
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -197,9 +191,8 @@ export default function GlobalChat({
 
   const pushFloating = useCallback((message: Message) => {
     const ch: Channel = message.channel === 'room' || message.channel === 'whisper' ? message.channel : 'global';
+    if (openRef.current) return;
     if (ch === 'global' && globalHiddenRef.current) return;
-    setLatestToast(message);
-    if (openRef.current || hiddenRef.current) return;
     setFloating(prev => {
       if (prev.some(item => item.message.id === message.id)) return prev;
       const next = [...prev, { message, fading: false }];
@@ -339,64 +332,6 @@ export default function GlobalChat({
 
   const activeMessages = state[tab];
 
-  const syncSnapshot = useMemo<ChatSyncSnapshot>(() => ({
-    connected,
-    memberId,
-    activeRoomId,
-    activeRoomCode: activeRoom?.code ?? null,
-    globalHidden,
-    global: state.global,
-    room: state.room,
-    whisper: state.whisper,
-    onlinePlayers: whisperCandidates,
-    unread: state.unread,
-    latestToast,
-  }), [connected, memberId, activeRoomId, activeRoom?.code, globalHidden, state.global, state.room, state.whisper, whisperCandidates, state.unread, latestToast]);
-
-  const syncSnapshotRef = useRef(syncSnapshot);
-  syncSnapshotRef.current = syncSnapshot;
-
-  useEffect(() => {
-    onSyncSnapshot?.(syncSnapshot);
-  }, [syncSnapshot, onSyncSnapshot]);
-
-  const sendViaBridge = useCallback(
-    (payload: { channel?: Channel; text: string; toMemberId?: string; toName?: string }) =>
-      new Promise<{ ok: boolean; error?: string; message?: Message }>(resolve => {
-        if (!socket?.connected) {
-          resolve({ ok: false, error: 'กำลังเชื่อมต่อเซิร์ฟเวอร์ กรุณาลองใหม่' });
-          return;
-        }
-        socket.timeout(8000).emit(
-          'chat:send',
-          payload,
-          (error: Error | null, response?: { ok: boolean; error?: string; message?: Message }) => {
-            if (error || !response?.ok) {
-              resolve({ ok: false, error: response?.error || 'ส่งข้อความไม่สำเร็จ กรุณาลองใหม่' });
-              return;
-            }
-            if (response.message) {
-              dispatch({ type: 'message', message: response.message, mine: true, globalHidden: globalHiddenRef.current });
-            }
-            resolve({ ok: true, message: response.message });
-          },
-        );
-      }),
-    [socket],
-  );
-
-  useEffect(() => {
-    if (!registerBridge) return;
-    registerBridge({
-      getSnapshot: () => syncSnapshotRef.current,
-      sendMessage: sendViaBridge,
-      refreshPlayers: fetchOnlinePlayers,
-      markRead: (channel: Channel) => dispatch({ type: 'mark-read', channel }),
-      toggleGlobalHidden,
-    });
-    return () => registerBridge(null);
-  }, [registerBridge, sendViaBridge, fetchOnlinePlayers, toggleGlobalHidden]);
-
   useEffect(() => {
     if (!open) return;
     const target = matchMedia('(pointer: coarse)').matches ? log.current : input.current;
@@ -466,8 +401,6 @@ export default function GlobalChat({
 
   const visibleUnread = (globalHidden ? 0 : unread.global) + unread.room + unread.whisper;
   const channelLabel = (ch?: Channel) => (ch === 'room' ? 'ห้อง' : ch === 'whisper' ? 'กระซิบ' : 'โลก');
-
-  if (hidden) return null;
 
   return createPortal(
     <div
@@ -756,6 +689,6 @@ export default function GlobalChat({
         {visibleUnread > 0 && <span className="world-chat-unread" aria-hidden="true">{visibleUnread >= 100 ? '99+' : visibleUnread}</span>}
       </button>
     </div>,
-    document.body,
+    portalTarget ?? document.body,
   );
 }
