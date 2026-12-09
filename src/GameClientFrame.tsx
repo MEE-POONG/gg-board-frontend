@@ -6,9 +6,9 @@ import './game-client-frame.css';
 
 const roomActions = new Set([
   'game:action', 'game:refresh', 'game:resign',
-  'room:add-bot', 'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pick-order',
-  'room:promote', 'room:ready', 'room:rematch', 'room:remove-bot', 'room:reopen', 'room:reset',
-  'room:set-bot-level', 'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
+  'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pick-order',
+  'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
+  'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
   'room:set-spectators', 'room:shuffle-board', 'room:start',
 ]);
 const standaloneActions = new Set([
