@@ -352,13 +352,6 @@ export default function Player(){
   if(checkingSession)return <main className="loading-screen" role="status">กำลังตรวจสอบบัญชี…</main>;
   if(!account)return <AuthPanel player demoMembers={demoMembers} onSuccess={a=>{setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);}} failure={toast?.error?toast.message:''}/>;
   const playing=tab==='games';
-  const activeGameForChat=room||watching;
-  const showingStandaloneGame=Boolean(
-    playing&&catalog&&(
-      (activeGameForChat&&catalog.games.find(g=>g.id===activeGameForChat.gameId)?.embedUrl)||
-      (openGameId&&catalog.games.find(g=>g.id===openGameId)?.embedUrl)
-    ),
-  );
   const canSeeBackoffice=Boolean(account.isAdmin||hasAdminSession);
   const roomStatus=room?.status==='playing'?'กำลังเล่นอยู่':room?.status==='finished'?'จบเกมแล้ว':room?.status==='order_draw'?'กำลังจับลำดับ':'รอผู้เล่นในห้อง';
   const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={19}/><span>{label}</span></button>;
@@ -382,7 +375,7 @@ export default function Player(){
       <footer className="page-footer"><span>G&G BOARD · Every move brings us together.</span><span>Let’s play fair. Let’s play together.</span></footer>
     </main>
     </div>
-    {account&&<GlobalChat key={account.id} socket={socket} connected={connected} memberId={account.member_id} activeRoom={room||watching} hidden={showingStandaloneGame} onSyncSnapshot={forwardChatSnapshot} registerBridge={registerChatBridge}/>}
+    {account&&<GlobalChat key={account.id} socket={socket} connected={connected} memberId={account.member_id} activeRoom={room||watching} onSyncSnapshot={forwardChatSnapshot} registerBridge={registerChatBridge}/>}
     {toast&&<Toast {...toast} onClose={()=>setToast(null)}/>}
   </div>;
 }
