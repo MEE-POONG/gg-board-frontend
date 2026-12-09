@@ -1,9 +1,9 @@
 .auth-links { display:flex; flex-wrap:wrap; gap:12px 22px; align-items:center; }
 .login-page.is-office .login-art {
-  background: linear-gradient(155deg, #1b1636 0%, #2b1d54 55%, #12182b 100%);
-  color: #f4f1ff;
+  background: linear-gradient(155deg, #0d1326 0%, #1c2856 55%, #0f172a 100%);
+  color: #eef2fa;
 }
-.login-page.is-office .login-art p { color: #cbc4e8; }
+.login-page.is-office .login-art p { color: #cbd5f5; }
 .office-login-badge {
   display: inline-flex;
   align-items: center;
@@ -11,9 +11,9 @@
   margin-bottom: 14px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(167, 139, 250, 0.2);
-  border: 1px solid rgba(196, 181, 253, 0.45);
-  color: #e9d5ff;
+  background: rgba(143, 160, 255, 0.18);
+  border: 1px solid rgba(199, 210, 254, 0.42);
+  color: #dbe4ff;
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.05em;

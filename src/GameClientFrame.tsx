@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage, type PlayerPreferences } from './game-client-protocol';
 import { useTheme } from './ThemeToggle';
+import { getSiteTheme, subscribeSiteTheme } from './theme';
 import './game-client-frame.css';
 
 const roomActions = new Set([
@@ -38,6 +39,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [height, setHeight] = useState(state.kind === 'standalone' ? 660 : 280);
   const lastPostedJson = useRef<string>('');
   const theme = useTheme();
+  const [siteTheme, setSiteTheme] = useState(() => getSiteTheme());
+  useEffect(() => subscribeSiteTheme(() => setSiteTheme(getSiteTheme())), []);
   const modal = state.kind === 'create';
   const src = typeof url === 'string' && /^\/(?![\/\\])[^\\]*$/.test(url) ? url : null;
 
@@ -55,7 +58,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         setFailed(false);
         lastPostedJson.current = JSON.stringify(state);
         post({ type: 'state', state }, target);
-        post({ type: 'theme', theme }, target);
+        post({ type: 'theme', theme, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version }, target);
         post({ type: 'fullscreen', active: gameFullscreen }, target);
         break;
       case 'resize':
@@ -125,8 +128,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   }, [ready, state]);
 
   useEffect(() => {
-    if (ready) post({ type: 'theme', theme });
-  }, [ready, theme]);
+    if (ready) post({ type: 'theme', theme, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version });
+  }, [ready, theme, siteTheme.id, siteTheme.version]);
 
   useEffect(() => {
     const element = dialog.current;

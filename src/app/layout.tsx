@@ -24,10 +24,11 @@ export const metadata: Metadata = {
   icons: { icon: '/favicon.svg' },
 };
 
-export const viewport: Viewport = { themeColor: '#6d3ded' };
+export const viewport: Viewport = { themeColor: '#3f51e5' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="th" suppressHydrationWarning>
+    <head><link id="gg-site-theme-css" rel="stylesheet" href="/api/public/theme.css"/></head>
     <body><Script src="/theme-init.js" strategy="beforeInteractive"/><div id="root">{children}</div></body>
   </html>;
 }

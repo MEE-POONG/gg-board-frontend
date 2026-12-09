@@ -29,7 +29,7 @@
   padding: 1px 5px;
   border-radius: 99px;
   background: #fff;
-  color: #553098;
+  color: var(--green);
   text-align: center;
   font-size: .7rem;
   font-weight: 800;
@@ -192,7 +192,7 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 :root[data-theme="dark"] .world-chat-tab.is-active {
-  color: #c4b5fd;
+  color: var(--violet);
 }
 .world-chat-tab:disabled {
   opacity: 0.45;
@@ -209,7 +209,7 @@
   text-align: center;
 }
 :root[data-theme="dark"] .world-chat-tab-badge {
-  background: #7c3aed;
+  background: #4f5ef2;
 }
 .world-chat-tab-badge.is-whisper {
   background: #c026d3;
@@ -288,7 +288,7 @@
   text-decoration: underline;
 }
 :root[data-theme="dark"] .world-chat-name-btn:hover strong {
-  color: #c4b5fd;
+  color: var(--violet);
 }
 .world-chat-entry > p {
   width: fit-content;

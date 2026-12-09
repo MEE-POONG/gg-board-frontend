@@ -40,7 +40,7 @@ export type GameClientState =
 
 export type HostMessage =
   | { type: 'state'; state: GameClientState }
-  | { type: 'theme'; theme: 'light' | 'dark' }
+  | { type: 'theme'; theme: 'light' | 'dark'; siteTheme?: string; siteThemeVersion?: string }
   | { type: 'frame'; event: FrameEvent; payload: unknown }
   | { type: 'result'; id: number; ok: boolean; error?: string }
   | { type: 'request-back' }

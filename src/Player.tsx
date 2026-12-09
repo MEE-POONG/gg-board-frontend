@@ -8,6 +8,7 @@ import PlayerGames from './PlayerGames';
 import Results from './Results';
 import MatchHistory from './MatchHistory';
 import ThemeToggle from './ThemeToggle';
+import { applySiteTheme, type SiteThemePayload } from './theme';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWallet from './PlayerWallet';
@@ -15,7 +16,7 @@ import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
 type PlayerState={economy:MemberEconomy;member:Member;inventory:Inventory[];missions:Mission[];achievements:Achievement[];matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];preferences?:PlayerPreferences};
-type Catalog={gameClientUrl:string;games:Game[];rewards:Reward[];assets:Asset[];site:{siteName:string};localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
+type Catalog={gameClientUrl:string;games:Game[];rewards:Reward[];assets:Asset[];site:{siteName:string;theme?:string;themeUpdatedAt?:string|null};theme?:SiteThemePayload;localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
 type NavItem={id:string;label:string;Icon:ComponentType<{size?:number}>};
 const mainNav:NavItem[]=[
   {id:'games',label:'เลือกเกม',Icon:Gamepad2},
@@ -75,6 +76,8 @@ export default function Player(){
           ? {...playerData,favoriteGameIds:current.favoriteGameIds}
           : playerData);
         setCatalog(publicCatalog);
+        if(publicCatalog.theme)applySiteTheme(publicCatalog.theme);
+        else if(publicCatalog.site?.theme)applySiteTheme(publicCatalog.site.theme,publicCatalog.site.themeUpdatedAt);
       }
     }catch(e){
       if(version!==refreshVersion.current)return;
@@ -116,6 +119,7 @@ export default function Player(){
     connection.on('disconnect',()=>setConnected(false));
     connection.on('connect_error',e=>{setConnected(false);setToast({message:e.message,error:true})});
     connection.on('rooms:list',(list:Room[])=>setRooms(list));
+    connection.on('theme:update',(payload:SiteThemePayload)=>applySiteTheme(payload));
     connection.on('room:update',(r:Room)=>{
       const synced=rebaseRoomClock(r);
       const isPlayer=synced.players.some(p=>p.id===account.member_id);
