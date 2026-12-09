@@ -54,11 +54,17 @@ export function rebaseRoomClock(room: Room, receivedAt = Date.now()): Room {
   if (!room) return room;
   const nextState = room.state ? rebaseStateClock(room.state, receivedAt) : room.state;
   const nextDraw = rebaseOrderDrawClock(room.orderDraw, room.serverNow, receivedAt);
-  if (nextState === room.state && nextDraw === room.orderDraw) return room;
+  let nextResumeUntil = room.resumeUntil;
+  if (typeof room.resumeUntil === 'number' && Number.isFinite(room.resumeUntil) && typeof room.serverNow === 'number' && Number.isFinite(room.serverNow)) {
+    const shift = receivedAt - room.serverNow;
+    if (shift !== 0) nextResumeUntil = Math.round(room.resumeUntil + shift);
+  }
+  if (nextState === room.state && nextDraw === room.orderDraw && nextResumeUntil === room.resumeUntil) return room;
   return {
     ...room,
     serverNow: receivedAt,
     state: nextState,
     orderDraw: nextDraw,
+    resumeUntil: nextResumeUntil,
   };
 }

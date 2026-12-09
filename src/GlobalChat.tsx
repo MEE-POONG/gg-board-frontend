@@ -3,23 +3,22 @@ import { createPortal } from 'react-dom';
 import { AtSign, BellOff, DoorOpen, Eye, EyeOff, Globe, Lock, MessageCircle, RefreshCw, Send, ShieldAlert, X } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import type { Room } from './types';
+import type { ChatChannel, ChatMessageItem, ChatOnlinePlayer, ChatSyncSnapshot } from './game-client-protocol';
 import { Avatar } from './ui';
 import './global-chat.css';
 
-type Channel = 'global' | 'room' | 'whisper';
-type Message = {
-  id: string;
-  channel?: Channel;
-  roomId?: string;
-  memberId: string;
-  name: string;
-  toMemberId?: string;
-  toName?: string;
-  text: string;
-  createdAt: string;
-};
-type OnlinePlayer = { id: string; name: string; inRoom?: boolean };
+type Channel = ChatChannel;
+type Message = ChatMessageItem;
+type OnlinePlayer = ChatOnlinePlayer;
 type FloatingItem = { message: Message; fading: boolean };
+
+export type GlobalChatBridge = {
+  getSnapshot: () => ChatSyncSnapshot;
+  sendMessage: (payload: { channel?: Channel; text: string; toMemberId?: string; toName?: string }) => Promise<{ ok: boolean; error?: string; message?: Message }>;
+  refreshPlayers: () => void;
+  markRead: (channel: Channel) => void;
+  toggleGlobalHidden: () => void;
+};
 
 type ChatState = {
   open: boolean;
@@ -35,6 +34,7 @@ type Change =
   | { type: 'toggle' }
   | { type: 'close' }
   | { type: 'tab'; tab: Channel }
+  | { type: 'mark-read'; channel: Channel }
   | { type: 'history'; channel: Channel; messages: Message[] }
   | { type: 'clear-room' }
   | { type: 'message'; message: Message; mine: boolean; globalHidden: boolean };
@@ -48,6 +48,15 @@ const HIDE_GLOBAL_KEY = 'gg-world-chat-hidden-v1';
 
 const timeFormat = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
 const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+
+function formatTimeSafe(iso: string) {
+  const ts = Date.parse(iso);
+  return Number.isFinite(ts) ? timeFormat.format(new Date(ts)) : '';
+}
+function formatDateSafe(iso: string) {
+  const ts = Date.parse(iso);
+  return Number.isFinite(ts) ? dateFormat.format(new Date(ts)) : '';
+}
 
 const initialChat: ChatState = {
   open: false,
@@ -82,6 +91,9 @@ function updateChat(state: ChatState, change: Change): ChatState {
       return { ...state, open: false };
     case 'tab':
       return { ...state, tab: change.tab, unread: { ...state.unread, [change.tab]: 0 } };
+    case 'mark-read':
+      if (state.unread[change.channel] === 0) return state;
+      return { ...state, unread: { ...state.unread, [change.channel]: 0 } };
     case 'history':
       if (change.channel === 'room') return { ...state, room: change.messages.slice(-historySize) };
       if (change.channel === 'whisper') return { ...state, whisper: mergeHistory(state.whisper, change.messages) };
@@ -116,11 +128,17 @@ export default function GlobalChat({
   memberId,
   connected,
   activeRoom = null,
+  hidden = false,
+  onSyncSnapshot,
+  registerBridge,
 }: {
   socket: Socket | null;
   memberId: string | null;
   connected: boolean;
   activeRoom?: Room | null;
+  hidden?: boolean;
+  onSyncSnapshot?: (snapshot: ChatSyncSnapshot) => void;
+  registerBridge?: (bridge: GlobalChatBridge | null) => void;
 }) {
   const [state, dispatch] = useReducer(updateChat, initialChat);
   const { open, tab, unread } = state;
@@ -143,6 +161,9 @@ export default function GlobalChat({
   const [onlinePlayers, setOnlinePlayers] = useState<OnlinePlayer[]>([]);
   const [whisperTarget, setWhisperTarget] = useState<OnlinePlayer | null>(null);
   const [floating, setFloating] = useState<FloatingItem[]>([]);
+  const [latestToast, setLatestToast] = useState<Message | null>(null);
+  const hiddenRef = useRef(hidden);
+  hiddenRef.current = hidden;
 
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -152,7 +173,7 @@ export default function GlobalChat({
   const panelId = useId();
   const headingId = useId();
 
-  const toggleGlobalHidden = () => {
+  const toggleGlobalHidden = useCallback(() => {
     setGlobalHidden(prev => {
       const next = !prev;
       try { localStorage.setItem(HIDE_GLOBAL_KEY, next ? '1' : '0'); } catch {}
@@ -162,7 +183,7 @@ export default function GlobalChat({
       }
       return next;
     });
-  };
+  }, []);
 
   const clearFloatTimers = useCallback(() => {
     for (const t of floatTimers.current.values()) {
@@ -176,8 +197,9 @@ export default function GlobalChat({
 
   const pushFloating = useCallback((message: Message) => {
     const ch: Channel = message.channel === 'room' || message.channel === 'whisper' ? message.channel : 'global';
-    if (openRef.current) return;
     if (ch === 'global' && globalHiddenRef.current) return;
+    setLatestToast(message);
+    if (openRef.current || hiddenRef.current) return;
     setFloating(prev => {
       if (prev.some(item => item.message.id === message.id)) return prev;
       const next = [...prev, { message, fading: false }];
@@ -234,13 +256,13 @@ export default function GlobalChat({
     }
     function load() {
       setHistoryStatus('loading');
-      connection.timeout(5000).emit('chat:history', {}, (error: Error | null, response: { ok: boolean; messages?: Message[] }) => {
+      connection.timeout(8000).emit('chat:history', {}, (error: Error | null, response: { ok: boolean; messages?: Message[] }) => {
         if (!live || !connection.connected) return;
         if (error || !response?.ok || !response.messages) { setHistoryStatus('failed'); return; }
         dispatch({ type: 'history', channel: 'global', messages: response.messages });
         setHistoryStatus('ready');
       });
-      connection.timeout(5000).emit('chat:whispers', {}, (error: Error | null, response: { ok: boolean; messages?: Message[] }) => {
+      connection.timeout(8000).emit('chat:whispers', {}, (error: Error | null, response: { ok: boolean; messages?: Message[] }) => {
         if (!live || !connection.connected || error || !response?.ok || !response.messages) return;
         dispatch({ type: 'history', channel: 'whisper', messages: response.messages });
       });
@@ -248,14 +270,21 @@ export default function GlobalChat({
     socket.on('chat:message', add);
     socket.on('chat:room-cleared', onRoomCleared);
     socket.on('connect', load);
-    if (socket.connected) load();
+    if (socket.connected || connected) load();
     return () => {
       live = false;
       socket.off('chat:message', add);
       socket.off('chat:room-cleared', onRoomCleared);
       socket.off('connect', load);
     };
-  }, [socket, memberId, retry, pushFloating]);
+  }, [socket, connected, memberId, retry, pushFloating]);
+
+  // Auto-retry loading history when opening the panel if initial fetch had not succeeded yet.
+  useEffect(() => {
+    if (open && connected && historyStatus === 'failed') {
+      setRetry(v => v + 1);
+    }
+  }, [open, connected, historyStatus]);
 
   // Load or clear ephemeral room chat whenever the player joins/leaves a room.
   useEffect(() => {
@@ -310,6 +339,64 @@ export default function GlobalChat({
 
   const activeMessages = state[tab];
 
+  const syncSnapshot = useMemo<ChatSyncSnapshot>(() => ({
+    connected,
+    memberId,
+    activeRoomId,
+    activeRoomCode: activeRoom?.code ?? null,
+    globalHidden,
+    global: state.global,
+    room: state.room,
+    whisper: state.whisper,
+    onlinePlayers: whisperCandidates,
+    unread: state.unread,
+    latestToast,
+  }), [connected, memberId, activeRoomId, activeRoom?.code, globalHidden, state.global, state.room, state.whisper, whisperCandidates, state.unread, latestToast]);
+
+  const syncSnapshotRef = useRef(syncSnapshot);
+  syncSnapshotRef.current = syncSnapshot;
+
+  useEffect(() => {
+    onSyncSnapshot?.(syncSnapshot);
+  }, [syncSnapshot, onSyncSnapshot]);
+
+  const sendViaBridge = useCallback(
+    (payload: { channel?: Channel; text: string; toMemberId?: string; toName?: string }) =>
+      new Promise<{ ok: boolean; error?: string; message?: Message }>(resolve => {
+        if (!socket?.connected) {
+          resolve({ ok: false, error: 'กำลังเชื่อมต่อเซิร์ฟเวอร์ กรุณาลองใหม่' });
+          return;
+        }
+        socket.timeout(8000).emit(
+          'chat:send',
+          payload,
+          (error: Error | null, response?: { ok: boolean; error?: string; message?: Message }) => {
+            if (error || !response?.ok) {
+              resolve({ ok: false, error: response?.error || 'ส่งข้อความไม่สำเร็จ กรุณาลองใหม่' });
+              return;
+            }
+            if (response.message) {
+              dispatch({ type: 'message', message: response.message, mine: true, globalHidden: globalHiddenRef.current });
+            }
+            resolve({ ok: true, message: response.message });
+          },
+        );
+      }),
+    [socket],
+  );
+
+  useEffect(() => {
+    if (!registerBridge) return;
+    registerBridge({
+      getSnapshot: () => syncSnapshotRef.current,
+      sendMessage: sendViaBridge,
+      refreshPlayers: fetchOnlinePlayers,
+      markRead: (channel: Channel) => dispatch({ type: 'mark-read', channel }),
+      toggleGlobalHidden,
+    });
+    return () => registerBridge(null);
+  }, [registerBridge, sendViaBridge, fetchOnlinePlayers, toggleGlobalHidden]);
+
   useEffect(() => {
     if (!open) return;
     const target = matchMedia('(pointer: coarse)').matches ? log.current : input.current;
@@ -354,7 +441,7 @@ export default function GlobalChat({
         : tab === 'whisper'
           ? { channel: 'whisper', toMemberId: whisperTarget?.id, toName: whisperTarget?.name, text }
           : { channel: 'global', text };
-    socket.timeout(5000).emit('chat:send', payload, (error: Error | null, response: { ok: boolean; error?: string; message?: Message }) => {
+    socket.timeout(8000).emit('chat:send', payload, (error: Error | null, response: { ok: boolean; error?: string; message?: Message }) => {
       setPending(false);
       if (error || !response?.ok) {
         const errMsg = response?.error || 'ส่งข้อความไม่สำเร็จ กรุณาลองใหม่';
@@ -379,6 +466,8 @@ export default function GlobalChat({
 
   const visibleUnread = (globalHidden ? 0 : unread.global) + unread.room + unread.whisper;
   const channelLabel = (ch?: Channel) => (ch === 'room' ? 'ห้อง' : ch === 'whisper' ? 'กระซิบ' : 'โลก');
+
+  if (hidden) return null;
 
   return createPortal(
     <div
@@ -586,8 +675,8 @@ export default function GlobalChat({
                       ) : (
                         <strong>{message.name}{mine && ' (คุณ)'}</strong>
                       )}
-                      <time dateTime={message.createdAt} title={dateFormat.format(new Date(message.createdAt))}>
-                        {timeFormat.format(new Date(message.createdAt))}
+                      <time dateTime={message.createdAt} title={formatDateSafe(message.createdAt)}>
+                        {formatTimeSafe(message.createdAt)}
                       </time>
                     </div>
                     <p>{message.text}</p>

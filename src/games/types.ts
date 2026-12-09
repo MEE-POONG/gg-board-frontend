@@ -10,6 +10,7 @@ type RecordedMove = {
 // The frontend relays the full game state as received. These are the fields used by the club.
 export type GameState = {
   serverNow?: number;
+  paused?: boolean;
   turnDeadline?: number | null;
   startCountdownUntil?: number | null;
   previewStartAt?: number | null;

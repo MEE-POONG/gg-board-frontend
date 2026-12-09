@@ -84,8 +84,6 @@
 .player-header{padding:15px 18px}
 .player-shell{padding:14px 14px 0}
 }
-@media(prefers-reduced-motion:reduce){.player-room-icon i.live{animation:none}}
-
 /* Game cards: equal structure in every card, larger and higher-contrast text. */
 .player-app .player-game-grid{align-items:stretch}
 .player-app .player-game-grid>.game-card{position:relative;display:flex;flex-direction:column;height:100%;border-radius:14px}
@@ -300,7 +298,6 @@ html:has(.play-stage.is-active){overflow:hidden}
 .stage-fullscreen-button:focus-visible{outline:3px solid #b79cff;outline-offset:2px}
 @media(max-width:640px){.stage-audio-level{grid-template-columns:28px 58px 32px}.stage-fs-label{display:none}.stage-fullscreen-button{width:34px;padding:0}}
 @media(max-width:420px){.stage-corner-controls{gap:4px}.stage-audio-level{grid-template-columns:28px 44px 32px}.stage-topbar .stage-return-button,.stage-result-slot .stage-result-button{width:34px;padding:0;justify-content:center}.stage-topbar .stage-return-button span,.stage-result-button span{display:none}.stage-sound-bar{gap:3px}}
-@media(prefers-reduced-motion:reduce){.stage-control-button,.stage-reset-button,.stage-fullscreen-button{transition:none}.stage-reset-button:hover:not(:disabled),.stage-fullscreen-button:hover{transform:none}}
 /* The panel entrance animation leaves a transform that would trap the fixed stage (no-Fullscreen-API fallback). */
 .play-room:has(.play-stage.is-active){animation:none;transform:none;overflow:visible}
 
@@ -416,7 +413,6 @@ html:has(.play-stage.is-active){overflow:hidden}
 :root[data-theme="dark"] .spectator-host-finish{background:var(--wash-blue);border-color:#2b4a63}
 :root[data-theme="dark"] .spectator-host-finish strong{color:var(--blue)}
 :root[data-theme="dark"] .spectator-host-finish small{color:var(--muted)}
-@media(prefers-reduced-motion:reduce){.live-dot.is-live{animation:none}}
 @media(max-width:760px){.spectator-strip{margin:0 16px 12px}.spectator-focus-bar{margin-left:0;width:100%}.spectator-host-finish{margin:12px 16px}}
 
 /* Results: my stats for the selected game (shown after the leaderboard). */

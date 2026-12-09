@@ -1,12 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
-import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage } from './game-client-protocol';
+import { gameClientChannel, frameEvents, type ChatChannel, type ChatSyncSnapshot, type GameClientState, type GameMessage, type HostMessage, type PlayerPreferences } from './game-client-protocol';
+import type { GlobalChatBridge } from './GlobalChat';
 import { useTheme } from './ThemeToggle';
 import './game-client-frame.css';
 
 const roomActions = new Set([
   'game:action', 'game:refresh', 'game:resign',
-  'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pick-order',
+  'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pause', 'room:pick-order',
   'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
   'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
   'room:set-spectators', 'room:shuffle-board', 'room:start',
@@ -23,9 +24,13 @@ type Props = {
   send: (event: string, payload?: object, onError?: (message: string) => void) => Promise<boolean>;
   onLeft: () => void;
   onResults?: (gameId: string, variant?: string) => void;
+  onPreferencesChange?: (patch: PlayerPreferences) => void;
+  registerBackHandler?: (fn: (() => void) | null) => void;
+  chatBridgeRef?: React.RefObject<GlobalChatBridge | null>;
+  registerChatSyncHandler?: (fn: ((chat: ChatSyncSnapshot) => void) | null) => void;
 };
 
-export default function GameClientFrame({ url, state, socket, send, onLeft, onResults }: Props) {
+export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onPreferencesChange, registerBackHandler, chatBridgeRef, registerChatSyncHandler }: Props) {
   const iframe = useRef<HTMLIFrameElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
@@ -52,6 +57,9 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         lastPostedJson.current = JSON.stringify(state);
         post({ type: 'state', state }, target);
         post({ type: 'theme', theme }, target);
+        if (chatBridgeRef?.current) {
+          post({ type: 'chat:sync', chat: chatBridgeRef.current.getSnapshot() }, target);
+        }
         break;
       case 'resize':
         if (Number.isFinite(message.height)) {
@@ -80,6 +88,27 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         if (message.event === 'tank:input' || message.event === 'rt:input') socket.emit(message.event, message.payload);
         break;
       }
+      case 'preferences':
+        onPreferencesChange?.(message.patch);
+        break;
+      case 'chat:send': {
+        const res = chatBridgeRef?.current
+          ? await chatBridgeRef.current.sendMessage(message.payload)
+          : { ok: false, error: 'ระบบแชทยังไม่พร้อมใช้งาน' };
+        if (target === iframe.current?.contentWindow) {
+          post({ type: 'chat:send-result', reqId: message.reqId, ok: res.ok, error: res.error, message: res.message }, target);
+        }
+        break;
+      }
+      case 'chat:refresh-players':
+        chatBridgeRef?.current?.refreshPlayers();
+        break;
+      case 'chat:mark-read':
+        chatBridgeRef?.current?.markRead(message.channel as ChatChannel);
+        break;
+      case 'chat:toggle-global-hidden':
+        chatBridgeRef?.current?.toggleGlobalHidden();
+        break;
       case 'leave':
         onLeft();
         break;
@@ -94,6 +123,20 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
   }, []);
+
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => post({ type: 'request-back' }));
+    return () => registerBackHandler(null);
+  }, [registerBackHandler]);
+
+  useEffect(() => {
+    if (!registerChatSyncHandler) return;
+    registerChatSyncHandler((chat: ChatSyncSnapshot) => {
+      if (iframe.current?.contentWindow) post({ type: 'chat:sync', chat });
+    });
+    return () => registerChatSyncHandler(null);
+  }, [registerChatSyncHandler]);
 
   useEffect(() => {
     if (!ready) return;

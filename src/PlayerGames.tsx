@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
 import { Check, ChevronDown, LayoutGrid, RotateCcw, Search, ShieldCheck, Star, User, Users, X } from 'lucide-react';
 import type { Game, Room } from './types';
+import type { ChatSyncSnapshot, PlayerPreferences } from './game-client-protocol';
+import type { GlobalChatBridge } from './GlobalChat';
 import { Empty, GameArt } from './ui';
 import { useTheme } from './ThemeToggle';
 import RoomLobby from './RoomLobby';
@@ -112,6 +114,13 @@ type Props = {
   memberId: string | null;
   memberName?: string;
   balance?: number;
+  preferences?: PlayerPreferences;
+  openGameId: string | null;
+  onOpenGameIdChange: (gameId: string | null) => void;
+  onPreferencesChange?: (patch: PlayerPreferences) => void;
+  registerBackHandler?: (fn: (() => void) | null) => void;
+  chatBridgeRef?: React.RefObject<GlobalChatBridge | null>;
+  registerChatSyncHandler?: (fn: ((chat: ChatSyncSnapshot) => void) | null) => void;
   send: (event: string, payload?: object, onError?: (message: string) => void) => Promise<boolean>;
   busy: boolean;
   connected: boolean;
@@ -138,6 +147,13 @@ export default function PlayerGames({
   memberId,
   memberName = 'ผู้เล่น',
   balance,
+  preferences,
+  openGameId,
+  onOpenGameIdChange,
+  onPreferencesChange,
+  registerBackHandler,
+  chatBridgeRef,
+  registerChatSyncHandler,
   send,
   busy,
   connected,
@@ -155,14 +171,13 @@ export default function PlayerGames({
   const favorites = new Set(favoriteGameIds);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [roomCreation, setRoomCreation] = useState<{ gameId?: string } | null>(null);
-  const [openStandaloneId, setOpenStandaloneId] = useState<string | null>(null);
   const theme = useTheme();
 
   const activeRoom = room || watching;
   const activeRoomGame = activeRoom ? games.find(g => g.id === activeRoom.gameId) ?? null : null;
   const standaloneGame =
     (activeRoomGame?.embedUrl ? activeRoomGame : null) ??
-    (openStandaloneId ? games.find(g => g.id === openStandaloneId && Boolean(g.embedUrl)) ?? null : null);
+    (openGameId ? games.find(g => g.id === openGameId && Boolean(g.embedUrl)) ?? null : null);
 
   const matchedRoom = standaloneGame && activeRoom && activeRoom.gameId === standaloneGame.id ? activeRoom : null;
   const isSpectatingThis = Boolean(standaloneGame && !room && watching && watching.gameId === standaloneGame.id);
@@ -186,17 +201,18 @@ export default function PlayerGames({
       memberId,
       memberName,
       balance,
+      preferences,
       theme,
       busy,
       connected,
     };
-  }, [standaloneGame, matchedRoom, isSpectatingThis, standaloneRooms, memberId, memberName, balance, theme, busy, connected]);
+  }, [standaloneGame, matchedRoom, isSpectatingThis, standaloneRooms, memberId, memberName, balance, preferences, theme, busy, connected]);
 
   useEffect(() => {
     if (activeRoom?.id || standaloneGame?.id) {
       document.getElementById('player-room')?.scrollIntoView({
         block: 'start',
-        behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+        behavior: 'smooth',
       });
     }
   }, [activeRoom?.id, standaloneGame?.id]);
@@ -207,8 +223,8 @@ export default function PlayerGames({
 
   // If the user switches to the "หาห้องเล่น" tab while idling on a standalone game menu (no active room), close the standalone menu.
   useEffect(() => {
-    if (view === 'rooms' && !activeRoom) setOpenStandaloneId(null);
-  }, [view, activeRoom]);
+    if (view === 'rooms' && !activeRoom) onOpenGameIdChange(null);
+  }, [view, activeRoom, onOpenGameIdChange]);
 
   const search = query.toLowerCase();
   const selected = games
@@ -232,11 +248,15 @@ export default function PlayerGames({
           socket={socket}
           send={send}
           onLeft={() => {
-            setOpenStandaloneId(null);
+            onOpenGameIdChange(null);
             if (room) onLeft();
             else if (watching) onStopWatching();
           }}
           onResults={onResults}
+          onPreferencesChange={onPreferencesChange}
+          registerBackHandler={registerBackHandler}
+          chatBridgeRef={chatBridgeRef}
+          registerChatSyncHandler={registerChatSyncHandler}
         />
       </div>
     );
@@ -263,7 +283,7 @@ export default function PlayerGames({
     if (busy || !connected) return;
     onSelectGame?.(game.id);
     if (game.embedUrl) {
-      setOpenStandaloneId(game.id);
+      onOpenGameIdChange(game.id);
       return;
     }
     if (game.mode === 'singleplayer') {

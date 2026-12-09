@@ -280,14 +280,3 @@ dialog::backdrop {
   transition: transform 0.2s var(--ease-spring), background-color 0.25s ease, border-color 0.25s ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root.theme-transitioning,
-  :root.theme-transitioning *,
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
