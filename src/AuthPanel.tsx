@@ -4,6 +4,7 @@ import { api } from './lib';
 import { Logo } from './ui';
 import ThemeToggle from './ThemeToggle';
 import type { Account } from './types';
+import './profile.css';
 
 type Mode = 'login' | 'register' | 'forgot' | 'verify-email' | 'verify-reset' | 'change-password' | 'pending';
 type Challenge = { step: 'verify-email' | 'verify-reset' | 'change-password'; challengeId: string; email: string; reference?: string };
@@ -32,6 +33,7 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
   const googleResult = new URLSearchParams(location.search).get('google');
   const [mode,setMode] = useState<Mode>(referral && !googleResult ? 'register' : 'login');
   const [email,setEmail] = useState('');
+  const [rememberMe,setRememberMe] = useState(true);
   const [challengeId,setChallengeId] = useState('');
   const [reference,setReference] = useState('');
   const [error,setError] = useState(() => googleFeedback.get(googleResult || '') || failure);
@@ -87,7 +89,7 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
       } else if (mode === 'change-password') {
         apply(await api<Response>('/auth/change-password', { challengeId, password: values.password }));
       } else {
-        const credentials = { email: email.trim(), password: values.password, player };
+        const credentials = { email: email.trim(), password: values.password, player, rememberMe };
         const registration = { ...credentials, name: values.name, referralCode: values.referralCode || undefined };
         apply(await api<Response>(mode === 'register' ? '/auth/register' : '/auth/login', mode === 'register' ? registration : credentials));
       }
@@ -123,6 +125,12 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
         {(mode === 'register' || mode === 'change-password') && <label>ยืนยันรหัสผ่าน<input type="password" name="confirm" minLength={8} maxLength={200} autoComplete="new-password" required/></label>}
         {mode === 'register' && player && <label>รหัสผู้แนะนำ (ถ้ามี)<input name="referralCode" defaultValue={referral} maxLength={80}/></label>}
         {(mode === 'verify-email' || mode === 'verify-reset') && <label>รหัสยืนยันจากอีเมล<input name="code" aria-label="รหัสยืนยัน 6 หลัก" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus/>{reference&&<small>อ้างอิง {reference} · รหัสมีอายุ 10 นาที</small>}</label>}
+        {mode === 'login' && (
+          <label className="remember-me-check">
+            <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
+            <span>เข้าสู่ระบบค้างไว้จนกว่าจะกดออกจากระบบ</span>
+          </label>
+        )}
         {error && <p role="alert" className="form-error">{error}</p>}
         {notice && <p className="notice" role="status">{notice}</p>}
         <button className="button primary" disabled={busy}>{busy ? 'กำลังดำเนินการ…' : mode === 'forgot' ? 'ส่ง OTP ทางอีเมล' : mode === 'change-password' ? 'บันทึกรหัสผ่านใหม่' : titles[mode]}</button>

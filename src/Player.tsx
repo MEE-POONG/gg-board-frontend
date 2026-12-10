@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useRef,useState,type ComponentType } from 'react';
 import { io,type Socket } from 'socket.io-client';
-import { ArrowLeft,Check,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,Trophy,Wallet } from 'lucide-react';
+import { ArrowLeft,Check,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,ShieldCheck,Trophy,UserRound,Wallet } from 'lucide-react';
 import { api,ApiError,assetTypes,key,num } from './lib';
 import type { Account,Achievement,Asset,Game,GameStat,Inventory,Member,Mission,Reward,Room,MatchRecord,MemberEconomy } from './types';
 import { AssetArt,Avatar,Badge,Coin,Empty,Logo,Toast } from './ui';
@@ -12,6 +12,7 @@ import { applySiteTheme, type SiteThemePayload } from './theme';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWallet from './PlayerWallet';
+import ProfilePage from './ProfilePage';
 import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
@@ -26,6 +27,7 @@ const mainNav:NavItem[]=[
   {id:'rewards',label:'แลกรางวัล',Icon:Gift},
   {id:'results',label:'อันดับ & สถิติ',Icon:Trophy},
   {id:'history',label:'ประวัติการเล่น',Icon:History},
+  {id:'profile',label:'โปรไฟล์',Icon:UserRound},
 ];
 function rememberRoom(memberId:string|null|undefined,id:string|null){if(!memberId)return;try{const storageKey=`gg-room-v1:${memberId}`;if(id)sessionStorage.setItem(storageKey,id);else sessionStorage.removeItem(storageKey)}catch{}}
 function legacyFavorites(key:string){
@@ -373,9 +375,10 @@ export default function Player(){
   if(!account)return <AuthPanel player demoMembers={demoMembers} onSuccess={a=>{setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);}} failure={toast?.error?toast.message:''}/>;
   const playing=tab==='games';
   const canSeeBackoffice=Boolean(account.isAdmin||hasAdminSession);
+  const displayName=data?.member.name||account.name||account.email.split('@')[0];
   const roomStatus=room?.status==='playing'?'กำลังเล่นอยู่':room?.status==='finished'?'จบเกมแล้ว':room?.status==='order_draw'?'กำลังจับลำดับ':'รอผู้เล่นในห้อง';
   const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={19}/><span>{label}</span></button>;
-  return <div ref={setAppEl} className={`player-app${gameFullscreen?' is-game-fullscreen':''}`}><header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<><Coin value={data.member.balance}/><Avatar name={data.member.name}/><span>{data.member.name}</span></>}{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  return <div ref={setAppEl} className={`player-app${gameFullscreen?' is-game-fullscreen':''}`}><header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
       <nav className="player-nav" aria-label="เมนูผู้เล่น">
@@ -384,7 +387,8 @@ export default function Player(){
       </nav>
     </aside>
     <main className="player-main">
-        <div className="player-title"><div><h1>สวัสดี {data?.member.name.split(' ')[0]||'นักเล่น'}<span className="title-dot">.</span></h1></div></div>
+        <div className="player-title"><div><h1>{tab==='profile'?'โปรไฟล์ของฉัน':`สวัสดี ${displayName.split(' ')[0]||'นักเล่น'}`}<span className="title-dot">.</span></h1></div></div>
+        {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='wallet'&&data?.economy&&<PlayerWallet economy={data.economy} balance={data.member.balance} refresh={refresh}/>}
         {playing&&catalog&&data&&<PlayerGames key={account.member_id} view="games" watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={data.member.balance} preferences={data.preferences} openGameId={openGameId} onOpenGameIdChange={handleOpenGameIdChange} onPreferencesChange={savePreferences} registerBackHandler={registerBackHandler} gameFullscreen={gameFullscreen} onGameFullscreenChange={handleGameFullscreenChange} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');navigateTab('results');void refresh()}}/>}
         {tab==='results'&&catalog&&<Results games={catalog.games} matches={data?.matches||[]} gameStats={data?.gameStats||[]} memberId={account.member_id} initialGameId={room?.gameId||resultGameId} initialVariant={resultVariant}/>}
