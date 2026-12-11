@@ -6,6 +6,7 @@ import { getSiteTheme, subscribeSiteTheme } from './theme';
 import './game-client-frame.css';
 
 const roomActions = new Set([
+  'chat:send',
   'game:action', 'game:refresh', 'game:resign',
   'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pause', 'room:pick-order',
   'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
@@ -38,6 +39,9 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [attempt, setAttempt] = useState(0);
   const [height, setHeight] = useState(state.kind === 'standalone' ? 660 : 280);
   const lastPostedJson = useRef<string>('');
+  const activeRoomId = state.kind === 'room' ? state.room.id : state.kind === 'standalone' ? (state.room?.id ?? null) : null;
+  const activeRoomIdRef = useRef<string | null>(activeRoomId);
+  activeRoomIdRef.current = activeRoomId;
   const theme = useTheme();
   const [siteTheme, setSiteTheme] = useState(() => getSiteTheme());
   useEffect(() => subscribeSiteTheme(() => setSiteTheme(getSiteTheme())), []);
@@ -68,11 +72,16 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         }
         break;
       case 'action': {
+        const isRoomChatAction =
+          message.event === 'chat:send' &&
+          Boolean((message.payload as { channel?: unknown } | undefined)?.channel === 'room');
         const allowed = modal
           ? message.event === 'room:create'
-          : state.kind === 'standalone'
-            ? standaloneActions.has(message.event)
-            : roomActions.has(message.event);
+          : message.event === 'chat:send'
+            ? isRoomChatAction
+            : state.kind === 'standalone'
+              ? standaloneActions.has(message.event)
+              : roomActions.has(message.event);
         let error: string | undefined;
         const ok = allowed && await send(message.event, message.payload, msg => { error = msg; }).catch(() => false);
         if (!allowed && !error) error = 'คำสั่งนี้ไม่ได้รับอนุญาตในโหมดปัจจุบัน';
@@ -147,7 +156,14 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   useEffect(() => {
     if (!socket || !ready) return;
     const listeners = frameEvents.map(event => {
-      const handler = (payload: unknown) => post({ type: 'frame', event, payload });
+      const handler = (payload: unknown) => {
+        if (event === 'chat:message') {
+          const msg = payload as { channel?: string; roomId?: string } | null | undefined;
+          if (!msg || msg.channel !== 'room') return;
+          if (activeRoomIdRef.current && msg.roomId && msg.roomId !== activeRoomIdRef.current) return;
+        }
+        post({ type: 'frame', event, payload });
+      };
       socket.on(event, handler);
       return () => socket.off(event, handler);
     });

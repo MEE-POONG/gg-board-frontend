@@ -1,9 +1,26 @@
 import type { Game, Room } from './types';
+import type { QuickEmojiPreset } from './quickEmojis';
 
 export const gameClientChannel = 'gg-board/game-client/v1';
-export const frameEvents = ['tank:frame', 'rt:frame', 'pool:aim'] as const;
+export const frameEvents = ['tank:frame', 'rt:frame', 'pool:aim', 'chat:message'] as const;
 export type FrameEvent = (typeof frameEvents)[number];
 export type InputEvent = 'tank:input' | 'rt:input' | 'pool:aim';
+
+export type ChatSenderRole = 'player' | 'spectator';
+
+export type ChatMessagePayload = {
+  id: string;
+  channel: 'global' | 'room' | 'whisper';
+  memberId: string;
+  name: string;
+  text: string;
+  createdAt: string;
+  roomId?: string;
+  toMemberId?: string;
+  toName?: string;
+  senderRole?: ChatSenderRole;
+  quickEmoji?: QuickEmojiPreset;
+};
 
 export type PlayerPreferences = {
   sound?: {
@@ -16,6 +33,9 @@ export type PlayerPreferences = {
     tetris?: string;
     tycoonDice?: string;
     gemburst?: string;
+  };
+  chat?: {
+    quickEmojiMuted?: boolean;
   };
 };
 

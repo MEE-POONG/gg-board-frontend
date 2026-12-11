@@ -125,7 +125,7 @@ export default function Player(){
     connection.on('room:update',(r:Room)=>{
       const synced=rebaseRoomClock(r);
       const isPlayer=synced.players.some(p=>p.id===account.member_id);
-      const isWatcher=(synced.spectators||[]).some(s=>s.id===account.member_id);
+      const isWatcher=Boolean(synced.selfSpectating)||(synced.spectators||[]).some(s=>s.id===account.member_id);
       if(isPlayer){
         watchingRoom.current=null;watchingPassword.current=undefined;setWatching(null);
         currentRoom.current=synced.id;rememberRoom(account.member_id,synced.id);
@@ -183,7 +183,7 @@ export default function Player(){
   }
   function send(event:string,payload:object={},onError?:(message:string)=>void):Promise<boolean>{
     if(event==='room:unspectate'){stopWatching();return Promise.resolve(true);}
-    return new Promise(resolve=>{if(!socket?.connected){const msg='กำลังเชื่อมต่อ กรุณาลองใหม่';onError?.(msg);setToast({message:msg,error:true});resolve(false);return;}setBusy(true);socket.timeout(5000).emit(event,payload,(err:Error|null,result:{ok:boolean;error?:string;room?:Room})=>{setBusy(false);if(err||!result?.ok){if(event==='room:create')void refresh();const msg=result?.error||'เซิร์ฟเวอร์ยังไม่ตอบ กรุณาลองใหม่';onError?.(msg);setToast({message:msg,error:true});resolve(false)}else{if(event==='room:leave'){setRoom(null);currentRoom.current=null;rememberRoom(account?.member_id,null);setLaunch('');}if(result.room){const synced=rebaseRoomClock(result.room);const isPlayer=synced.players.some(p=>p.id===account?.member_id);const isWatcher=(synced.spectators||[]).some(s=>s.id===account?.member_id);if(isPlayer){watchingRoom.current=null;watchingPassword.current=undefined;setWatching(null);setRoom(synced);currentRoom.current=synced.id;rememberRoom(account?.member_id,synced.id);}else if(isWatcher){currentRoom.current=null;rememberRoom(account?.member_id,null);setRoom(null);watchingRoom.current=synced.id;if(event==='room:spectate')watchingPassword.current=(payload as {password?:string})?.password;setWatching(synced);}}resolve(true);}});});
+    return new Promise(resolve=>{if(!socket?.connected){const msg='กำลังเชื่อมต่อ กรุณาลองใหม่';onError?.(msg);setToast({message:msg,error:true});resolve(false);return;}const trackBusy=event!=='chat:send';if(trackBusy)setBusy(true);socket.timeout(5000).emit(event,payload,(err:Error|null,result:{ok:boolean;error?:string;room?:Room})=>{if(trackBusy)setBusy(false);if(err||!result?.ok){if(event==='room:create')void refresh();const msg=result?.error||'เซิร์ฟเวอร์ยังไม่ตอบ กรุณาลองใหม่';onError?.(msg);setToast({message:msg,error:true});resolve(false)}else{if(event==='room:leave'){setRoom(null);currentRoom.current=null;rememberRoom(account?.member_id,null);setLaunch('');}if(result.room){const synced=rebaseRoomClock(result.room);const isPlayer=synced.players.some(p=>p.id===account?.member_id);const isWatcher=Boolean(synced.selfSpectating)||(synced.spectators||[]).some(s=>s.id===account?.member_id);if(isPlayer){watchingRoom.current=null;watchingPassword.current=undefined;setWatching(null);setRoom(synced);currentRoom.current=synced.id;rememberRoom(account?.member_id,synced.id);}else if(isWatcher){currentRoom.current=null;rememberRoom(account?.member_id,null);setRoom(null);watchingRoom.current=synced.id;if(event==='room:spectate')watchingPassword.current=(payload as {password?:string})?.password;setWatching(synced);}}resolve(true);}});});
   }
   function watch(target:Room,password?:string):Promise<boolean>{
     return new Promise(resolve=>{if(!socket?.connected){setToast({message:'กำลังเชื่อมต่อ กรุณาลองใหม่',error:true});resolve(false);return;}setBusy(true);const previousWatch=watchingRoom.current;const previousPw=watchingPassword.current;watchingRoom.current=target.id;watchingPassword.current=password;socket.timeout(5000).emit('room:spectate',{roomId:target.id,password},(err:Error|null,result:{ok:boolean;error?:string;room?:Room})=>{setBusy(false);if(err||!result?.ok||!result.room){watchingRoom.current=previousWatch;watchingPassword.current=previousPw;setToast({message:result?.error||'เข้าชมห้องนี้ไม่ได้ กรุณาลองใหม่',error:true});resolve(false);return;}watchingRoom.current=result.room.id;watchingPassword.current=password;setWatching(rebaseRoomClock(result.room));setTab('games');resolve(true);});});
@@ -270,6 +270,7 @@ export default function Player(){
       const merged:PlayerPreferences={
         sound:{...(prev.sound||{}),...(patch.sound||{})},
         skins:{...(prev.skins||{}),...(patch.skins||{})},
+        chat:{...(prev.chat||{}),...(patch.chat||{})},
       };
       return {...current,preferences:merged};
     });

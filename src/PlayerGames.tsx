@@ -273,6 +273,7 @@ export default function PlayerGames({
           send={send}
           onLeft={room ? onLeft : onStopWatching}
           onResults={onResults}
+          onPreferencesChange={onPreferencesChange}
         />
       </div>
     );

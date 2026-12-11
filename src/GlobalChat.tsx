@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AtSign, BellOff, DoorOpen, Eye, EyeOff, Globe, Lock, MessageCircle, RefreshCw, Send, ShieldAlert, X } from 'lucide-react';
+import { AtSign, BellOff, DoorOpen, Eye, EyeOff, Globe, Lock, MessageCircle, RefreshCw, Send, ShieldAlert, Smile, X } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
+import type { ChatSenderRole } from './game-client-protocol';
+import {
+  DEFAULT_QUICK_EMOJI_COOLDOWN_MS,
+  getCachedQuickEmojiCatalog,
+  loadQuickEmojiCatalog,
+  type QuickEmojiCatalogPayload,
+  type QuickEmojiPreset,
+} from './quickEmojis';
 import type { Room } from './types';
 import { Avatar } from './ui';
 import './global-chat.css';
@@ -15,6 +23,8 @@ type Message = {
   name: string;
   toMemberId?: string;
   toName?: string;
+  senderRole?: ChatSenderRole;
+  quickEmoji?: QuickEmojiPreset;
   text: string;
   createdAt: string;
 };
@@ -158,10 +168,20 @@ export default function GlobalChat({
   const [onlinePlayers, setOnlinePlayers] = useState<OnlinePlayer[]>([]);
   const [whisperTarget, setWhisperTarget] = useState<OnlinePlayer | null>(null);
   const [floating, setFloating] = useState<FloatingItem[]>([]);
+  const [quickCatalog, setQuickCatalog] = useState<QuickEmojiCatalogPayload | null>(() => getCachedQuickEmojiCatalog());
+  const [quickStatus, setQuickStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>(() =>
+    getCachedQuickEmojiCatalog() ? 'ready' : 'idle',
+  );
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickTab, setQuickTab] = useState<'emoji' | 'phrase'>('emoji');
+  const [quickPending, setQuickPending] = useState(false);
+  const [quickCooldownUntil, setQuickCooldownUntil] = useState(0);
+  const [quickCooldownNow, setQuickCooldownNow] = useState(Date.now());
 
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const quickArea = useRef<HTMLDivElement>(null);
   const followTail = useRef(true);
   const floatTimers = useRef<Map<string, { fade: number; drop: number }>>(new Map());
   const panelId = useId();
@@ -312,6 +332,59 @@ export default function GlobalChat({
     return () => window.clearInterval(t);
   }, [cooldownUntil]);
 
+  // Independent Quick Emoji cooldown ticker (does not block normal text chat).
+  useEffect(() => {
+    if (quickCooldownUntil <= Date.now()) return;
+    setQuickCooldownNow(Date.now());
+    const t = window.setInterval(() => {
+      const now = Date.now();
+      setQuickCooldownNow(now);
+      if (now >= quickCooldownUntil) window.clearInterval(t);
+    }, 100);
+    return () => window.clearInterval(t);
+  }, [quickCooldownUntil]);
+
+  const fetchQuickCatalog = useCallback((force = false) => {
+    setQuickStatus('loading');
+    void loadQuickEmojiCatalog(force).then(data => {
+      if (data) {
+        setQuickCatalog(data);
+        setQuickStatus('ready');
+      } else {
+        setQuickStatus('failed');
+      }
+    });
+  }, []);
+
+  // Load Quick Emoji catalog from backoffice once chat opens (or retry when popover opens).
+  useEffect(() => {
+    if (!open) {
+      setQuickOpen(false);
+      return;
+    }
+    if (!quickCatalog && quickStatus === 'idle') {
+      fetchQuickCatalog(false);
+    }
+  }, [open, quickCatalog, quickStatus, fetchQuickCatalog]);
+
+  useEffect(() => {
+    if (quickOpen && !quickCatalog && quickStatus === 'failed') {
+      fetchQuickCatalog(true);
+    }
+  }, [quickOpen, quickCatalog, quickStatus, fetchQuickCatalog]);
+
+  // Close Quick Emoji popover on outside click.
+  useEffect(() => {
+    if (!quickOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (quickArea.current && !quickArea.current.contains(event.target as Node)) {
+        setQuickOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [quickOpen]);
+
   // Combine online players + current room participants for instant whisper selection.
   const whisperCandidates = useMemo(() => {
     const map = new Map<string, OnlinePlayer>();
@@ -344,6 +417,7 @@ export default function GlobalChat({
   }, [open, tab, activeMessages]);
 
   function close() {
+    setQuickOpen(false);
     dispatch({ type: 'close' });
     toggle.current?.focus({ preventScroll: true });
   }
@@ -351,12 +425,57 @@ export default function GlobalChat({
   function startWhisperTo(target: OnlinePlayer) {
     setWhisperTarget(target);
     setSendError('');
+    setQuickOpen(false);
     followTail.current = true;
     dispatch({ type: 'open', tab: 'whisper' });
     requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
   }
 
   const cooldownSec = Math.max(0, Math.ceil((cooldownUntil - cooldownNow) / 1000));
+  const quickCooldownLeftMs = Math.max(0, quickCooldownUntil - quickCooldownNow);
+  const quickCooldownLabel = quickCooldownLeftMs > 0 ? `${(quickCooldownLeftMs / 1000).toFixed(1)}s` : '';
+
+  function sendQuickEmoji(preset: QuickEmojiPreset) {
+    if (!socket?.connected || quickPending || quickCooldownLeftMs > 0) return;
+    if (tab === 'whisper' && !whisperTarget) {
+      setQuickOpen(false);
+      setSendError('กรุณาเลือกผู้เล่นที่ต้องการกระซิบด้านบนก่อนส่ง Quick Emoji');
+      return;
+    }
+    setQuickOpen(false);
+    setQuickPending(true);
+    setSendError('');
+    const payload =
+      tab === 'room'
+        ? { channel: 'room', quickEmojiId: preset.id }
+        : tab === 'whisper'
+          ? { channel: 'whisper', toMemberId: whisperTarget?.id, toName: whisperTarget?.name, quickEmojiId: preset.id }
+          : { channel: 'global', quickEmojiId: preset.id };
+    socket.timeout(8000).emit('chat:send', payload, (error: Error | null, response: { ok: boolean; error?: string; message?: Message }) => {
+      setQuickPending(false);
+      if (error || !response?.ok) {
+        const errMsg = response?.error || 'ส่ง Quick Emoji ไม่สำเร็จ กรุณาลองใหม่';
+        setSendError(errMsg);
+        const secMatch = errMsg.match(/(\d+)\s*วินาที/);
+        if (secMatch) {
+          const now = Date.now();
+          setQuickCooldownUntil(now + Number(secMatch[1]) * 1000);
+          setQuickCooldownNow(now);
+        }
+        return;
+      }
+      const now = Date.now();
+      setQuickCooldownUntil(now + (quickCatalog?.cooldownMs ?? DEFAULT_QUICK_EMOJI_COOLDOWN_MS));
+      setQuickCooldownNow(now);
+      followTail.current = true;
+      if (response.message) {
+        const sentCh: Channel = response.message.channel === 'room' || response.message.channel === 'whisper' ? response.message.channel : 'global';
+        dispatch({ type: 'message', message: response.message, mine: true, globalHidden: globalHiddenRef.current });
+        if (sentCh !== tab) dispatch({ type: 'tab', tab: sentCh });
+      }
+      if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    });
+  }
 
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -409,7 +528,11 @@ export default function GlobalChat({
         if (open && event.key === 'Escape' && !event.nativeEvent.isComposing) {
           event.preventDefault();
           event.stopPropagation();
-          close();
+          if (quickOpen) {
+            setQuickOpen(false);
+          } else {
+            close();
+          }
         }
       }}
     >
@@ -423,7 +546,7 @@ export default function GlobalChat({
               <button
                 key={message.id}
                 type="button"
-                className={`world-chat-toast is-${ch} ${fading ? 'is-fading' : ''}`}
+                className={`world-chat-toast is-${ch}${message.quickEmoji ? ' is-quick-emoji' : ''}${fading ? ' is-fading' : ''}`}
                 onClick={() => {
                   if (ch === 'whisper' && !mine) {
                     startWhisperTo({ id: message.memberId, name: message.name });
@@ -434,6 +557,9 @@ export default function GlobalChat({
                 }}
               >
                 <span className={`world-chat-toast-tag is-${ch}`}>{channelLabel(ch)}</span>
+                {ch === 'room' && message.senderRole === 'spectator' && (
+                  <span className="world-chat-toast-role">ผู้ชม</span>
+                )}
                 <strong>
                   {ch === 'whisper'
                     ? mine
@@ -442,7 +568,14 @@ export default function GlobalChat({
                     : message.name}
                   :
                 </strong>
-                <span className="world-chat-toast-text">{message.text}</span>
+                {message.quickEmoji ? (
+                  <span className="world-chat-toast-text is-quick">
+                    <span className="world-chat-toast-emoji" aria-hidden="true">{message.quickEmoji.emoji}</span>
+                    <span>{message.quickEmoji.label}</span>
+                  </span>
+                ) : (
+                  <span className="world-chat-toast-text">{message.text}</span>
+                )}
               </button>
             );
           })}
@@ -494,7 +627,7 @@ export default function GlobalChat({
               role="tab"
               aria-selected={tab === 'global'}
               className={`world-chat-tab ${tab === 'global' ? 'is-active' : ''}`}
-              onClick={() => { followTail.current = true; setSendError(''); dispatch({ type: 'tab', tab: 'global' }); }}
+              onClick={() => { followTail.current = true; setSendError(''); setQuickOpen(false); dispatch({ type: 'tab', tab: 'global' }); }}
             >
               <Globe size={14} />
               <span>แชทโลก</span>
@@ -507,7 +640,7 @@ export default function GlobalChat({
               disabled={!activeRoomId}
               title={activeRoomId ? 'แชทเฉพาะผู้เล่นและผู้ชมในห้องนี้ (หายไปเมื่อห้องยุบ)' : 'เข้าห้องเล่นหรือเข้าชมก่อนเพื่อใช้แชทห้อง'}
               className={`world-chat-tab ${tab === 'room' ? 'is-active' : ''}`}
-              onClick={() => { followTail.current = true; setSendError(''); dispatch({ type: 'tab', tab: 'room' }); }}
+              onClick={() => { followTail.current = true; setSendError(''); setQuickOpen(false); dispatch({ type: 'tab', tab: 'room' }); }}
             >
               <DoorOpen size={14} />
               <span>แชทห้อง</span>
@@ -518,7 +651,7 @@ export default function GlobalChat({
               role="tab"
               aria-selected={tab === 'whisper'}
               className={`world-chat-tab ${tab === 'whisper' ? 'is-active' : ''}`}
-              onClick={() => { followTail.current = true; setSendError(''); dispatch({ type: 'tab', tab: 'whisper' }); }}
+              onClick={() => { followTail.current = true; setSendError(''); setQuickOpen(false); dispatch({ type: 'tab', tab: 'whisper' }); }}
             >
               <AtSign size={14} />
               <span>กระซิบ</span>
@@ -608,11 +741,24 @@ export default function GlobalChat({
                       ) : (
                         <strong>{message.name}{mine && ' (คุณ)'}</strong>
                       )}
+                      {message.senderRole === 'spectator' && (
+                        <span className="world-chat-role-pill">
+                          <Eye size={10} aria-hidden="true" />
+                          ผู้ชม
+                        </span>
+                      )}
                       <time dateTime={message.createdAt} title={formatDateSafe(message.createdAt)}>
                         {formatTimeSafe(message.createdAt)}
                       </time>
                     </div>
-                    <p>{message.text}</p>
+                    {message.quickEmoji ? (
+                      <div className={`world-chat-quick-bubble is-${message.quickEmoji.kind}`}>
+                        <span className="world-chat-quick-emoji" aria-hidden="true">{message.quickEmoji.emoji}</span>
+                        <span className="world-chat-quick-label">{message.quickEmoji.label}</span>
+                      </div>
+                    ) : (
+                      <p>{message.text}</p>
+                    )}
                   </div>
                 </article>
               );
@@ -643,7 +789,102 @@ export default function GlobalChat({
                 <ShieldAlert size={13} /> {sendError}
               </p>
             )}
-            <div>
+            <div className="world-chat-compose-row" ref={quickArea}>
+              {quickOpen && (
+                <div className="world-chat-quick-popover" role="dialog" aria-label="เลือก Quick Emoji หรือข้อความด่วน">
+                  <div className="world-chat-quick-head">
+                    <div className="world-chat-quick-tabs" role="tablist" aria-label="หมวดหมู่ Quick Emoji">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={quickTab === 'emoji'}
+                        className={`world-chat-quick-tab ${quickTab === 'emoji' ? 'is-active' : ''}`}
+                        onClick={() => setQuickTab('emoji')}
+                      >
+                        อีโมจิ
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={quickTab === 'phrase'}
+                        className={`world-chat-quick-tab ${quickTab === 'phrase' ? 'is-active' : ''}`}
+                        onClick={() => setQuickTab('phrase')}
+                      >
+                        ข้อความด่วน
+                      </button>
+                    </div>
+                    {quickCooldownLabel && (
+                      <span className="world-chat-quick-cd-pill">{quickCooldownLabel}</span>
+                    )}
+                  </div>
+
+                  {quickCatalog ? (
+                    quickTab === 'emoji' ? (
+                      <div className="world-chat-quick-emoji-grid" role="tabpanel">
+                        {quickCatalog.emojis.map(item => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className="world-chat-quick-emoji-tile"
+                            disabled={!connected || quickPending || quickCooldownLeftMs > 0}
+                            title={item.label}
+                            onClick={() => sendQuickEmoji(item)}
+                          >
+                            <span className="world-chat-quick-emoji-char" aria-hidden="true">{item.emoji}</span>
+                            <span className="world-chat-quick-emoji-caption">{item.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="world-chat-quick-phrase-grid" role="tabpanel">
+                        {quickCatalog.phrases.map(item => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className="world-chat-quick-phrase-btn"
+                            disabled={!connected || quickPending || quickCooldownLeftMs > 0}
+                            onClick={() => sendQuickEmoji(item)}
+                          >
+                            <span className="world-chat-quick-phrase-emoji" aria-hidden="true">{item.emoji}</span>
+                            <span className="world-chat-quick-phrase-label">{item.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  ) : quickStatus === 'failed' ? (
+                    <div className="world-chat-quick-empty">
+                      <span>โหลด Quick Emoji ไม่สำเร็จ</span>
+                      <button type="button" className="text-button" onClick={() => fetchQuickCatalog(true)}>
+                        ลองอีกครั้ง
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="world-chat-quick-empty">กำลังโหลด Quick Emoji…</p>
+                  )}
+
+                  {quickCooldownLabel && (
+                    <div className="world-chat-quick-foot">
+                      พร้อมส่ง Quick Emoji อีกครั้งใน {quickCooldownLabel}
+                    </div>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                className={`world-chat-quick-trigger ${quickOpen ? 'is-open' : ''}`}
+                aria-expanded={quickOpen}
+                aria-haspopup="dialog"
+                aria-label="ส่ง Quick Emoji หรือข้อความด่วน"
+                title={quickCooldownLabel ? `รอ ${quickCooldownLabel}` : 'Quick Emoji / ข้อความด่วน'}
+                disabled={!connected}
+                onClick={() => setQuickOpen(prev => !prev)}
+              >
+                {quickCooldownLabel ? (
+                  <span className="world-chat-cd">{quickCooldownLabel}</span>
+                ) : (
+                  <Smile size={18} />
+                )}
+              </button>
               <input
                 ref={input}
                 aria-label="ข้อความแชท"
