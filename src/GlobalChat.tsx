@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AtSign, BellOff, DoorOpen, Eye, EyeOff, Globe, Lock, MessageCircle, RefreshCw, Send, ShieldAlert, Smile, X } from 'lucide-react';
+import { AtSign, Ban, BellOff, DoorOpen, Eye, EyeOff, Flag, Globe, Lock, MessageCircle, RefreshCw, RotateCcw, Send, ShieldAlert, Smile, UserRound, X } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import type { ChatSenderRole } from './game-client-protocol';
 import {
@@ -10,7 +10,7 @@ import {
   type QuickEmojiCatalogPayload,
   type QuickEmojiPreset,
 } from './quickEmojis';
-import type { Room } from './types';
+import type { ReportDraft, Room } from './types';
 import { Avatar } from './ui';
 import CustomSelect from './CustomSelect';
 import './global-chat.css';
@@ -49,7 +49,8 @@ type Change =
   | { type: 'mark-read'; channel: Channel }
   | { type: 'history'; channel: Channel; messages: Message[] }
   | { type: 'clear-room' }
-  | { type: 'message'; message: Message; mine: boolean; globalHidden: boolean };
+  | { type: 'delete-message'; id: string }
+  | { type: 'message'; message: Message; mine: boolean; globalHidden: boolean; blocked: boolean };
 
 const maxLength = 280;
 const historySize = 100;
@@ -117,12 +118,19 @@ function updateChat(state: ChatState, change: Change): ChatState {
         unread: { ...state.unread, room: 0 },
         tab: state.tab === 'room' ? 'global' : state.tab,
       };
+    case 'delete-message':
+      return {
+        ...state,
+        global: state.global.filter(m => m.id !== change.id),
+        room: state.room.filter(m => m.id !== change.id),
+        whisper: state.whisper.filter(m => m.id !== change.id),
+      };
     case 'message': {
       const ch: Channel = change.message.channel === 'room' || change.message.channel === 'whisper' ? change.message.channel : 'global';
       const list = state[ch];
       if (list.some(m => m.id === change.message.id)) return state;
       const viewing = state.open && state.tab === ch;
-      const suppressUnread = ch === 'global' && change.globalHidden;
+      const suppressUnread = change.blocked || (ch === 'global' && change.globalHidden);
       const nextUnread = viewing || change.mine || suppressUnread
         ? state.unread[ch]
         : Math.min(100, state.unread[ch] + 1);
@@ -141,15 +149,32 @@ export default function GlobalChat({
   connected,
   activeRoom = null,
   portalTarget = null,
+  blockedIds = [],
+  whisperRequest = null,
+  onOpenProfile,
+  onReport,
+  onBlockUser,
+  onUnblockUser,
 }: {
   socket: Socket | null;
   memberId: string | null;
   connected: boolean;
   activeRoom?: Room | null;
   portalTarget?: Element | null;
+  blockedIds?: string[];
+  whisperRequest?: { id: string; name: string; token: number } | null;
+  onOpenProfile?: (memberId: string) => void;
+  onReport?: (draft: ReportDraft) => void;
+  onBlockUser?: (memberId: string, name: string) => void;
+  onUnblockUser?: (memberId: string, name: string) => void;
 }) {
   const [state, dispatch] = useReducer(updateChat, initialChat);
   const { open, tab, unread } = state;
+  const blockedSet = useMemo(() => new Set(blockedIds), [blockedIds]);
+  const blockedSetRef = useRef(blockedSet);
+  blockedSetRef.current = blockedSet;
+  const [revealedBlockedKeys, setRevealedBlockedKeys] = useState<Set<string>>(() => new Set());
+  const [activeUserMenuMsgId, setActiveUserMenuMsgId] = useState<string | null>(null);
   const [globalHidden, setGlobalHidden] = useState<boolean>(readHiddenGlobal);
   const globalHiddenRef = useRef(globalHidden);
   globalHiddenRef.current = globalHidden;
@@ -213,6 +238,7 @@ export default function GlobalChat({
   const pushFloating = useCallback((message: Message) => {
     const ch: Channel = message.channel === 'room' || message.channel === 'whisper' ? message.channel : 'global';
     if (openRef.current) return;
+    if (blockedSetRef.current.has(message.memberId)) return;
     if (ch === 'global' && globalHiddenRef.current) return;
     setFloating(prev => {
       if (prev.some(item => item.message.id === message.id)) return prev;
@@ -259,8 +285,14 @@ export default function GlobalChat({
     function add(message: Message) {
       if (message.channel === 'room' && message.roomId && message.roomId !== activeRoomIdRef.current) return;
       const mine = message.memberId === memberId;
-      dispatch({ type: 'message', message, mine, globalHidden: globalHiddenRef.current });
-      pushFloating(message);
+      const blocked = !mine && blockedSetRef.current.has(message.memberId);
+      dispatch({ type: 'message', message, mine, globalHidden: globalHiddenRef.current, blocked });
+      if (!blocked) pushFloating(message);
+    }
+    function onMessageDeleted(payload: { id?: string }) {
+      if (!payload?.id) return;
+      dispatch({ type: 'delete-message', id: payload.id });
+      setFloating(prev => prev.filter(item => item.message.id !== payload.id));
     }
     function onRoomCleared(payload: { roomId?: string }) {
       if (!payload?.roomId || payload.roomId === activeRoomIdRef.current) {
@@ -282,12 +314,14 @@ export default function GlobalChat({
       });
     }
     socket.on('chat:message', add);
+    socket.on('chat:message-deleted', onMessageDeleted);
     socket.on('chat:room-cleared', onRoomCleared);
     socket.on('connect', load);
     if (socket.connected || connected) load();
     return () => {
       live = false;
       socket.off('chat:message', add);
+      socket.off('chat:message-deleted', onMessageDeleted);
       socket.off('chat:room-cleared', onRoomCleared);
       socket.off('connect', load);
     };
@@ -386,25 +420,64 @@ export default function GlobalChat({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [quickOpen]);
 
+  // Dismiss any floating previews from newly blocked users immediately.
+  useEffect(() => {
+    if (!blockedIds.length) return;
+    setFloating(prev => prev.filter(item => !blockedSet.has(item.message.memberId)));
+  }, [blockedIds, blockedSet]);
+
+  // Support external whisper trigger (e.g., from Friends page or Player Profile).
+  useEffect(() => {
+    if (!whisperRequest) return;
+    setWhisperTarget({ id: whisperRequest.id, name: whisperRequest.name });
+    setSendError('');
+    setQuickOpen(false);
+    followTail.current = true;
+    dispatch({ type: 'open', tab: 'whisper' });
+    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+  }, [whisperRequest]);
+
   // Combine online players + current room participants for instant whisper selection.
   const whisperCandidates = useMemo(() => {
     const map = new Map<string, OnlinePlayer>();
     if (activeRoom) {
       for (const p of activeRoom.players) {
-        if (p.id !== memberId) map.set(p.id, { id: p.id, name: p.name, inRoom: true });
+        if (p.id !== memberId && !blockedSet.has(p.id)) map.set(p.id, { id: p.id, name: p.name, inRoom: true });
       }
       for (const s of activeRoom.spectators || []) {
-        if (s.id !== memberId && !map.has(s.id)) map.set(s.id, { id: s.id, name: s.name, inRoom: true });
+        if (s.id !== memberId && !blockedSet.has(s.id) && !map.has(s.id)) map.set(s.id, { id: s.id, name: s.name, inRoom: true });
       }
     }
     for (const o of onlinePlayers) {
-      if (o.id === memberId) continue;
+      if (o.id === memberId || blockedSet.has(o.id)) continue;
       if (!map.has(o.id)) map.set(o.id, o);
     }
+    if (whisperTarget && !blockedSet.has(whisperTarget.id) && !map.has(whisperTarget.id)) {
+      map.set(whisperTarget.id, whisperTarget);
+    }
     return [...map.values()].sort((a, b) => Number(Boolean(b.inRoom)) - Number(Boolean(a.inRoom)) || a.name.localeCompare(b.name, 'th'));
-  }, [activeRoom, onlinePlayers, memberId]);
+  }, [activeRoom, onlinePlayers, memberId, blockedSet, whisperTarget]);
 
   const activeMessages = state[tab];
+  // Group consecutive blocked messages in Global/Room channels like Discord.
+  const renderedBlocks = useMemo(() => {
+    type Block = { kind: 'normal'; message: Message } | { kind: 'blocked'; key: string; messages: Message[] };
+    const blocks: Block[] = [];
+    for (const message of activeMessages) {
+      const isBlockedMsg = message.memberId !== memberId && blockedSet.has(message.memberId);
+      if (isBlockedMsg) {
+        const prev = blocks[blocks.length - 1];
+        if (prev && prev.kind === 'blocked') {
+          prev.messages.push(message);
+        } else {
+          blocks.push({ kind: 'blocked', key: message.id, messages: [message] });
+        }
+      } else {
+        blocks.push({ kind: 'normal', message });
+      }
+    }
+    return blocks;
+  }, [activeMessages, blockedSet, memberId]);
 
   useEffect(() => {
     if (!open) return;
@@ -471,7 +544,7 @@ export default function GlobalChat({
       followTail.current = true;
       if (response.message) {
         const sentCh: Channel = response.message.channel === 'room' || response.message.channel === 'whisper' ? response.message.channel : 'global';
-        dispatch({ type: 'message', message: response.message, mine: true, globalHidden: globalHiddenRef.current });
+        dispatch({ type: 'message', message: response.message, mine: true, globalHidden: globalHiddenRef.current, blocked: false });
         if (sentCh !== tab) dispatch({ type: 'tab', tab: sentCh });
       }
       if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -511,7 +584,7 @@ export default function GlobalChat({
       followTail.current = true;
       if (response.message) {
         const sentCh: Channel = response.message.channel === 'room' || response.message.channel === 'whisper' ? response.message.channel : 'global';
-        dispatch({ type: 'message', message: response.message, mine: true, globalHidden: globalHiddenRef.current });
+        dispatch({ type: 'message', message: response.message, mine: true, globalHidden: globalHiddenRef.current, blocked: false });
         if (sentCh !== tab) dispatch({ type: 'tab', tab: sentCh });
       }
       if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -709,61 +782,207 @@ export default function GlobalChat({
               followTail.current = list.scrollHeight - list.scrollTop - list.clientHeight < 36;
             }}
           >
-            {activeMessages.map(message => {
-              const mine = message.memberId === memberId;
-              const isWhisper = message.channel === 'whisper';
-              const partner: OnlinePlayer | null = isWhisper
-                ? mine && message.toMemberId
-                  ? { id: message.toMemberId, name: message.toName || 'ผู้เล่น' }
+            {renderedBlocks.map(block => {
+              const renderSingleMessage = (message: Message, isRevealedBlocked = false) => {
+                const mine = message.memberId === memberId;
+                const isWhisper = message.channel === 'whisper';
+                const partner: OnlinePlayer | null = isWhisper
+                  ? mine && message.toMemberId
+                    ? { id: message.toMemberId, name: message.toName || 'ผู้เล่น' }
+                    : !mine
+                      ? { id: message.memberId, name: message.name }
+                      : null
                   : !mine
                     ? { id: message.memberId, name: message.name }
-                    : null
-                : !mine
-                  ? { id: message.memberId, name: message.name }
-                  : null;
-              return (
-                <article key={message.id} className={`world-chat-message${mine ? ' mine' : ''}${isWhisper ? ' is-whisper' : ''}`}>
-                  <Avatar name={message.name} index={mine ? 1 : 0} />
-                  <div className="world-chat-entry">
-                    <div className="world-chat-byline">
-                      {partner ? (
-                        <button
-                          type="button"
-                          className="world-chat-name-btn"
-                          title={`คลิกเพื่อกระซิบหา ${partner.name}`}
-                          onClick={() => startWhisperTo(partner)}
-                        >
-                          <strong>
-                            {isWhisper
-                              ? mine
-                                ? `คุณ → ${message.toName || 'ผู้เล่น'}`
-                                : `${message.name} → คุณ`
-                              : message.name}
-                          </strong>
-                        </button>
-                      ) : (
-                        <strong>{message.name}{mine && ' (คุณ)'}</strong>
-                      )}
-                      {message.senderRole === 'spectator' && (
-                        <span className="world-chat-role-pill">
-                          <Eye size={10} aria-hidden="true" />
-                          ผู้ชม
-                        </span>
-                      )}
-                      <time dateTime={message.createdAt} title={formatDateSafe(message.createdAt)}>
-                        {formatTimeSafe(message.createdAt)}
-                      </time>
-                    </div>
-                    {message.quickEmoji ? (
-                      <div className={`world-chat-quick-bubble is-${message.quickEmoji.kind}`}>
-                        <span className="world-chat-quick-emoji" aria-hidden="true">{message.quickEmoji.emoji}</span>
-                        <span className="world-chat-quick-label">{message.quickEmoji.label}</span>
+                    : null;
+                const isMenuOpen = activeUserMenuMsgId === message.id;
+                const partnerBlocked = partner ? blockedSet.has(partner.id) : false;
+                return (
+                  <article key={message.id} className={`world-chat-message${mine ? ' mine' : ''}${isWhisper ? ' is-whisper' : ''}${isRevealedBlocked ? ' is-blocked-revealed' : ''}`}>
+                    <Avatar name={message.name} index={mine ? 1 : 0} />
+                    <div className="world-chat-entry">
+                      <div className="world-chat-byline">
+                        {partner ? (
+                          <button
+                            type="button"
+                            className="world-chat-name-btn"
+                            title={`คลิกเพื่อดูตัวเลือกสำหรับ ${partner.name}`}
+                            onClick={() => setActiveUserMenuMsgId(prev => (prev === message.id ? null : message.id))}
+                          >
+                            <strong>
+                              {isWhisper
+                                ? mine
+                                  ? `คุณ → ${message.toName || 'ผู้เล่น'}`
+                                  : `${message.name} → คุณ`
+                                : message.name}
+                            </strong>
+                          </button>
+                        ) : (
+                          <strong>{message.name}{mine && ' (คุณ)'}</strong>
+                        )}
+                        {message.senderRole === 'spectator' && (
+                          <span className="world-chat-role-pill">
+                            <Eye size={10} aria-hidden="true" />
+                            ผู้ชม
+                          </span>
+                        )}
+                        <time dateTime={message.createdAt} title={formatDateSafe(message.createdAt)}>
+                          {formatTimeSafe(message.createdAt)}
+                        </time>
+                        {!mine && onReport && (
+                          <span className="world-chat-msg-actions">
+                            <button
+                              type="button"
+                              className="world-chat-mini-action"
+                              title="รายงานข้อความนี้"
+                              aria-label={`รายงานข้อความของ ${message.name}`}
+                              onClick={() =>
+                                onReport({
+                                  targetMemberId: message.memberId,
+                                  targetName: message.name,
+                                  targetType: 'message',
+                                  messageId: message.id,
+                                  channel: message.channel || tab,
+                                  roomId: message.roomId || activeRoomId || undefined,
+                                  messageText: message.text,
+                                  messageCreatedAt: message.createdAt,
+                                })
+                              }
+                            >
+                              <Flag size={12} />
+                            </button>
+                          </span>
+                        )}
                       </div>
-                    ) : (
-                      <p>{message.text}</p>
-                    )}
+                      {message.quickEmoji ? (
+                        <div className={`world-chat-quick-bubble is-${message.quickEmoji.kind}`}>
+                          <span className="world-chat-quick-emoji" aria-hidden="true">{message.quickEmoji.emoji}</span>
+                          <span className="world-chat-quick-label">{message.quickEmoji.label}</span>
+                        </div>
+                      ) : (
+                        <p>{message.text}</p>
+                      )}
+                      {isMenuOpen && partner && (
+                        <div className="world-chat-user-menu" role="menu" aria-label={`ตัวเลือกสำหรับ ${partner.name}`}>
+                          {onOpenProfile && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setActiveUserMenuMsgId(null);
+                                onOpenProfile(partner.id);
+                              }}
+                            >
+                              <UserRound size={12} />
+                              โปรไฟล์
+                            </button>
+                          )}
+                          {!partnerBlocked && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setActiveUserMenuMsgId(null);
+                                startWhisperTo(partner);
+                              }}
+                            >
+                              <AtSign size={12} />
+                              กระซิบ
+                            </button>
+                          )}
+                          {partnerBlocked
+                            ? onUnblockUser && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setActiveUserMenuMsgId(null);
+                                    onUnblockUser(partner.id, partner.name);
+                                  }}
+                                >
+                                  <RotateCcw size={12} />
+                                  ปลดบล็อก
+                                </button>
+                              )
+                            : onBlockUser && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="is-danger"
+                                  onClick={() => {
+                                    setActiveUserMenuMsgId(null);
+                                    onBlockUser(partner.id, partner.name);
+                                  }}
+                                >
+                                  <Ban size={12} />
+                                  บล็อก
+                                </button>
+                              )}
+                          {onReport && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="is-danger"
+                              onClick={() => {
+                                setActiveUserMenuMsgId(null);
+                                onReport({
+                                  targetMemberId: partner.id,
+                                  targetName: partner.name,
+                                  targetType: 'message',
+                                  messageId: message.id,
+                                  channel: message.channel || tab,
+                                  roomId: message.roomId || activeRoomId || undefined,
+                                  messageText: message.text,
+                                  messageCreatedAt: message.createdAt,
+                                });
+                              }}
+                            >
+                              <Flag size={12} />
+                              รายงาน
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              };
+
+              if (block.kind === 'normal') {
+                return renderSingleMessage(block.message, false);
+              }
+
+              const expanded = revealedBlockedKeys.has(block.key);
+              const count = block.messages.length;
+              return (
+                <div className="world-chat-blocked-group" key={`blk-${block.key}`}>
+                  <div className="world-chat-blocked-bar">
+                    <span className="world-chat-blocked-label">
+                      <Ban size={13} aria-hidden="true" />
+                      {count === 1 ? '1 ข้อความจากผู้ใช้ที่ถูกบล็อก' : `${count} ข้อความจากผู้ใช้ที่ถูกบล็อก`}
+                    </span>
+                    <button
+                      type="button"
+                      className="world-chat-blocked-toggle"
+                      aria-expanded={expanded}
+                      onClick={() =>
+                        setRevealedBlockedKeys(prev => {
+                          const next = new Set(prev);
+                          if (next.has(block.key)) next.delete(block.key);
+                          else next.add(block.key);
+                          return next;
+                        })
+                      }
+                    >
+                      {expanded ? 'ซ่อนข้อความ' : 'แสดงข้อความ'}
+                    </button>
                   </div>
-                </article>
+                  {expanded && (
+                    <div className="world-chat-blocked-revealed">
+                      {block.messages.map(msg => renderSingleMessage(msg, true))}
+                    </div>
+                  )}
+                </div>
               );
             })}
             {!activeMessages.length && (tab !== 'global' || historyStatus !== 'failed' || !connected) && (

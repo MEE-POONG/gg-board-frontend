@@ -1,0 +1,249 @@
+/* ================= Friends, Public Profiles, Game Invites, Discord-style Block & Reports ================= */
+
+.player-nav-item[data-nav="friends"] { --nav-color: #3f51e5; --nav-wash: #ebeeff; }
+:root[data-theme="dark"] .player-nav-item[data-nav="friends"] { --nav-color: var(--violet); --nav-wash: var(--wash-violet); }
+
+.friends-page { display: flex; flex-direction: column; gap: 18px; }
+.friends-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.friends-subtabs {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface, #fff);
+}
+.friends-subtab {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 38px;
+  padding: 6px 14px; border-radius: 10px; font-size: .84rem; font-weight: 600; color: var(--muted);
+  transition: background .15s, color .15s;
+}
+.friends-subtab:hover { background: var(--surface-soft, #eef1f8); color: var(--ink); }
+.friends-subtab.is-active { background: var(--primary, var(--green)); color: #fff; }
+.friends-subtab-badge {
+  min-width: 20px; padding: 0 6px; border-radius: 999px; font-size: .72rem; font-weight: 700;
+  background: var(--surface-soft, #eef1f8); color: var(--ink); text-align: center; line-height: 1.6;
+}
+.friends-subtab.is-active .friends-subtab-badge { background: rgba(255, 255, 255, .24); color: #fff; }
+.friends-subtab-badge.is-alert { background: #dc2626; color: #fff; }
+
+.friends-search-panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.friends-search-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.friends-search-row .gg-search-field { flex: 1 1 260px; }
+
+.friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+.friend-card {
+  display: flex; flex-direction: column; gap: 14px; padding: 16px 18px;
+  border-radius: 16px; border: 1px solid var(--line); background: var(--surface, #fff);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.friend-card:hover { border-color: color-mix(in srgb, var(--primary, var(--green)) 45%, var(--line)); box-shadow: 0 10px 26px rgba(15, 23, 42, .08); }
+.friend-card-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.friend-avatar-wrap { position: relative; flex-shrink: 0; }
+.presence-dot {
+  position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid var(--surface, #fff); background: #94a3b8;
+}
+.presence-dot.is-online { background: #22c55e; }
+.presence-dot.is-ingame { background: #f59e0b; }
+.friend-identity { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.friend-name-link {
+  padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer;
+  font-size: .96rem; font-weight: 700; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.friend-name-link:hover { color: var(--primary, var(--green)); text-decoration: underline; }
+.friend-status-line {
+  display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.friend-status-line.is-online { color: #16a34a; font-weight: 600; }
+.friend-status-line.is-ingame { color: #b45309; font-weight: 600; }
+:root[data-theme="dark"] .friend-status-line.is-online { color: #4ade80; }
+:root[data-theme="dark"] .friend-status-line.is-ingame { color: #fbbf24; }
+.friend-stats-mini { font-size: .74rem; color: var(--muted); }
+.friend-card-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; border-top: 1px solid var(--line); }
+.friend-card-actions .button.small { min-height: 34px; padding: 5px 11px; font-size: .78rem; }
+.friend-card-actions .icon-button { width: 34px; height: 34px; }
+
+.friends-section-title { font-size: .9rem; font-weight: 700; color: var(--muted); margin: 6px 0 10px; display: flex; align-items: center; gap: 8px; }
+
+/* Public Player Profile Dialog */
+.public-profile-modal { display: flex; flex-direction: column; gap: 18px; }
+.public-profile-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-soft, #eef1f8);
+}
+.public-profile-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.public-profile-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.public-profile-meta h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--ink); }
+.public-profile-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .76rem; }
+.public-profile-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.public-profile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.public-profile-stat {
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface, #fff);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.public-profile-stat small { font-size: .72rem; color: var(--muted); font-weight: 600; }
+.public-profile-stat strong { font-size: 1.35rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.public-profile-block-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: .84rem;
+}
+:root[data-theme="dark"] .public-profile-block-banner { background: #3b1d25; border-color: #7f1d1d; color: #fecaca; }
+.public-profile-section h4 { margin: 0 0 10px; font-size: .92rem; font-weight: 700; display: flex; align-items: center; gap: 7px; color: var(--ink); }
+.public-profile-favs { display: flex; gap: 8px; flex-wrap: wrap; }
+.public-profile-fav-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 6px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface, #fff); font-size: .8rem; font-weight: 600; color: var(--ink);
+}
+.public-profile-fav-chip img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.public-profile-achievements { display: flex; gap: 8px; flex-wrap: wrap; }
+.public-profile-ach {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 10px;
+  background: var(--pale, #ebeeff); color: var(--primary, var(--green)); font-size: .78rem; font-weight: 700;
+}
+.public-profile-matches { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+.public-profile-match-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface, #fff); font-size: .82rem;
+}
+@media (max-width: 640px) {
+  .public-profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Clickable player name inline button (used in MatchHistory, Results, Room strip) */
+.player-inline-link {
+  display: inline; padding: 0; border: 0; background: transparent; color: inherit; font: inherit;
+  cursor: pointer; text-decoration: none;
+}
+.player-inline-link:hover { color: var(--primary, var(--green)); text-decoration: underline; }
+
+/* Room Social Bar (above active multiplayer room) */
+.room-social-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 12px; padding: 10px 14px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--surface, #fff);
+}
+.room-social-players { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.room-social-label { font-size: .78rem; font-weight: 700; color: var(--muted); margin-right: 4px; }
+.room-social-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface-soft, #eef1f8);
+  color: var(--ink); font-size: .78rem; font-weight: 600; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.room-social-chip:hover { border-color: var(--primary, var(--green)); background: var(--pale, #ebeeff); }
+.room-social-chip .avatar { width: 22px; height: 22px; font-size: .62rem; }
+.room-social-chip.is-blocked { opacity: .65; border-style: dashed; }
+
+/* Floating Incoming Game Invite Toast Stack */
+.invite-toast-stack {
+  position: fixed; left: 22px; bottom: 22px; z-index: 90;
+  display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100vw - 32px));
+}
+.invite-toast-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px;
+  border: 1.5px solid color-mix(in srgb, var(--primary, var(--green)) 55%, var(--line));
+  background: var(--surface, #fff); box-shadow: 0 18px 42px rgba(15, 23, 42, .26);
+  animation: fade-slide-up .24s ease both;
+}
+.invite-toast-top { display: flex; align-items: center; gap: 11px; }
+.invite-toast-body { flex: 1; min-width: 0; }
+.invite-toast-body strong { display: block; font-size: .9rem; color: var(--ink); }
+.invite-toast-body p { margin: 2px 0 0; font-size: .8rem; color: var(--muted); }
+.invite-toast-actions { display: flex; align-items: center; gap: 8px; }
+.invite-toast-actions .button { flex: 1; min-height: 36px; font-size: .82rem; }
+
+/* Invite Friends Modal */
+.invite-modal-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; margin-top: 8px; }
+.invite-friend-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface, #fff);
+}
+.invite-friend-row-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.invite-friend-row-info strong { display: block; font-size: .88rem; color: var(--ink); }
+.invite-friend-row-info small { display: block; font-size: .74rem; color: var(--muted); }
+.invite-game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 340px; overflow-y: auto; margin-top: 10px; }
+.invite-game-tile {
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px;
+  border: 1.5px solid var(--line); background: var(--surface, #fff); text-align: left; cursor: pointer;
+  transition: border-color .15s, transform .15s;
+}
+.invite-game-tile:hover { border-color: var(--primary, var(--green)); transform: translateY(-2px); }
+.invite-game-tile img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 8px; }
+.invite-game-tile strong { font-size: .82rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite-game-tile small { font-size: .72rem; color: var(--muted); }
+
+/* Report Modal */
+.report-form { display: flex; flex-direction: column; gap: 14px; }
+.report-msg-preview {
+  padding: 10px 13px; border-radius: 11px; border: 1px solid var(--line);
+  background: var(--surface-soft, #eef1f8); font-size: .84rem;
+}
+.report-msg-preview small { display: block; color: var(--muted); font-size: .74rem; margin-bottom: 4px; }
+.report-msg-preview p { margin: 0; color: var(--ink); word-break: break-word; }
+.report-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.report-cat-btn {
+  padding: 9px 11px; border-radius: 10px; border: 1.5px solid var(--line);
+  background: var(--surface, #fff); color: var(--ink); font-size: .82rem; font-weight: 600;
+  text-align: left; cursor: pointer; transition: border-color .14s, background .14s;
+}
+.report-cat-btn:hover { border-color: var(--primary, var(--green)); }
+.report-cat-btn.is-selected {
+  border-color: #dc2626; background: #fef2f2; color: #b91c1c;
+}
+:root[data-theme="dark"] .report-cat-btn.is-selected {
+  border-color: #ef4444; background: #3b1d25; color: #fecaca;
+}
+.report-checkbox { display: flex; align-items: center; gap: 9px; font-size: .84rem; color: var(--ink); cursor: pointer; }
+.report-checkbox input { width: 16px; height: 16px; accent-color: #dc2626; }
+
+/* Discord-style Blocked Message Row + Chat Action Popover */
+.world-chat-blocked-group {
+  display: flex; flex-direction: column; gap: 6px; padding: 7px 11px;
+  border-radius: 10px; border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--surface-soft, #eef1f8) 65%, transparent);
+  color: var(--muted); font-size: .78rem;
+}
+.world-chat-blocked-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.world-chat-blocked-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.world-chat-blocked-toggle {
+  padding: 2px 8px; border-radius: 6px; font-size: .74rem; font-weight: 700;
+  color: var(--primary, var(--green)); background: transparent; cursor: pointer;
+}
+.world-chat-blocked-toggle:hover { background: var(--pale, #ebeeff); }
+.world-chat-blocked-revealed {
+  display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line);
+}
+.world-chat-message.is-blocked-revealed { opacity: .82; }
+.world-chat-msg-actions {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 3px; opacity: 0; transition: opacity .14s;
+}
+.world-chat-message:hover .world-chat-msg-actions,
+.world-chat-message:focus-within .world-chat-msg-actions { opacity: 1; }
+@media (hover: none) { .world-chat-msg-actions { opacity: 1; } }
+.world-chat-mini-action {
+  width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 6px;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.world-chat-mini-action:hover { background: var(--surface-soft, #eef1f8); color: #dc2626; }
+.world-chat-user-menu {
+  margin-top: 6px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--surface, #fff); box-shadow: 0 8px 20px rgba(15, 23, 42, .14);
+}
+.world-chat-user-menu button {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 7px;
+  font-size: .73rem; font-weight: 600; color: var(--ink); background: var(--surface-soft, #eef1f8); cursor: pointer;
+}
+.world-chat-user-menu button:hover { background: var(--pale, #ebeeff); color: var(--primary, var(--green)); }
+.world-chat-user-menu button.is-danger:hover { background: #fee2e2; color: #b91c1c; }
+
+/* Game Card Poster Hover Play Count Badge */
+.game-poster-meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.game-poster-plays {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+  background: rgba(15, 23, 42, .76); border: 1px solid rgba(255, 255, 255, .24);
+  color: #fde68a; font-size: .74rem; font-weight: 700; backdrop-filter: blur(6px);
+}

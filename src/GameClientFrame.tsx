@@ -29,9 +29,12 @@ type Props = {
   registerBackHandler?: (fn: (() => void) | null) => void;
   gameFullscreen?: boolean;
   onFullscreenChange?: (active: boolean) => void;
+  blockedIds?: string[];
 };
 
-export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onPreferencesChange, registerBackHandler, gameFullscreen = false, onFullscreenChange }: Props) {
+export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onPreferencesChange, registerBackHandler, gameFullscreen = false, onFullscreenChange, blockedIds = [] }: Props) {
+  const blockedSetRef = useRef<Set<string>>(new Set(blockedIds));
+  blockedSetRef.current = new Set(blockedIds);
   const iframe = useRef<HTMLIFrameElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
@@ -158,8 +161,9 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
     const listeners = frameEvents.map(event => {
       const handler = (payload: unknown) => {
         if (event === 'chat:message') {
-          const msg = payload as { channel?: string; roomId?: string } | null | undefined;
+          const msg = payload as { channel?: string; roomId?: string; memberId?: string } | null | undefined;
           if (!msg || msg.channel !== 'room') return;
+          if (msg.memberId && blockedSetRef.current.has(msg.memberId)) return;
           if (activeRoomIdRef.current && msg.roomId && msg.roomId !== activeRoomIdRef.current) return;
         }
         post({ type: 'frame', event, payload });

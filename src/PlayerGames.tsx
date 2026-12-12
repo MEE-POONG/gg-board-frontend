@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
-import { Check, ChevronDown, LayoutGrid, RotateCcw, Search, ShieldCheck, Star, User, Users, X } from 'lucide-react';
+import { Check, ChevronDown, Eye, Gamepad2, LayoutGrid, RotateCcw, Search, Send, ShieldCheck, Star, User, Users, X } from 'lucide-react';
+import { num } from './lib';
 import type { Game, Room } from './types';
 import type { PlayerPreferences } from './game-client-protocol';
-import { Empty, GameArt } from './ui';
+import { Avatar, Empty, GameArt } from './ui';
 import { useTheme } from './ThemeToggle';
 import RoomLobby from './RoomLobby';
 import GameClientFrame from './GameClientFrame';
@@ -130,6 +131,9 @@ type Props = {
   onSelectGame?: (gameId: string) => void;
   onLeft: () => void;
   onResults: (gameId: string, variant?: string) => void;
+  blockedIds?: string[];
+  onOpenProfile?: (memberId: string) => void;
+  onOpenInvite?: () => void;
 };
 
 export default function PlayerGames({
@@ -163,6 +167,9 @@ export default function PlayerGames({
   onSelectGame,
   onLeft,
   onResults,
+  blockedIds = [],
+  onOpenProfile,
+  onOpenInvite,
 }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -236,16 +243,62 @@ export default function PlayerGames({
     )
     .sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
 
+  const blockedSet = useMemo(() => new Set(blockedIds), [blockedIds]);
+  const renderRoomSocialStrip = (targetRoom: Room | null) => {
+    if (!targetRoom || targetRoom.mode === 'singleplayer' || gameFullscreen) return null;
+    const otherPlayers = targetRoom.players.filter(p => p.id !== memberId);
+    const canInvitePlay = targetRoom.status === 'waiting' && targetRoom.players.length < targetRoom.maxPlayers;
+    const canInviteWatch = targetRoom.allowSpectators !== false;
+    const canInvite = Boolean(onOpenInvite && (canInvitePlay || canInviteWatch));
+    if (!otherPlayers.length && !canInvite) return null;
+    return (
+      <div className="room-social-strip" aria-label="ผู้เล่นในห้องและเชิญเพื่อน">
+        <div className="room-social-players">
+          <span className="room-social-label">ผู้เล่นในห้อง ({targetRoom.players.length}/{targetRoom.maxPlayers}):</span>
+          {otherPlayers.length ? (
+            otherPlayers.map(p => (
+              <button
+                key={p.id}
+                type="button"
+                className={`room-social-chip ${blockedSet.has(p.id) ? 'is-blocked' : ''}`}
+                title={`คลิกเพื่อดูโปรไฟล์ของ ${p.name}`}
+                onClick={() => onOpenProfile?.(p.id)}
+              >
+                <Avatar name={p.name} avatarUrl={p.avatarUrl} />
+                <span>{p.name}</span>
+              </button>
+            ))
+          ) : (
+            <span className="muted" style={{ fontSize: '.78rem' }}>รอเพื่อนเข้าร่วมห้อง…</span>
+          )}
+        </div>
+        {canInvite && (
+          <button
+            type="button"
+            className="button primary small"
+            disabled={!connected}
+            onClick={onOpenInvite}
+          >
+            {canInvitePlay ? <Send size={14} /> : <Eye size={14} />}
+            {canInvitePlay ? 'เชิญเพื่อนเข้าห้อง' : 'เชิญเพื่อนเข้าชม'}
+          </button>
+        )}
+      </div>
+    );
+  };
+
   // Standalone embedded game (e.g. Block Drop under /games/block-drop): entire menu, lobby, settings, skins & gameplay live inside the game!
   if (standaloneGame && standaloneGame.embedUrl && standaloneState) {
     return (
       <div id="player-room">
+        {renderRoomSocialStrip(matchedRoom)}
         <GameClientFrame
           key={`standalone:${standaloneGame.id}`}
           url={standaloneGame.embedUrl}
           state={standaloneState}
           socket={socket}
           send={send}
+          blockedIds={blockedIds}
           onLeft={() => {
             onOpenGameIdChange(null);
             if (room) onLeft();
@@ -265,12 +318,14 @@ export default function PlayerGames({
   if (activeRoom) {
     return (
       <div id="player-room">
+        {renderRoomSocialStrip(activeRoom)}
         <GameClientFrame
           key={activeRoom.id}
           url={gameClientUrl}
           state={{ kind: 'room', room: activeRoom, spectating: !room, games, memberId, busy, connected, launch }}
           socket={socket}
           send={send}
+          blockedIds={blockedIds}
           onLeft={room ? onLeft : onStopWatching}
           onResults={onResults}
           onPreferencesChange={onPreferencesChange}
@@ -419,10 +474,16 @@ export default function PlayerGames({
                     <GameArt gameId={game.id} name={game.name} color={game.color} coverUrl={game.coverUrl} large />
                     <div className="game-poster-overlay">
                       <h2 title={game.name}>{game.name}</h2>
-                      <span className="game-poster-players">
-                        <Users size={13} aria-hidden="true" />
-                        {playersLabel}
-                      </span>
+                      <div className="game-poster-meta-row">
+                        <span className="game-poster-players">
+                          <Users size={13} aria-hidden="true" />
+                          {playersLabel}
+                        </span>
+                        <span className="game-poster-plays" title="จำนวนครั้งที่ผู้เล่นเล่นจบเกมนี้ทั้งหมด">
+                          <Gamepad2 size={13} aria-hidden="true" />
+                          เล่นแล้ว {num(game.playCount ?? 0)} ครั้ง
+                        </span>
+                      </div>
                     </div>
                   </button>
                 </article>

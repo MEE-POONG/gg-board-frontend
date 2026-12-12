@@ -1,5 +1,5 @@
 import type { GameState } from './games/types';
-export type Game = {id:string;name:string;buildName?:string;canTest?:boolean;coverUrl?:string;embedUrl?:string|null;description:string;engine:string;minPlayers:number;maxPlayers:number;active:boolean;entryUrl:string;color:string;genre:string;category:string;mode:'singleplayer'|'multiplayer';runtime:string;dimensions:('2D'|'3D')[];releaseStatus:'available'|'planned'|'review';license:string;sourceUrl:string;licenseUrl:string};
+export type Game = {id:string;name:string;buildName?:string;canTest?:boolean;coverUrl?:string;embedUrl?:string|null;playCount?:number;description:string;engine:string;minPlayers:number;maxPlayers:number;active:boolean;entryUrl:string;color:string;genre:string;category:string;mode:'singleplayer'|'multiplayer';runtime:string;dimensions:('2D'|'3D')[];releaseStatus:'available'|'planned'|'review';license:string;sourceUrl:string;licenseUrl:string};
 export type GamePlan = {id:string;name:string;category:string;genre:string;mode:'singleplayer'|'multiplayer';priority:number;status:'research'|'queued'|'next'|'building'|'done';sourceUrl:string;license:string;notes:string};
 export type MatchRecord = {id:string;game_id:string;game_name:string;mode:string;status:string;participants:{id:string;name:string}[];winnerIds:string[];started:string;finished:string|null;reason:string;record:Partial<GameState>;scoreUnit?:string;scores:{member_id:string;score:number;won:number;game_score?:number|null}[]};
 export type Leaderboard = {gameId:string;gameName:string;mode:string;metric:string;variant?:string;variants?:{id:string;label:string}[];scoreUnit?:string|null;scoreRule?:string|null;rows:{memberId:string;name:string;played:number;wins:number;draws:number;losses:number;bestScore:number;totalPoints:number;bestGameScore:number|null;rank:number;value:number}[]};
@@ -42,3 +42,52 @@ export type TestWalletGameSummary = {gameId:string;gameName:string;txCount:numbe
 export type AdminTestWallet = {id:string;balance:number;defaultBalance:number;updated:string;stats:{txCount:number;totalDebits:number;totalCredits:number;totalEntries:number;netFlow:number};byGame:TestWalletGameSummary[];ledger:TestWalletTx[]};
 export type MemberEconomy = EconomySettings & {referralCode:string;referralsRewarded:number;topups:Pick<Topup,'id'|'amount'|'reference'|'status'|'created'>[]};
 export type Section = 'overview'|'games'|'results'|'members'|'wallet'|'topups'|'achievements'|'missions'|'rewards'|'settings'|'audit'|'accounts'|'economy';
+export type SocialUser = {
+  id:string;name:string;avatarUrl?:string|null;played:number;wins:number;
+  online:boolean;inGame:boolean;roomId:string|null;roomCode:string|null;roomStatus:string|null;
+  gameId:string|null;gameName:string|null;canSpectate:boolean;
+};
+export type FriendItem = SocialUser & {friendshipId:string;since:string};
+export type FriendRequestItem = SocialUser & {requestId:string;createdAt:string};
+export type BlockedUserItem = {id:string;name:string;avatarUrl?:string|null;blockedAt:string};
+export type SocialState = {
+  friends:FriendItem[];
+  incomingRequests:FriendRequestItem[];
+  outgoingRequests:FriendRequestItem[];
+  blocked:BlockedUserItem[];
+  blockedIds:string[];
+};
+export type PlayerSearchResult = SocialUser & {
+  relationship:'friend'|'pending_out'|'pending_in'|'none';
+  requestId:string|null;
+  blockedByMe:boolean;
+  blockedMe:boolean;
+};
+export type PublicPlayerProfile = {
+  member:{id:string;name:string;avatarUrl?:string|null;created:string;played:number;wins:number;winRate:number};
+  presence:{online:boolean;inGame:boolean;roomId:string|null;roomCode:string|null;roomStatus:string|null;gameId:string|null;gameName:string|null;canSpectate:boolean};
+  relationship:'self'|'friend'|'pending_out'|'pending_in'|'none';
+  requestId:string|null;
+  blockedByMe:boolean;
+  blockedMe:boolean;
+  favoriteGames:{id:string;name:string;color:string;coverUrl?:string}[];
+  gameStats:GameStat[];
+  achievements:{id:string;name:string;description:string;unlockedAt:string}[];
+  recentMatches:MatchRecord[];
+};
+export type GameInvite = {
+  id:string;roomId:string;roomCode:string;roomName:string;gameId:string;gameName:string;
+  fromMemberId:string;fromName:string;fromAvatarUrl?:string|null;toMemberId:string;
+  mode:'play'|'spectate';createdAt:number;expiresAt:number;
+};
+export type ReportCategory = 'harassment'|'spam'|'hate_speech'|'inappropriate_name'|'cheating'|'other';
+export type ReportDraft = {
+  targetMemberId:string;
+  targetName:string;
+  targetType:'player'|'message';
+  messageId?:string;
+  channel?:'global'|'room'|'whisper';
+  roomId?:string;
+  messageText?:string;
+  messageCreatedAt?:string;
+};

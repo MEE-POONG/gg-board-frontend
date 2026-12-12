@@ -7,7 +7,7 @@ import GamePickerButton from './GamePickerButton';
 import { RESULT_LABEL, STATUS, VARIANT_LABELS, resultOf, scoreUnitFor, type HistoryTab, type ResultKind } from './matchResults';
 
 /** Play history page: every match, split by result (win / loss / draw / unfinished) and filtered by game. */
-export default function MatchHistory({ games, matches, memberId, initialGameId }: { games: Game[]; matches: MatchRecord[]; memberId?: string | null; initialGameId?: string }) {
+export default function MatchHistory({ games, matches, memberId, initialGameId, onOpenProfile }: { games: Game[]; matches: MatchRecord[]; memberId?: string | null; initialGameId?: string; onOpenProfile?: (memberId: string) => void }) {
   const [historyGame, setHistoryGame] = useState<string>(initialGameId || 'all');
   const [historyTab, setHistoryTab] = useState<HistoryTab>('all');
   const [detail, setDetail] = useState<MatchRecord | null>(null);
@@ -102,7 +102,18 @@ export default function MatchHistory({ games, matches, memberId, initialGameId }
                         <small>{date(match.started)}</small>
                       </td>
                       <td>
-                        {match.participants.map(p => p.name).join(' vs ')}
+                        {match.participants.map((p, idx) => (
+                          <span key={p.id}>
+                            {idx > 0 ? ' vs ' : ''}
+                            {onOpenProfile && p.id !== memberId ? (
+                              <button type="button" className="player-inline-link" onClick={() => onOpenProfile(p.id)}>
+                                {p.name}
+                              </button>
+                            ) : (
+                              p.name
+                            )}
+                          </span>
+                        ))}
                         {match.mode !== 'singleplayer' && winners.length > 0 && <small>ผู้ชนะ: {winners.join(' & ')}</small>}
                       </td>
                       <td>

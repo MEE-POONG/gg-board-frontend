@@ -14,6 +14,7 @@ export default function Results({
   memberId,
   initialGameId,
   initialVariant = 'all',
+  onOpenProfile,
 }: {
   games: Game[];
   matches: MatchRecord[];
@@ -21,6 +22,7 @@ export default function Results({
   memberId?: string | null;
   initialGameId?: string;
   initialVariant?: string;
+  onOpenProfile?: (memberId: string) => void;
 }) {
   const defaultGame = initialGameId || gameStats[0]?.gameId || games.find(g => g.releaseStatus === 'available')?.id || games[0]?.id || '';
   const [gameId, setGameId] = useState(defaultGame);
@@ -146,7 +148,15 @@ export default function Results({
                 {row ? (
                   <>
                     <Avatar name={row.name} index={rank - 1} />
-                    <h3>{row.name}</h3>
+                    <h3>
+                      {onOpenProfile && row.memberId !== memberId ? (
+                        <button type="button" className="player-inline-link" onClick={() => onOpenProfile(row.memberId)}>
+                          {row.name}
+                        </button>
+                      ) : (
+                        row.name
+                      )}
+                    </h3>
                     <strong>
                       {num(row.shown)} <small>{valueUnit}</small>
                     </strong>
@@ -192,7 +202,13 @@ export default function Results({
                       <strong>#{row.rank}</strong>
                     </td>
                     <td>
-                      {row.name}
+                      {onOpenProfile && row.memberId !== memberId ? (
+                        <button type="button" className="player-inline-link" onClick={() => onOpenProfile(row.memberId)}>
+                          {row.name}
+                        </button>
+                      ) : (
+                        row.name
+                      )}
                       {row.memberId === memberId && <small className="me-tag"> (คุณ)</small>}
                     </td>
                     <td>
