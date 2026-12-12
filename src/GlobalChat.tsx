@@ -21,6 +21,7 @@ type Message = {
   channel?: Channel;
   roomId?: string;
   memberId: string;
+  avatarUrl?: string | null;
   name: string;
   toMemberId?: string;
   toName?: string;
@@ -617,10 +618,10 @@ export default function GlobalChat({
             const ch: Channel = message.channel === 'room' || message.channel === 'whisper' ? message.channel : 'global';
             const mine = message.memberId === memberId;
             return (
-              <button
-                key={message.id}
-                type="button"
-                className={`world-chat-toast is-${ch}${message.quickEmoji ? ' is-quick-emoji' : ''}${fading ? ' is-fading' : ''}`}
+              <div key={message.id} className={`world-chat-toast is-${ch}${message.quickEmoji ? ' is-quick-emoji' : ''}${fading ? ' is-fading' : ''}`}>
+                <Avatar name={message.name} avatarUrl={message.avatarUrl} size="sm" index={mine ? 1 : 0}
+                  onOpen={onOpenProfile && (() => onOpenProfile(message.memberId))} />
+                <button type="button" className="world-chat-toast-body"
                 onClick={() => {
                   if (ch === 'whisper' && !mine) {
                     startWhisperTo({ id: message.memberId, name: message.name });
@@ -650,7 +651,8 @@ export default function GlobalChat({
                 ) : (
                   <span className="world-chat-toast-text">{message.text}</span>
                 )}
-              </button>
+                </button>
+              </div>
             );
           })}
         </div>
@@ -799,7 +801,8 @@ export default function GlobalChat({
                 const partnerBlocked = partner ? blockedSet.has(partner.id) : false;
                 return (
                   <article key={message.id} className={`world-chat-message${mine ? ' mine' : ''}${isWhisper ? ' is-whisper' : ''}${isRevealedBlocked ? ' is-blocked-revealed' : ''}`}>
-                    <Avatar name={message.name} index={mine ? 1 : 0} />
+                    <Avatar name={message.name} avatarUrl={message.avatarUrl} index={mine ? 1 : 0}
+                      onOpen={onOpenProfile && (() => { setActiveUserMenuMsgId(null); onOpenProfile(message.memberId); })} />
                     <div className="world-chat-entry">
                       <div className="world-chat-byline">
                         {partner ? (

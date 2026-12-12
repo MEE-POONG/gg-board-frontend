@@ -11,6 +11,7 @@ type Props = {
   friends: FriendItem[];
   games: Game[];
   busy: boolean;
+  onOpenProfile: (id: string) => void;
   onClose: () => void;
   onInviteToRoom: (friendId: string, mode: 'play' | 'spectate') => Promise<boolean>;
   onCreateAndInvite: (game: Game, friend: FriendItem) => Promise<void>;
@@ -22,6 +23,7 @@ export default function InviteModal({
   friends,
   games,
   busy,
+  onOpenProfile,
   onClose,
   onInviteToRoom,
   onCreateAndInvite,
@@ -141,11 +143,11 @@ export default function InviteModal({
               <div className="invite-friend-row" key={friend.id}>
                 <div className="invite-friend-row-info">
                   <div className="friend-avatar-wrap">
-                    <Avatar name={friend.name} avatarUrl={friend.avatarUrl} />
+                    <Avatar onOpen={()=>onOpenProfile(friend.id)} name={friend.name} avatarUrl={friend.avatarUrl} />
                     <span className={`presence-dot ${friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`} />
                   </div>
                   <div>
-                    <strong>{friend.name}</strong>
+                    <button type="button" className="friend-name-link" onClick={()=>onOpenProfile(friend.id)}>{friend.name}</button>
                     <small>
                       {inRoom
                         ? 'อยู่ในห้องนี้แล้ว'

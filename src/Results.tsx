@@ -154,9 +154,9 @@ export default function Results({
               <div className="podium-player">
                 {row ? (
                   <>
-                    <Avatar name={row.name} index={rank - 1} avatarUrl={row.avatarUrl} />
+                    <Avatar onOpen={onOpenProfile && (()=>onOpenProfile(row.memberId))} name={row.name} index={rank - 1} avatarUrl={row.avatarUrl} />
                     <h3>
-                      {onOpenProfile && row.memberId !== memberId ? (
+                      {onOpenProfile ? (
                         <button type="button" className="player-inline-link" onClick={() => onOpenProfile(row.memberId)}>
                           {row.name}
                         </button>
@@ -213,9 +213,9 @@ export default function Results({
                     </td>
                     <td>
                       <span className="leaderboard-player">
-                        <Avatar name={row.name} index={row.rank - 1} avatarUrl={row.avatarUrl} size="sm" />
+                        <Avatar onOpen={onOpenProfile && (()=>onOpenProfile(row.memberId))} name={row.name} index={row.rank - 1} avatarUrl={row.avatarUrl} size="sm" />
                         <span className="leaderboard-player-name">
-                          {onOpenProfile && row.memberId !== memberId ? (
+                          {onOpenProfile ? (
                             <button type="button" className="player-inline-link" onClick={() => onOpenProfile(row.memberId)}>
                               {row.name}
                             </button>
@@ -249,7 +249,7 @@ export default function Results({
       )}
 
       {memberId && (
-        <MyGameStats
+        <MyGameStats onOpenProfile={onOpenProfile}
           stat={gameStats.find(stat => stat.gameId === gameId)}
           gameName={board?.gameName || games.find(g => g.id === gameId)?.name || ''}
           matches={matches.filter(m => m.game_id === gameId)}
@@ -265,6 +265,7 @@ export default function Results({
 
 /** My statistics for one game: totals, win rate, best scores, streaks and recent form, from the server stats and my match history. */
 function MyGameStats({
+  onOpenProfile,
   stat,
   gameName,
   matches,
@@ -272,6 +273,7 @@ function MyGameStats({
   memberName,
   memberAvatarUrl,
 }: {
+  onOpenProfile?: (id: string) => void;
   stat?: GameStat;
   gameName: string;
   matches: MatchRecord[];
@@ -300,7 +302,7 @@ function MyGameStats({
       <section className="panel game-stats-panel">
         <div className="panel-heading">
           <div className="game-stats-head-player">
-            {memberName && <Avatar name={memberName} avatarUrl={memberAvatarUrl} />}
+            {memberName && <Avatar onOpen={onOpenProfile && (()=>onOpenProfile(memberId))} name={memberName} avatarUrl={memberAvatarUrl} />}
             <div>
               <h2><BarChart3 size={20} />สถิติของฉัน · {gameName}</h2>
               <p>{memberName ? `${memberName} · ยังไม่เคยเล่นเกมนี้จนจบ` : 'ยังไม่เคยเล่นเกมนี้จนจบ'}</p>
@@ -336,7 +338,7 @@ function MyGameStats({
     <section className="panel game-stats-panel" aria-labelledby="game-stats-title">
       <div className="panel-heading">
         <div className="game-stats-head-player">
-          {memberName && <Avatar name={memberName} avatarUrl={memberAvatarUrl} />}
+          {memberName && <Avatar onOpen={onOpenProfile && (()=>onOpenProfile(memberId))} name={memberName} avatarUrl={memberAvatarUrl} />}
           <div>
             <h2 id="game-stats-title"><BarChart3 size={20} />สถิติของฉัน · {stat.gameName}</h2>
             <p>{memberName ? `${memberName} · ` : ''}{stat.lastPlayed ? `เล่นล่าสุด ${date(stat.lastPlayed)}` : 'สถิติจากเกมที่เล่นจบแล้ว'}</p>

@@ -24,6 +24,7 @@ type Props = {
   socket?: Socket | null;
   send: (event: string, payload?: object, onError?: (message: string) => void) => Promise<boolean>;
   onLeft: () => void;
+  onOpenProfile?: (memberId: string) => void;
   onResults?: (gameId: string, variant?: string) => void;
   onInvite?: (mode?: 'play' | 'spectate') => void;
   onPreferencesChange?: (patch: PlayerPreferences) => void;
@@ -33,7 +34,7 @@ type Props = {
   blockedIds?: string[];
 };
 
-export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onInvite, onPreferencesChange, registerBackHandler, gameFullscreen = false, onFullscreenChange, blockedIds = [] }: Props) {
+export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onOpenProfile, onInvite, onPreferencesChange, registerBackHandler, gameFullscreen = false, onFullscreenChange, blockedIds = [] }: Props) {
   const blockedSetRef = useRef<Set<string>>(new Set(blockedIds));
   blockedSetRef.current = new Set(blockedIds);
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -113,6 +114,14 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       case 'results':
         onResults?.(message.gameId, message.variant);
         break;
+      case 'open-profile': {
+        const room = state.kind === 'create' ? null : state.room;
+        if (!room || typeof message.memberId !== 'string') break;
+        if (room.matchPlayerIds?.includes(message.memberId) || room.players.some(player => player.id === message.memberId)) {
+          onOpenProfile?.(message.memberId);
+        }
+        break;
+      }
       case 'invite':
         onInvite?.(message.mode);
         break;

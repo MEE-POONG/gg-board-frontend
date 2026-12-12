@@ -210,9 +210,8 @@ export default function Player(){
   },[invites.length]);
   const openPlayerProfile=useCallback((targetId:string)=>{
     if(!targetId)return;
-    if(targetId===account?.member_id){setTab('profile');return;}
     setProfileMemberId(targetId);
-  },[account?.member_id]);
+  },[]);
   const openWhisper=useCallback((target:{id:string;name:string})=>{
     setWhisperRequest({id:target.id,name:target.name,token:Date.now()});
   },[]);
@@ -576,9 +575,9 @@ export default function Player(){
         {invites.slice(0,2).map(inv=>(
           <article className="invite-toast-card" key={inv.id}>
             <div className="invite-toast-top">
-              <Avatar name={inv.fromName} avatarUrl={inv.fromAvatarUrl}/>
+              <Avatar name={inv.fromName} avatarUrl={inv.fromAvatarUrl} onOpen={()=>openPlayerProfile(inv.fromMemberId)}/>
               <div className="invite-toast-body">
-                <strong>{inv.fromName} ชวนคุณ{inv.mode==='spectate'?'เข้าชม':'เล่น'} {inv.gameName}</strong>
+                <strong><button type="button" className="player-inline-link" onClick={()=>openPlayerProfile(inv.fromMemberId)}>{inv.fromName}</button> ชวนคุณ{inv.mode==='spectate'?'เข้าชม':'เล่น'} {inv.gameName}</strong>
                 <p>ห้อง {inv.roomCode} · {inv.roomName}</p>
               </div>
               <button type="button" className="icon-button" aria-label="ปิดคำเชิญ" onClick={()=>void respondInvite(inv.id,false)}><X size={15}/></button>
@@ -607,6 +606,7 @@ export default function Player(){
     )}
     {inviteModal.open&&catalog&&(
       <InviteModal
+        onOpenProfile={openPlayerProfile}
         room={room||watching}
         targetFriend={inviteModal.targetFriend||null}
         friends={social.friends}

@@ -49,7 +49,7 @@
 .world-chat-toast {
   pointer-events: auto;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   max-width: 100%;
   padding: 6px 11px;
@@ -66,6 +66,11 @@
   animation: wc-slide-in 0.2s ease-out;
   transition: opacity 0.45s ease, transform 0.45s ease;
 }
+.world-chat-toast .avatar { width: 24px; height: 24px; flex: 0 0 24px; font-size: .64rem; }
+.world-chat-toast-body {
+  display: flex; align-items: baseline; gap: 6px; min-width: 0;
+  padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
 .world-chat-toast.is-room {
   border-color: rgba(56, 189, 248, 0.45);
   background: rgba(12, 34, 58, 0.9);
@@ -79,7 +84,7 @@
   transform: translateY(-4px);
 }
 .world-chat-toast strong {
-  flex-shrink: 0;
+  flex-shrink: 0; max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: .77rem;
   color: #e2e8f0;
 }

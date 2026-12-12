@@ -297,6 +297,7 @@ export default function PlayerGames({
           key={`standalone:${standaloneGame.id}`}
           url={standaloneGame.embedUrl}
           state={standaloneState}
+          onOpenProfile={onOpenProfile}
           socket={socket}
           send={send}
           blockedIds={blockedIds}
@@ -323,6 +324,7 @@ export default function PlayerGames({
         {renderRoomSocialStrip(activeRoom)}
         <GameClientFrame
           key={activeRoom.id}
+          onOpenProfile={onOpenProfile}
           url={gameClientUrl}
           state={{ kind: 'room', room: activeRoom, spectating: !room, games, memberId, busy, connected, launch, canInvite: Boolean(onOpenInvite) }}
           socket={socket}

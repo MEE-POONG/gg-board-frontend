@@ -76,4 +76,5 @@ export type GameMessage =
   | { type: 'fullscreen'; active: boolean }
   | { type: 'leave' }
   | { type: 'results'; gameId: string; variant?: string }
+  | { type: 'open-profile'; memberId: string }
   | { type: 'invite'; mode?: 'play' | 'spectate' };

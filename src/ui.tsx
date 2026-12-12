@@ -18,14 +18,16 @@ export function GameArt({color='mint',name='',coverUrl,large=false}:{gameId?:str
 }
 const types:Record<string,typeof Box>={drawing:Brush,model3d:Box,clothing:Shirt,image:FileImage,audio:Music,gif:Image};
 export function AssetArt({type,color='mint'}:{type:string;color?:string}){const Icon=types[type]||Box;return <div className={`asset-art ${color}`}><Icon size={52} strokeWidth={1.3}/><span>{assetTypes[type]}</span></div>}
-export function Avatar({name,index=0,avatarUrl,size='md'}:{name:string;index?:number;avatarUrl?:string|null;size?:'sm'|'md'|'lg'}){
+export function Avatar({name,index=0,avatarUrl,size='md',onOpen}:{name:string;index?:number;avatarUrl?:string|null;size?:'sm'|'md'|'lg';onOpen?:()=>void}){
   const [brokenUrl,setBrokenUrl]=useState<string|null>(null);
   const showImage=Boolean(avatarUrl&&brokenUrl!==avatarUrl);
   const initials=(name||'?').trim().split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase()||'?';
   const sizeClass=size==='lg'?' avatar-lg':size==='sm'?' avatar-sm':'';
-  return <span className={`avatar avatar-${index%5}${sizeClass}${showImage?' has-image':''}`} aria-hidden="true">
-    {showImage?<img className="avatar-img" src={avatarUrl!} alt="" onError={()=>setBrokenUrl(avatarUrl!)}/>:initials}
-  </span>;
+  const className=`avatar avatar-${index%5}${sizeClass}${showImage?' has-image':''}`;
+  const content=showImage?<img className="avatar-img" src={avatarUrl!} alt="" onError={()=>setBrokenUrl(avatarUrl!)}/>:initials;
+  return onOpen
+    ? <button type="button" className={className} aria-label={`ดูโปรไฟล์ ${name}`} title={`ดูโปรไฟล์ ${name}`} onClick={onOpen}>{content}</button>
+    : <span className={className} aria-hidden="true">{content}</span>;
 }
 export function Empty({title='ไม่พบรายการ',description='ลองเปลี่ยนคำค้นหาหรือตัวกรอง',children}:{title?:string;description?:string;children?:ReactNode}){return <div className="empty"><Gamepad2 size={36} strokeWidth={1.25}/><h3>{title}</h3><p>{description}</p>{children}</div>}
 export function Dialog({title,description,onClose,children,wide=false,centered=true,initialFocus}:{title:string;description?:string;onClose:()=>void;children:ReactNode;wide?:boolean;centered?:boolean;initialFocus?:RefObject<HTMLElement|null>}){

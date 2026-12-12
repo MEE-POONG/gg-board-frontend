@@ -201,7 +201,7 @@ export default function FriendsPage({
                   <article className="friend-card" key={friend.id}>
                     <div className="friend-card-head">
                       <div className="friend-avatar-wrap">
-                        <Avatar name={friend.name} avatarUrl={friend.avatarUrl} />
+                        <Avatar onOpen={()=>onOpenProfile(friend.id)} name={friend.name} avatarUrl={friend.avatarUrl} />
                         <span className={`presence-dot ${friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`} />
                       </div>
                       <div className="friend-identity">
@@ -332,7 +332,7 @@ export default function FriendsPage({
                   <article className="friend-card" key={req.requestId}>
                     <div className="friend-card-head">
                       <div className="friend-avatar-wrap">
-                        <Avatar name={req.name} avatarUrl={req.avatarUrl} />
+                        <Avatar onOpen={()=>onOpenProfile(req.id)} name={req.name} avatarUrl={req.avatarUrl} />
                         <span className={`presence-dot ${req.online ? 'is-online' : ''}`} />
                       </div>
                       <div className="friend-identity">
@@ -395,7 +395,7 @@ export default function FriendsPage({
                 {social.outgoingRequests.map(req => (
                   <article className="friend-card" key={req.requestId}>
                     <div className="friend-card-head">
-                      <Avatar name={req.name} avatarUrl={req.avatarUrl} />
+                      <Avatar onOpen={()=>onOpenProfile(req.id)} name={req.name} avatarUrl={req.avatarUrl} />
                       <div className="friend-identity">
                         <button type="button" className="friend-name-link" onClick={() => onOpenProfile(req.id)}>
                           {req.name}
@@ -440,9 +440,9 @@ export default function FriendsPage({
               {invites.map(inv => (
                 <article className="friend-card" key={inv.id}>
                   <div className="friend-card-head">
-                    <Avatar name={inv.fromName} avatarUrl={inv.fromAvatarUrl} />
+                    <Avatar onOpen={()=>onOpenProfile(inv.fromMemberId)} name={inv.fromName} avatarUrl={inv.fromAvatarUrl} />
                     <div className="friend-identity">
-                      <strong style={{ fontSize: '.94rem' }}>{inv.fromName}</strong>
+                      <button type="button" className="friend-name-link" onClick={()=>onOpenProfile(inv.fromMemberId)}>{inv.fromName}</button>
                       <span className="friend-status-line is-ingame">
                         <Gamepad2 size={13} />
                         {inv.mode === 'spectate' ? `ชวนเข้าชม ${inv.gameName}` : `ชวนเล่น ${inv.gameName}`}
@@ -510,7 +510,7 @@ export default function FriendsPage({
                 <article className="friend-card" key={user.id}>
                   <div className="friend-card-head">
                     <div className="friend-avatar-wrap">
-                      <Avatar name={user.name} avatarUrl={user.avatarUrl} />
+                      <Avatar onOpen={()=>onOpenProfile(user.id)} name={user.name} avatarUrl={user.avatarUrl} />
                       <span className={`presence-dot ${user.inGame ? 'is-ingame' : user.online ? 'is-online' : ''}`} />
                     </div>
                     <div className="friend-identity">
@@ -590,7 +590,7 @@ export default function FriendsPage({
               {social.blocked.map(user => (
                 <article className="friend-card" key={user.id}>
                   <div className="friend-card-head">
-                    <Avatar name={user.name} avatarUrl={user.avatarUrl} />
+                    <Avatar onOpen={()=>onOpenProfile(user.id)} name={user.name} avatarUrl={user.avatarUrl} />
                     <div className="friend-identity">
                       <button type="button" className="friend-name-link" onClick={() => onOpenProfile(user.id)}>
                         {user.name}
