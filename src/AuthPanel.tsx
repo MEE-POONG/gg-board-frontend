@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { api } from './lib';
 import { Logo } from './ui';
+import CustomSelect from './CustomSelect';
 import ThemeToggle from './ThemeToggle';
 import type { Account } from './types';
 import './profile.css';
@@ -152,7 +153,7 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
           try{const result=await api<{account:Account}>(player?'/player/demo':'/auth/demo',player?{memberId}:{});onSuccess(result.account)}
           catch(err){setError((err as Error).message)}finally{setBusy(false)}
         }}>
-          {player && <label>ผู้เล่นทดลอง<select name="memberId">{demoMembers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
+          {player && <label>ผู้เล่นทดลอง<CustomSelect name="memberId" ariaLabel="ผู้เล่นทดลอง" defaultValue={demoMembers[0]?.id||''} options={demoMembers.map(m=>({value:m.id,label:m.name}))}/></label>}
           <button className="button secondary" disabled={busy}>เข้าสู่{player?'คลับผู้เล่น':'หลังบ้าน'}ทดลอง</button>
         </form></details>}
     </section>

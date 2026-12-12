@@ -12,6 +12,7 @@ import {
 } from './quickEmojis';
 import type { Room } from './types';
 import { Avatar } from './ui';
+import CustomSelect from './CustomSelect';
 import './global-chat.css';
 
 type Channel = 'global' | 'room' | 'whisper';
@@ -669,25 +670,27 @@ export default function GlobalChat({
 
           {tab === 'whisper' && (
             <div className="world-chat-whisper-bar">
-              <label className="world-chat-whisper-pick">
+              <div className="world-chat-whisper-pick">
                 <span>ถึง:</span>
-                <select
-                  aria-label="เลือกผู้เล่นที่จะกระซิบ"
+                <CustomSelect
+                  variant="compact"
+                  ariaLabel="เลือกผู้เล่นที่จะกระซิบ"
+                  placeholder="-- เลือกผู้เล่นที่ออนไลน์ --"
                   value={whisperTarget?.id || ''}
-                  onChange={e => {
-                    const found = whisperCandidates.find(p => p.id === e.target.value) || null;
+                  onChange={val => {
+                    const found = whisperCandidates.find(p => p.id === val) || null;
                     setWhisperTarget(found);
                     setSendError('');
                   }}
-                >
-                  <option value="">-- เลือกผู้เล่นที่ออนไลน์ --</option>
-                  {whisperCandidates.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}{p.inRoom ? ' (ในห้องนี้)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={[
+                    { value: '', label: '-- เลือกผู้เล่นที่ออนไลน์ --' },
+                    ...whisperCandidates.map(p => ({
+                      value: p.id,
+                      label: `${p.name}${p.inRoom ? ' (ในห้องนี้)' : ''}`,
+                    })),
+                  ]}
+                />
+              </div>
               <button type="button" className="icon-button" title="รีเฟรชรายชื่อผู้เล่นออนไลน์" aria-label="รีเฟรชรายชื่อผู้เล่นออนไลน์" onClick={fetchOnlinePlayers}>
                 <RefreshCw size={14} />
               </button>

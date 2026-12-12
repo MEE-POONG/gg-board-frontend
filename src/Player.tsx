@@ -2,9 +2,10 @@ import { useCallback,useEffect,useRef,useState,type ComponentType } from 'react'
 import { io,type Socket } from 'socket.io-client';
 import { ArrowLeft,Check,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,ShieldCheck,Trophy,UserRound,Wallet } from 'lucide-react';
 import { api,ApiError,assetTypes,key,num } from './lib';
-import type { Account,Achievement,Asset,Game,GameStat,Inventory,Member,Mission,Reward,Room,MatchRecord,MemberEconomy } from './types';
+import type { Account,Achievement,Asset,Game,GameStat,Inventory,Member,Mission,Reward,Room,MatchRecord,MemberEconomy,SlideshowConfig } from './types';
 import { AssetArt,Avatar,Badge,Coin,Empty,Logo,Toast } from './ui';
 import PlayerGames from './PlayerGames';
+import FeaturedSlideshow from './FeaturedSlideshow';
 import Results from './Results';
 import MatchHistory from './MatchHistory';
 import ThemeToggle from './ThemeToggle';
@@ -17,7 +18,7 @@ import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
 type PlayerState={economy:MemberEconomy;member:Member;inventory:Inventory[];missions:Mission[];achievements:Achievement[];matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];preferences?:PlayerPreferences};
-type Catalog={gameClientUrl:string;games:Game[];rewards:Reward[];assets:Asset[];site:{siteName:string;theme?:string;themeUpdatedAt?:string|null};theme?:SiteThemePayload;localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
+type Catalog={gameClientUrl:string;games:Game[];rewards:Reward[];assets:Asset[];site:{siteName:string;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
 type NavItem={id:string;label:string;Icon:ComponentType<{size?:number}>};
 const mainNav:NavItem[]=[
   {id:'games',label:'เลือกเกม',Icon:Gamepad2},
@@ -122,6 +123,7 @@ export default function Player(){
     connection.on('connect_error',e=>{setConnected(false);setToast({message:e.message,error:true})});
     connection.on('rooms:list',(list:Room[])=>setRooms(list));
     connection.on('theme:update',(payload:SiteThemePayload)=>applySiteTheme(payload));
+    connection.on('slideshow:update',(payload:SlideshowConfig)=>setCatalog(curr=>curr?{...curr,slideshow:payload}:curr));
     connection.on('room:update',(r:Room)=>{
       const synced=rebaseRoomClock(r);
       const isPlayer=synced.players.some(p=>p.id===account.member_id);
@@ -379,6 +381,20 @@ export default function Player(){
   const displayName=data?.member.name||account.name||account.email.split('@')[0];
   const roomStatus=room?.status==='playing'?'กำลังเล่นอยู่':room?.status==='finished'?'จบเกมแล้ว':room?.status==='order_draw'?'กำลังจับลำดับ':'รอผู้เล่นในห้อง';
   const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={19}/><span>{label}</span></button>;
+  const openFeaturedGame=(game:Game)=>{
+    if(busy||!connected)return;
+    rememberGame(game.id);
+    if(game.embedUrl){
+      handleOpenGameIdChange(game.id);
+      return;
+    }
+    if(game.mode==='singleplayer'){
+      void send('room:create',{gameId:game.id,maxEntryFee:0});
+      return;
+    }
+    handleOpenGameIdChange(game.id);
+  };
+  const showSlideshow=playing&&!room&&!watching&&!openGameId&&Boolean(catalog?.slideshow?.enabled&&catalog.slideshow.items.length);
   return <div ref={setAppEl} className={`player-app${gameFullscreen?' is-game-fullscreen':''}`}><header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
@@ -388,7 +404,10 @@ export default function Player(){
       </nav>
     </aside>
     <main className="player-main">
-        <div className="player-title"><div><h1>{tab==='profile'?'โปรไฟล์ของฉัน':`สวัสดี ${displayName.split(' ')[0]||'นักเล่น'}`}<span className="title-dot">.</span></h1></div></div>
+        <div className={`player-title${showSlideshow?' has-slideshow':''}`}>
+          <div><h1>{tab==='profile'?'โปรไฟล์ของฉัน':`สวัสดี ${displayName.split(' ')[0]||'นักเล่น'}`}<span className="title-dot">.</span></h1></div>
+          {showSlideshow&&catalog&&<FeaturedSlideshow config={catalog.slideshow} games={catalog.games} disabled={busy||!connected} onSelectGame={openFeaturedGame}/>}
+        </div>
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='wallet'&&data?.economy&&<PlayerWallet economy={data.economy} balance={data.member.balance} refresh={refresh}/>}
         {playing&&catalog&&data&&<PlayerGames key={account.member_id} view="games" watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={data.member.balance} preferences={data.preferences} openGameId={openGameId} onOpenGameIdChange={handleOpenGameIdChange} onPreferencesChange={savePreferences} registerBackHandler={registerBackHandler} gameFullscreen={gameFullscreen} onGameFullscreenChange={handleGameFullscreenChange} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');navigateTab('results');void refresh()}}/>}
