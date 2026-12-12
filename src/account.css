@@ -18,19 +18,12 @@
   font-weight: 800;
   letter-spacing: 0.05em;
 }
-.login-form { padding-bottom:100px; }
-.auth-office-link {
-  position:fixed;
-  right:max(20px, env(safe-area-inset-right));
-  bottom:max(16px, env(safe-area-inset-bottom));
-  z-index:10;
-  min-height:44px;
-  padding:10px 14px;
-  border:1px solid var(--line);
-  border-radius:8px;
-  background:var(--page);
-  font-size:.875rem;
-}
+.login-page:has(.auth-shell) { display:flex; min-height:100dvh; }
+.login-page .auth-shell { margin:auto; min-height:0; width:min(460px,100%); padding:28px; }
+.auth-shell .brand { align-self:center; }
+.auth-shell .auth-input { display:flex; align-items:center; }
+.auth-shell .auth-input input { flex:1; min-width:0; }
+.auth-player-link { align-self:flex-start; margin-top:12px; }
 .login-form .notice { margin:0; }
 .login-form .auth-links { margin-bottom:16px; }
 .demo-entry { margin-top:20px; font-size:.86rem; color:var(--muted); }

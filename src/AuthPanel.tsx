@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { api } from './lib';
 import { Logo } from './ui';
 import CustomSelect from './CustomSelect';
@@ -35,6 +35,8 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
   const [mode,setMode] = useState<Mode>(referral && !googleResult ? 'register' : 'login');
   const [email,setEmail] = useState('');
   const [rememberMe,setRememberMe] = useState(true);
+  const [showPassword,setShowPassword] = useState(false);
+  useEffect(()=>setShowPassword(false),[mode]);
   const [challengeId,setChallengeId] = useState('');
   const [reference,setReference] = useState('');
   const [error,setError] = useState(() => googleFeedback.get(googleResult || '') || failure);
@@ -107,22 +109,25 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
     finally { setBusy(false); }
   }
   return <main className={`login-page ${player ? 'is-player' : 'is-office'}`}>
-    <section className="login-art">
-      <Logo/>
-      <div>
-        {!player && <span className="office-login-badge"><ShieldCheck size={15}/> BACKOFFICE · ระบบทีมงาน</span>}
-        <h1>{player ? <>ทุกการเล่น<br/>เริ่มต้นที่นี่</> : <>ระบบจัดการ<br/>หลังบ้านทีมงาน</>}</h1>
-        <p>{player ? 'เกมและคอมมูนิตี้ของ G&G BOARD' : 'จัดการเกม สมาชิก สิทธิ์ผู้ดูแล และกระเป๋าพอยต์ของ G&G BOARD'}</p>
-      </div>
-    </section>
-    <section className="login-form"><div className="login-mobile-brand"><Logo/></div><div className="login-theme"><ThemeToggle/></div><h2>{titles[mode]}</h2><p>{description[mode]}</p>
+    <section className="auth-shell login-form" aria-labelledby="auth-title">
+      <div className="login-theme"><ThemeToggle/></div>
+      <Logo href={player ? '/play' : '/admin'}/>
+      {!player && <span className="office-login-badge"><ShieldCheck size={15}/> ระบบทีมงาน</span>}
+      <h1 id="auth-title">{titles[mode]}</h1><p>{description[mode]}</p>
       {mode !== 'pending' && <form key={mode} onSubmit={submit}>
         {mode === 'register' && <label>{player ? 'ชื่อผู้เล่น' : 'ชื่อผู้ใช้งาน'}<input name="name" required maxLength={80} autoComplete="nickname"/></label>}
-        {['login','register','forgot'].includes(mode) && <label>อีเมล<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={180} autoComplete="email"/></label>}
-        {['login','register','change-password'].includes(mode) && <label>{mode === 'change-password' ? 'รหัสผ่านใหม่' : 'รหัสผ่าน'}
-          <input type="password" name="password" minLength={mode === 'login' ? 1 : 8} required maxLength={200} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}/>
+        {['login','register','forgot'].includes(mode) && <label>อีเมล<span className="auth-input"><Mail size={18} aria-hidden="true"/><input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={180} autoComplete="email"/></span></label>}
+        {['login','register','change-password'].includes(mode) && <div className="auth-password">
+          <label htmlFor="auth-password">{mode === 'change-password' ? 'รหัสผ่านใหม่' : 'รหัสผ่าน'}</label>
+          <div className="auth-input">
+            <LockKeyhole size={18} aria-hidden="true"/>
+            <input id="auth-password" type={showPassword?'text':'password'} name="password" minLength={mode === 'login' ? 1 : 8} required maxLength={200} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}/>
+            <button type="button" aria-label={showPassword?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน'} onClick={()=>setShowPassword(value=>!value)}>
+              {showPassword?<EyeOff size={18}/>:<Eye size={18}/>}
+            </button>
+          </div>
           {mode !== 'login' && <small>อย่างน้อย 8 ตัวอักษร</small>}
-        </label>}
+        </div>}
         {(mode === 'register' || mode === 'change-password') && <label>ยืนยันรหัสผ่าน<input type="password" name="confirm" minLength={8} maxLength={200} autoComplete="new-password" required/></label>}
         {mode === 'register' && player && <label>รหัสผู้แนะนำ (ถ้ามี)<input name="referralCode" defaultValue={referral} maxLength={80}/></label>}
         {(mode === 'verify-email' || mode === 'verify-reset') && <label>รหัสยืนยันจากอีเมล<input name="code" aria-label="รหัสยืนยัน 6 หลัก" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus/>{reference&&<small>อ้างอิง {reference} · รหัสมีอายุ 10 นาที</small>}</label>}
@@ -156,7 +161,7 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
           {player && <label>ผู้เล่นทดลอง<CustomSelect name="memberId" ariaLabel="ผู้เล่นทดลอง" defaultValue={demoMembers[0]?.id||''} options={demoMembers.map(m=>({value:m.id,label:m.name}))}/></label>}
           <button className="button secondary" disabled={busy}>เข้าสู่{player?'คลับผู้เล่น':'หลังบ้าน'}ทดลอง</button>
         </form></details>}
+      {!player && <a href="/play" className="text-button auth-player-link">เข้าสู่ระบบผู้เล่น</a>}
     </section>
-    <a href={player ? '/admin' : '/play'} className="text-button auth-office-link">{player ? 'เข้าสู่ระบบทีมงาน' : 'เข้าสู่ระบบผู้เล่น'}</a>
   </main>;
 }
