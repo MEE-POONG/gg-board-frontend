@@ -27,7 +27,7 @@ export function Avatar({name,index=0,avatarUrl,size='md'}:{name:string;index?:nu
   </span>;
 }
 export function Empty({title='ไม่พบรายการ',description='ลองเปลี่ยนคำค้นหาหรือตัวกรอง',children}:{title?:string;description?:string;children?:ReactNode}){return <div className="empty"><Gamepad2 size={36} strokeWidth={1.25}/><h3>{title}</h3><p>{description}</p>{children}</div>}
-export function Dialog({title,description,onClose,children,wide=false,centered=false,initialFocus}:{title:string;description?:string;onClose:()=>void;children:ReactNode;wide?:boolean;centered?:boolean;initialFocus?:RefObject<HTMLElement|null>}){
+export function Dialog({title,description,onClose,children,wide=false,centered=true,initialFocus}:{title:string;description?:string;onClose:()=>void;children:ReactNode;wide?:boolean;centered?:boolean;initialFocus?:RefObject<HTMLElement|null>}){
   const ref=useRef<HTMLDialogElement>(null);
   const titleId=useId(),descriptionId=useId();
   useEffect(()=>{
@@ -40,7 +40,8 @@ export function Dialog({title,description,onClose,children,wide=false,centered=f
       if(trigger instanceof HTMLElement&&trigger.isConnected)trigger.focus({preventScroll:true});
     };
   },[initialFocus]);
-  return <dialog ref={ref} className={`${centered?'centered-modal':'drawer'} ${wide?'wide':''}`} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===ref.current)onClose();}} aria-labelledby={titleId} aria-describedby={description?descriptionId:undefined}>
+  void centered;
+  return <dialog ref={ref} className={`centered-modal ${wide?'wide':''}`} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===ref.current)onClose();}} aria-labelledby={titleId} aria-describedby={description?descriptionId:undefined}>
     <div className="drawer-body">
       <div className="drawer-head"><div><h2 id={titleId}>{title}</h2>{description&&<p id={descriptionId}>{description}</p>}</div><button className="icon-button" type="button" aria-label="ปิดหน้าต่าง" onClick={onClose}><X size={21}/></button></div>
       {children}

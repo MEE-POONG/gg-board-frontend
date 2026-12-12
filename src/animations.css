@@ -231,12 +231,10 @@ tbody tr {
 .player-game-grid > .game-card:nth-child(6),
 .game-grid > .game-card:nth-child(6) { animation-delay: 175ms; }
 
-dialog.drawer[open] {
-  animation: gg-drawer-in 0.46s var(--ease-spring) both;
-}
+dialog.drawer[open],
 dialog.centered-modal[open],
 dialog.game-outcome[open] {
-  animation: gg-modal-pop 0.48s var(--ease-spring) both;
+  animation: gg-modal-pop 0.44s var(--ease-spring) both;
 }
 dialog::backdrop {
   backdrop-filter: blur(4px);
