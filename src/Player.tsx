@@ -10,6 +10,7 @@ import Results from './Results';
 import MatchHistory from './MatchHistory';
 import ThemeToggle from './ThemeToggle';
 import { applySiteTheme, type SiteThemePayload } from './theme';
+import { useFestival } from './Festival';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWallet from './PlayerWallet';
@@ -374,8 +375,9 @@ export default function Player(){
       setAccount(null);setHasAdminSession(false);setData(null);setRoom(null);setOpenGameId(null);setLaunch('');setRooms([]);setTab('games');setToast(null);
     }catch(err){setToast({message:(err as Error).message,error:true})}
   }
+  const effects=useFestival(socket,gameFullscreen||Boolean(tab==='games'&&(openGameId||watching||room?.status==='playing'||room?.status==='order_draw')));
   if(checkingSession)return <main className="loading-screen" role="status">กำลังตรวจสอบบัญชี…</main>;
-  if(!account)return <AuthPanel player demoMembers={demoMembers} onSuccess={a=>{setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);}} failure={toast?.error?toast.message:''}/>;
+  if(!account)return <>{effects}<AuthPanel player demoMembers={demoMembers} onSuccess={a=>{setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);}} failure={toast?.error?toast.message:''}/></>;
   const playing=tab==='games';
   const canSeeBackoffice=Boolean(account.isAdmin||hasAdminSession);
   const displayName=data?.member.name||account.name||account.email.split('@')[0];
@@ -395,7 +397,7 @@ export default function Player(){
     handleOpenGameIdChange(game.id);
   };
   const showSlideshow=playing&&!room&&!watching&&!openGameId&&Boolean(catalog?.slideshow?.enabled&&catalog.slideshow.items.length);
-  return <div ref={setAppEl} className={`player-app${gameFullscreen?' is-game-fullscreen':''}`}><header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  return <div ref={setAppEl} className={`player-app${gameFullscreen?' is-game-fullscreen':''}`}>{effects}<header className="player-header"><Logo/>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
       <nav className="player-nav" aria-label="เมนูผู้เล่น">

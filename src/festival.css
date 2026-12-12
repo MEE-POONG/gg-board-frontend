@@ -1,0 +1,27 @@
+:root[data-festival] .player-title.has-slideshow>div:first-child {
+  flex:1; align-self:stretch; display:flex; flex-direction:column; justify-content:center;
+  isolation:isolate; position:relative; overflow:hidden; padding:24px clamp(20px,3vw,44px);
+  border-radius:15px; min-height:144px;
+  background:radial-gradient(ellipse at 88% 115%,color-mix(in srgb,var(--fest-highlight) 35%,transparent),transparent 54%),var(--fest-banner);
+}
+:root[data-festival] .player-title.has-slideshow h1 { color:white; }
+:root[data-festival] .player-title.has-slideshow .title-dot { color:var(--fest-highlight); }
+:root[data-festival] .player-title.has-slideshow>div:first-child::before {
+  content:var(--fest-name); color:var(--fest-highlight); font-weight:700; font-size:1rem;
+}
+:root[data-festival] .player-title.has-slideshow>div:first-child::after {
+  content:var(--fest-symbol); position:absolute; right:6%; top:50%; transform:translateY(-50%) rotate(-12deg);
+  font:clamp(90px,10vw,150px)/1 sans-serif; color:var(--fest-highlight); opacity:.55; z-index:-1;
+}
+.festival-particles {
+  pointer-events:none; position:fixed; inset:0; overflow:hidden; z-index:8; color:var(--fest-ink);
+}
+.festival-particles svg { position:absolute; top:-36px; animation:festival-fall linear infinite; opacity:.3; }
+.festival-particles svg:nth-child(even) { color:var(--fest-highlight); }
+@keyframes festival-fall {
+  from { transform:translate(0,0) rotate(-20deg); }
+  50% { transform:translate(22px,54vh) rotate(25deg); }
+  to { transform:translate(-10px,calc(100vh + 50px)) rotate(80deg); }
+}
+@media (max-width:680px) { .festival-particles svg:nth-child(n+6) { display:none; } }
+@media (prefers-reduced-motion:reduce) { .festival-particles { display:none; } }
