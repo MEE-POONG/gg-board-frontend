@@ -172,7 +172,7 @@ export default function FriendsPage({
       {subTab === 'friends' && (
         <>
           {social.friends.length > 0 && (
-            <div className="gg-search-field" style={{ maxWidth: 380 }}>
+            <div className="gg-search-field friends-list-search">
               <Search size={16} className="gg-search-icon" />
               <input
                 type="text"

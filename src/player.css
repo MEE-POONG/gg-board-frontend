@@ -419,15 +419,20 @@ html:has(.play-stage.is-active){overflow:hidden}
 
 /* Results: my stats for the selected game (shown after the leaderboard). */
 .game-stats-panel{margin:4px 0 6px}
+.game-stats-head-player{display:flex;align-items:center;gap:12px;min-width:0}
+.game-stats-head-player .avatar{width:42px;height:42px;flex-shrink:0}
 .game-stats-panel .panel-heading h2{display:flex;align-items:center;gap:9px}
 .game-stats-panel .panel-heading p{font-size:.8rem;color:var(--muted);margin-top:4px}
 .game-stat-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;padding:4px 23px 18px}
 .game-stat-tile{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface,#fff)}
 .game-stat-tile span{font-size:.78rem;font-weight:600;color:var(--muted)}
 .game-stat-tile strong{font-size:1.75rem;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.game-stat-tile strong.game-stat-rank-value{display:inline-flex;align-items:center;gap:7px}
 .game-stat-tile small{font-size:.74rem;color:var(--muted)}
 .game-stat-tile.tone-green{background:#effaf4;border-color:#cdebd9}.game-stat-tile.tone-green strong{color:#1f7a4f}
 .game-stat-tile.tone-gold{background:#fff8e3;border-color:#f1dc9f}.game-stat-tile.tone-gold strong{color:#8a5b09}
+.game-stat-tile.tone-silver{background:#f3f5fb;border-color:#cbd2df}.game-stat-tile.tone-silver strong{color:#404f6c}
+.game-stat-tile.tone-bronze{background:#fff3ec;border-color:#e6c8b6}.game-stat-tile.tone-bronze strong{color:#8a4a22}
 .game-stat-tile.tone-violet{background:var(--pale,#ebeeff);border-color:color-mix(in srgb,var(--green) 24%,var(--line))}.game-stat-tile.tone-violet strong{color:var(--green)}
 .game-stat-bar{display:flex;height:10px;margin:0 23px 16px;border-radius:999px;overflow:hidden;background:var(--surface-soft,#eef1f8)}
 .game-stat-bar i{display:block;min-width:0}
@@ -441,6 +446,8 @@ html:has(.play-stage.is-active){overflow:hidden}
 .game-form .form-solo{background:var(--pale,#ebeeff);color:var(--green)}
 :root[data-theme="dark"] .game-stat-tile.tone-green{background:#173a2a;border-color:#2a5a41}:root[data-theme="dark"] .game-stat-tile.tone-green strong{color:#7fe0ad}
 :root[data-theme="dark"] .game-stat-tile.tone-gold{background:#33291b;border-color:#79613d}:root[data-theme="dark"] .game-stat-tile.tone-gold strong{color:#ffe3a1}
+:root[data-theme="dark"] .game-stat-tile.tone-silver{background:#232938;border-color:#4b556b}:root[data-theme="dark"] .game-stat-tile.tone-silver strong{color:#dbe2f0}
+:root[data-theme="dark"] .game-stat-tile.tone-bronze{background:#35241c;border-color:#7c4d35}:root[data-theme="dark"] .game-stat-tile.tone-bronze strong{color:#fdba74}
 :root[data-theme="dark"] .game-stat-tile.tone-violet{background:var(--wash-violet);border-color:var(--line)}:root[data-theme="dark"] .game-stat-tile.tone-violet strong{color:var(--violet)}
 :root[data-theme="dark"] .game-form .form-win{background:#173a2a;color:#7fe0ad}
 :root[data-theme="dark"] .game-form .form-loss{background:#3b1d25;color:#ff9a9a}
@@ -488,17 +495,23 @@ html:has(.play-stage.is-active){overflow:hidden}
 
 .gg-search-field {
   position: relative;
-  flex: 1 1 240px;
+  flex: 0 0 auto;
+  width: 100%;
   min-width: 200px;
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 46px;
+  height: 42px;
   padding: 0 12px 0 14px;
   border-radius: 12px;
   background: var(--surface-soft, #eef1f8);
   border: 1.5px solid transparent;
   transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.gg-filter-bar .gg-search-field {
+  flex: 1 1 240px;
+  width: auto;
+  height: 46px;
 }
 .gg-search-field:focus-within {
   background: var(--surface, #fff);

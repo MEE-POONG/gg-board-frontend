@@ -40,7 +40,7 @@ export type PlayerPreferences = {
 };
 
 export type GameClientState =
-  | { kind: 'room'; room: Room; spectating: boolean; games: Game[]; memberId: string | null; busy: boolean; connected: boolean; launch: string }
+  | { kind: 'room'; room: Room; spectating: boolean; games: Game[]; memberId: string | null; busy: boolean; connected: boolean; launch: string; canInvite?: boolean }
   | { kind: 'create'; games: Game[]; fixedGameId?: string; busy: boolean }
   | {
       kind: 'standalone';
@@ -56,6 +56,7 @@ export type GameClientState =
       theme?: 'light' | 'dark';
       busy: boolean;
       connected: boolean;
+      canInvite?: boolean;
     };
 
 export type HostMessage =
@@ -74,4 +75,5 @@ export type GameMessage =
   | { type: 'preferences'; patch: PlayerPreferences }
   | { type: 'fullscreen'; active: boolean }
   | { type: 'leave' }
-  | { type: 'results'; gameId: string; variant?: string };
+  | { type: 'results'; gameId: string; variant?: string }
+  | { type: 'invite'; mode?: 'play' | 'spectate' };

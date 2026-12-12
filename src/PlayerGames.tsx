@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
-import { Check, ChevronDown, Eye, Gamepad2, LayoutGrid, RotateCcw, Search, Send, ShieldCheck, Star, User, Users, X } from 'lucide-react';
+import { Check, ChevronDown, Eye, Gamepad2, LayoutGrid, RotateCcw, Search, ShieldCheck, Star, User, Users, X } from 'lucide-react';
 import { num } from './lib';
 import type { Game, Room } from './types';
 import type { PlayerPreferences } from './game-client-protocol';
@@ -211,8 +211,9 @@ export default function PlayerGames({
       theme,
       busy,
       connected,
+      canInvite: Boolean(onOpenInvite),
     };
-  }, [standaloneGame, matchedRoom, isSpectatingThis, standaloneRooms, memberId, memberName, balance, preferences, theme, busy, connected]);
+  }, [standaloneGame, matchedRoom, isSpectatingThis, standaloneRooms, memberId, memberName, balance, preferences, theme, busy, connected, onOpenInvite]);
 
   useEffect(() => {
     if (activeRoom?.id || standaloneGame?.id) {
@@ -246,10 +247,10 @@ export default function PlayerGames({
   const blockedSet = useMemo(() => new Set(blockedIds), [blockedIds]);
   const renderRoomSocialStrip = (targetRoom: Room | null) => {
     if (!targetRoom || targetRoom.mode === 'singleplayer' || gameFullscreen) return null;
+    if (targetRoom.status === 'waiting') return null;
+    if (targetRoom.allowSpectators === false) return null;
     const otherPlayers = targetRoom.players.filter(p => p.id !== memberId);
-    const canInvitePlay = targetRoom.status === 'waiting' && targetRoom.players.length < targetRoom.maxPlayers;
-    const canInviteWatch = targetRoom.allowSpectators !== false;
-    const canInvite = Boolean(onOpenInvite && (canInvitePlay || canInviteWatch));
+    const canInvite = Boolean(onOpenInvite);
     if (!otherPlayers.length && !canInvite) return null;
     return (
       <div className="room-social-strip" aria-label="ผู้เล่นในห้องและเชิญเพื่อน">
@@ -279,8 +280,8 @@ export default function PlayerGames({
             disabled={!connected}
             onClick={onOpenInvite}
           >
-            {canInvitePlay ? <Send size={14} /> : <Eye size={14} />}
-            {canInvitePlay ? 'เชิญเพื่อนเข้าห้อง' : 'เชิญเพื่อนเข้าชม'}
+            <Eye size={14} />
+            เชิญเพื่อนเข้าชม
           </button>
         )}
       </div>
@@ -305,6 +306,7 @@ export default function PlayerGames({
             else if (watching) onStopWatching();
           }}
           onResults={onResults}
+          onInvite={onOpenInvite ? () => onOpenInvite() : undefined}
           onPreferencesChange={onPreferencesChange}
           registerBackHandler={registerBackHandler}
           gameFullscreen={gameFullscreen}
@@ -322,12 +324,13 @@ export default function PlayerGames({
         <GameClientFrame
           key={activeRoom.id}
           url={gameClientUrl}
-          state={{ kind: 'room', room: activeRoom, spectating: !room, games, memberId, busy, connected, launch }}
+          state={{ kind: 'room', room: activeRoom, spectating: !room, games, memberId, busy, connected, launch, canInvite: Boolean(onOpenInvite) }}
           socket={socket}
           send={send}
           blockedIds={blockedIds}
           onLeft={room ? onLeft : onStopWatching}
           onResults={onResults}
+          onInvite={onOpenInvite ? () => onOpenInvite() : undefined}
           onPreferencesChange={onPreferencesChange}
         />
       </div>

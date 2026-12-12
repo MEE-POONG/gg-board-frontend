@@ -27,7 +27,8 @@
 
 .friends-search-panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
 .friends-search-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.friends-search-row .gg-search-field { flex: 1 1 260px; }
+.friends-search-row .gg-search-field { flex: 1 1 260px; width: auto; height: 44px; }
+.friends-list-search { width: 100%; max-width: 380px; height: 42px; flex: 0 0 auto; }
 
 .friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
 .friend-card {

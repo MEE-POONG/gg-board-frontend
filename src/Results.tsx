@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Crown, Medal, Trophy } from 'lucide-react';
+import { BarChart3, Trophy } from 'lucide-react';
 import type { Game, GameStat, Leaderboard, MatchRecord } from './types';
 import { api, date, num } from './lib';
 import { Avatar, Empty } from './ui';
@@ -12,6 +12,8 @@ export default function Results({
   matches,
   gameStats = [],
   memberId,
+  memberName,
+  memberAvatarUrl,
   initialGameId,
   initialVariant = 'all',
   onOpenProfile,
@@ -20,6 +22,8 @@ export default function Results({
   matches: MatchRecord[];
   gameStats?: GameStat[];
   memberId?: string | null;
+  memberName?: string | null;
+  memberAvatarUrl?: string | null;
   initialGameId?: string;
   initialVariant?: string;
   onOpenProfile?: (memberId: string) => void;
@@ -79,6 +83,9 @@ export default function Results({
   }, [board, byGameScore]);
   const valueLabel = byGameScore ? `${unit}สูงสุด` : solo ? 'คะแนนสูงสุด' : 'คะแนนแข่งขัน';
   const valueUnit = byGameScore ? unit! : 'คะแนน';
+  const myRow = memberId ? rows.find(r => r.memberId === memberId) : undefined;
+  const resolvedMemberName = memberName || myRow?.name || '';
+  const resolvedMemberAvatar = memberAvatarUrl !== undefined ? memberAvatarUrl : (myRow?.avatarUrl ?? null);
 
 
 
@@ -147,7 +154,7 @@ export default function Results({
               <div className="podium-player">
                 {row ? (
                   <>
-                    <Avatar name={row.name} index={rank - 1} />
+                    <Avatar name={row.name} index={rank - 1} avatarUrl={row.avatarUrl} />
                     <h3>
                       {onOpenProfile && row.memberId !== memberId ? (
                         <button type="button" className="player-inline-link" onClick={() => onOpenProfile(row.memberId)}>
@@ -173,7 +180,7 @@ export default function Results({
                 )}
               </div>
               <div className="podium-step">
-                {rank === 1 ? <Crown size={22} /> : <Medal size={18} />}
+                <Trophy className={`rank-trophy rank-${rank}`} size={rank === 1 ? 21 : 17} aria-hidden="true" />
                 <b>อันดับ {rank}</b>
               </div>
             </article>
@@ -199,17 +206,25 @@ export default function Results({
                 {rows.map(row => (
                   <tr key={row.memberId} className={row.memberId === memberId ? 'is-me' : ''}>
                     <td>
-                      <strong>#{row.rank}</strong>
+                      <span className={`leaderboard-rank ${row.rank <= 3 ? `rank-${row.rank}` : ''}`}>
+                        {row.rank <= 3 && <Trophy className={`rank-trophy rank-${row.rank}`} size={16} aria-hidden="true" />}
+                        <strong>#{row.rank}</strong>
+                      </span>
                     </td>
                     <td>
-                      {onOpenProfile && row.memberId !== memberId ? (
-                        <button type="button" className="player-inline-link" onClick={() => onOpenProfile(row.memberId)}>
-                          {row.name}
-                        </button>
-                      ) : (
-                        row.name
-                      )}
-                      {row.memberId === memberId && <small className="me-tag"> (คุณ)</small>}
+                      <span className="leaderboard-player">
+                        <Avatar name={row.name} index={row.rank - 1} avatarUrl={row.avatarUrl} size="sm" />
+                        <span className="leaderboard-player-name">
+                          {onOpenProfile && row.memberId !== memberId ? (
+                            <button type="button" className="player-inline-link" onClick={() => onOpenProfile(row.memberId)}>
+                              {row.name}
+                            </button>
+                          ) : (
+                            row.name
+                          )}
+                          {row.memberId === memberId && <small className="me-tag"> (คุณ)</small>}
+                        </span>
+                      </span>
                     </td>
                     <td>
                       <strong className="board-value">{num(row.shown)} <small>{valueUnit}</small></strong>
@@ -233,14 +248,37 @@ export default function Results({
         </div>
       )}
 
-      {memberId && <MyGameStats stat={gameStats.find(stat => stat.gameId === gameId)} gameName={board?.gameName || games.find(g => g.id === gameId)?.name || ''} matches={matches.filter(m => m.game_id === gameId)} memberId={memberId} />}
+      {memberId && (
+        <MyGameStats
+          stat={gameStats.find(stat => stat.gameId === gameId)}
+          gameName={board?.gameName || games.find(g => g.id === gameId)?.name || ''}
+          matches={matches.filter(m => m.game_id === gameId)}
+          memberId={memberId}
+          memberName={resolvedMemberName}
+          memberAvatarUrl={resolvedMemberAvatar}
+        />
+      )}
 
     </section>
   );
 }
 
 /** My statistics for one game: totals, win rate, best scores, streaks and recent form, from the server stats and my match history. */
-function MyGameStats({ stat, gameName, matches, memberId }: { stat?: GameStat; gameName: string; matches: MatchRecord[]; memberId: string }) {
+function MyGameStats({
+  stat,
+  gameName,
+  matches,
+  memberId,
+  memberName,
+  memberAvatarUrl,
+}: {
+  stat?: GameStat;
+  gameName: string;
+  matches: MatchRecord[];
+  memberId: string;
+  memberName?: string;
+  memberAvatarUrl?: string | null;
+}) {
   const finished = matches.filter(m => m.status === 'completed');
   const solo = stat ? stat.mode === 'singleplayer' : finished[0]?.mode === 'singleplayer';
   const kinds = finished.map(m => resultOf(m, memberId)); // newest first
@@ -260,18 +298,28 @@ function MyGameStats({ stat, gameName, matches, memberId }: { stat?: GameStat; g
   if (!stat) {
     return (
       <section className="panel game-stats-panel">
-        <div className="panel-heading"><div><h2><BarChart3 size={20} />สถิติของฉัน · {gameName}</h2><p>ยังไม่เคยเล่นเกมนี้จนจบ</p></div></div>
+        <div className="panel-heading">
+          <div className="game-stats-head-player">
+            {memberName && <Avatar name={memberName} avatarUrl={memberAvatarUrl} />}
+            <div>
+              <h2><BarChart3 size={20} />สถิติของฉัน · {gameName}</h2>
+              <p>{memberName ? `${memberName} · ยังไม่เคยเล่นเกมนี้จนจบ` : 'ยังไม่เคยเล่นเกมนี้จนจบ'}</p>
+            </div>
+          </div>
+        </div>
         <Empty title="ยังไม่มีสถิติในเกมนี้" description="เล่นให้จบสักรอบ แล้วคะแนน อัตราชนะ และสถิติจะขึ้นที่นี่" />
       </section>
     );
   }
-  const tiles: { label: string; value: string; hint?: string; tone?: string }[] = solo
+  const rankTone = stat.rank === 1 ? 'gold' : stat.rank === 2 ? 'silver' : stat.rank === 3 ? 'bronze' : 'violet';
+  const rankTrophyClass = stat.rank && stat.rank <= 3 ? `rank-trophy rank-${stat.rank}` : 'rank-trophy';
+  const tiles: { label: string; value: string; hint?: string; tone?: string; trophy?: boolean }[] = solo
     ? [
       { label: 'เล่นจบ', value: num(stat.played), hint: unfinished ? `ออกก่อนจบ ${unfinished} ครั้ง` : undefined },
       { label: 'คะแนนสูงสุด', value: num(stat.bestScore), hint: 'คะแนน', tone: 'gold' },
       { label: 'คะแนนเฉลี่ย', value: average(soloScores) !== null ? num(average(soloScores)!) : '—', hint: 'จากรอบล่าสุด' },
       { label: 'รอบล่าสุด', value: soloScores.length ? num(soloScores[0]) : '—', hint: 'คะแนน' },
-      { label: 'อันดับ', value: stat.rank ? `#${stat.rank}` : '—', hint: `จาก ${stat.rankedPlayers} คน`, tone: 'violet' },
+      { label: 'อันดับ', value: stat.rank ? `#${stat.rank}` : '—', hint: `จาก ${stat.rankedPlayers} คน`, tone: rankTone, trophy: true },
     ]
     : [
       { label: 'เล่นจบ', value: num(stat.played), hint: unfinished ? `ออกก่อนจบ ${unfinished} ครั้ง` : undefined },
@@ -282,21 +330,27 @@ function MyGameStats({ stat, gameName, matches, memberId }: { stat?: GameStat; g
         { label: `${unit}เฉลี่ย`, value: average(gameScores) !== null ? num(average(gameScores)!) : '—', hint: `จาก ${gameScores.length} เกม` },
       ] : []),
       { label: 'ชนะติดกันสูงสุด', value: num(bestWinStreak), hint: kinds[0] ? `ตอนนี้${RESULT_LABEL[kinds[0]]}ติดกัน ${streak} ครั้ง` : undefined },
-      { label: 'อันดับ', value: stat.rank ? `#${stat.rank}` : '—', hint: `จาก ${stat.rankedPlayers} คน`, tone: 'violet' },
+      { label: 'อันดับ', value: stat.rank ? `#${stat.rank}` : '—', hint: `จาก ${stat.rankedPlayers} คน`, tone: rankTone, trophy: true },
     ];
   return (
     <section className="panel game-stats-panel" aria-labelledby="game-stats-title">
       <div className="panel-heading">
-        <div>
-          <h2 id="game-stats-title"><BarChart3 size={20} />สถิติของฉัน · {stat.gameName}</h2>
-          <p>{stat.lastPlayed ? `เล่นล่าสุด ${date(stat.lastPlayed)}` : 'สถิติจากเกมที่เล่นจบแล้ว'}</p>
+        <div className="game-stats-head-player">
+          {memberName && <Avatar name={memberName} avatarUrl={memberAvatarUrl} />}
+          <div>
+            <h2 id="game-stats-title"><BarChart3 size={20} />สถิติของฉัน · {stat.gameName}</h2>
+            <p>{memberName ? `${memberName} · ` : ''}{stat.lastPlayed ? `เล่นล่าสุด ${date(stat.lastPlayed)}` : 'สถิติจากเกมที่เล่นจบแล้ว'}</p>
+          </div>
         </div>
       </div>
       <div className="game-stat-tiles">
         {tiles.map(tile => (
           <div key={tile.label} className={`game-stat-tile ${tile.tone ? `tone-${tile.tone}` : ''}`}>
             <span>{tile.label}</span>
-            <strong>{tile.value}</strong>
+            <strong className={tile.trophy ? 'game-stat-rank-value' : undefined}>
+              {tile.trophy && <Trophy className={rankTrophyClass} size={20} aria-hidden="true" />}
+              {tile.value}
+            </strong>
             {tile.hint && <small>{tile.hint}</small>}
           </div>
         ))}
