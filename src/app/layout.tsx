@@ -17,11 +17,12 @@ import '../lobby.css';
 import '../color-modes.css';
 import '../animations.css';
 import '../account.css';
+import '../logo.css';
 
 export const metadata: Metadata = {
   title: 'G&G BOARD Club · เล่นเกมกับเพื่อน',
   description: 'G&G BOARD Club · เลือกเกมและเล่นกับเพื่อน',
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: '/images/gg-board-logo.png' },
 };
 
 export const viewport: Viewport = { themeColor: '#3f51e5' };

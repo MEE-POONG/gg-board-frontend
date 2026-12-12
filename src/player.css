@@ -878,64 +878,69 @@ html:has(.play-stage.is-active){overflow:hidden}
 :root[data-theme="dark"] .gg-dropdown-search { background: #111624; border-color: var(--line); }
 .room-search-controls .gg-dropdown.gg-select-rich { min-width: 210px; }
 
-/* ================= Featured Game Cover Slideshow (Home Header Right) ================= */
-.player-title.has-slideshow {
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 22px;
-}
-
+/* ================= Wide Featured Slideshow (Full-Width Home Banner) ================= */
 .gg-slideshow {
   position: relative;
-  width: clamp(270px, calc((100% - 50px) / 3), 380px);
-  aspect-ratio: 16 / 10;
-  border-radius: 14px;
+  width: 100%;
+  margin: 0 0 26px;
+  border-radius: 20px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: var(--surface, #fff);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
-  flex-shrink: 0;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  background: #0f172a;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .gg-slideshow:hover {
-  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.3);
+  border-color: color-mix(in srgb, var(--primary, var(--green)) 55%, var(--line));
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.28);
 }
 
 .gg-slideshow-track {
   display: flex;
   width: 100%;
-  height: 100%;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .gg-slideshow-slide {
   position: relative;
   flex: 0 0 100%;
   width: 100%;
-  height: 100%;
+  min-height: 340px;
   padding: 0;
   border: 0;
   background: transparent;
   text-align: left;
-  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.gg-slideshow-slide.is-interactive {
+  cursor: pointer;
+}
+
+.gg-slideshow-slide.is-static {
+  cursor: default;
 }
 
 .gg-slideshow-slide:disabled {
   cursor: wait;
 }
 
-.gg-slideshow-slide .game-art.large {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-  transition: transform 0.35s ease;
-}
-
-.gg-slideshow-slide:hover .game-art.large {
-  transform: scale(1.04);
+.gg-slideshow-backdrop {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.25);
+  transform: scale(1.06);
+  opacity: 0.68;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .gg-slideshow-scrim {
@@ -943,25 +948,62 @@ html:has(.play-stage.is-active){overflow:hidden}
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(8, 11, 24, 0.08) 25%, rgba(8, 11, 24, 0.72) 76%, rgba(8, 11, 24, 0.92) 100%);
+  background: linear-gradient(
+    110deg,
+    rgba(10, 14, 28, 0.72) 0%,
+    rgba(10, 14, 28, 0.8) 52%,
+    rgba(10, 14, 28, 0.9) 100%
+  );
 }
 
-.gg-slideshow-caption {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 24px;
+.gg-slideshow-inner {
+  position: relative;
   z-index: 2;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(280px, 44%) minmax(0, 1fr);
+  align-items: center;
+  gap: 36px;
+  padding: 36px 64px 48px;
+}
+
+.gg-slideshow-media {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.38);
+  background: #111827;
+}
+
+.gg-slideshow-media-img,
+.gg-slideshow-media .game-art.large {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gg-slideshow-slide.is-interactive:hover .gg-slideshow-media-img,
+.gg-slideshow-slide.is-interactive:hover .gg-slideshow-media .game-art.large {
+  transform: scale(1.04);
+}
+
+.gg-slideshow-content {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  pointer-events: none;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
 }
 
 .gg-slideshow-badges {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -969,65 +1011,90 @@ html:has(.play-stage.is-active){overflow:hidden}
 .gg-slideshow-players {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 5px;
+  padding: 5px 12px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
 }
 
 .gg-slideshow-badge {
-  background: color-mix(in srgb, var(--primary, #3f51e5) 88%, #0f172a);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: color-mix(in srgb, var(--primary, #3f51e5) 90%, #0f172a);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   color: #ffffff;
 }
 
 .gg-slideshow-players {
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #e2e8f0;
 }
 
-.gg-slideshow-caption strong {
-  font-size: 0.98rem;
+.gg-slideshow-heading {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
   font-weight: 800;
   color: #ffffff;
-  line-height: 1.25;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.38);
+  word-break: break-word;
 }
 
-.gg-slideshow-caption small {
-  font-size: 0.74rem;
-  color: #cbd5e1;
-  white-space: nowrap;
+.gg-slideshow-subtitle {
+  margin: 0;
+  font-size: clamp(0.92rem, 1.2vw, 1.04rem);
+  line-height: 1.6;
+  color: rgba(226, 232, 240, 0.92);
+  max-width: 52ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.gg-slideshow-cta {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.gg-slideshow-slide.is-interactive:hover .gg-slideshow-cta {
+  transform: translateY(-1px);
+  background: #f8fafc;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
 }
 
 .gg-slideshow-nav {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 3;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(13, 17, 26, 0.66);
+  background: rgba(13, 17, 26, 0.62);
   color: #ffffff;
   display: grid;
   place-items: center;
-  backdrop-filter: blur(6px);
-  opacity: 0;
-  transition: opacity 0.16s ease, background 0.16s ease;
+  backdrop-filter: blur(8px);
+  opacity: 0.82;
+  transition: opacity 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
 
-.gg-slideshow-nav.is-prev { left: 8px; }
-.gg-slideshow-nav.is-next { right: 8px; }
+.gg-slideshow-nav.is-prev { left: 14px; }
+.gg-slideshow-nav.is-next { right: 14px; }
 
 .gg-slideshow:hover .gg-slideshow-nav,
 .gg-slideshow:focus-within .gg-slideshow-nav {
@@ -1035,23 +1102,24 @@ html:has(.play-stage.is-active){overflow:hidden}
 }
 
 .gg-slideshow-nav:hover {
-  background: rgba(13, 17, 26, 0.9);
+  background: rgba(13, 17, 26, 0.92);
 }
 
 .gg-slideshow-dots {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 9px;
-  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  z-index: 4;
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 7px;
 }
 
 .gg-slideshow-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   padding: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.42);
@@ -1059,21 +1127,52 @@ html:has(.play-stage.is-active){overflow:hidden}
 }
 
 .gg-slideshow-dot.is-active {
-  width: 20px;
+  width: 26px;
   background: #ffffff;
 }
 
-@media (max-width: 820px) {
-  .player-title.has-slideshow {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
+@media (max-width: 960px) {
+  .gg-slideshow-slide {
+    min-height: 0;
   }
+  .gg-slideshow-inner {
+    grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
+    gap: 24px;
+    padding: 26px 52px 42px;
+  }
+}
+
+@media (max-width: 760px) {
   .gg-slideshow {
-    width: 100%;
-    max-width: 440px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+  }
+  .gg-slideshow-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 20px 20px 44px;
+  }
+  .gg-slideshow-content {
+    gap: 9px;
+  }
+  .gg-slideshow-heading {
+    font-size: 1.38rem;
+  }
+  .gg-slideshow-subtitle {
+    font-size: 0.86rem;
+    -webkit-line-clamp: 2;
+  }
+  .gg-slideshow-cta {
+    margin-top: 4px;
+    padding: 9px 18px;
+    font-size: 0.84rem;
   }
   .gg-slideshow-nav {
-    opacity: 1;
+    width: 32px;
+    height: 32px;
+    top: 30%;
+    opacity: 0.95;
   }
+  .gg-slideshow-nav.is-prev { left: 8px; }
+  .gg-slideshow-nav.is-next { right: 8px; }
 }

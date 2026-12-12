@@ -2,7 +2,7 @@ import { useEffect,useId,useRef,useState,type ReactNode,type RefObject } from 'r
 import { Blocks,Bomb,Box,Brush,Check,ChevronLeft,ChevronRight,CircleDot,Club,Coins,Contrast,Diamond,Disc,Disc3,Dice5,Dices,Download,FileImage,Gamepad2,Gem,Grid3X3,Image,Layers2,Music,Rocket,Shield,Shell,Shirt,Spade,Sparkles,Spline,Swords,Trophy,Users,X } from 'lucide-react';
 import { assetTypes,num } from './lib';
 
-export function Logo(){return <a className="brand" href="/" aria-label="G&G BOARD หน้าหลัก"><img src="/favicon.svg" alt=""/><span>G&G<span className="brand-word">BOARD</span><small>Let’s play. Together.</small></span></a>}
+export function Logo({href='/',onClick}:{href?:string;onClick?:()=>void}={}){return <a className="brand" href={href} aria-label="G&G BOARD หน้าหลัก" onClick={onClick?e=>{e.preventDefault();onClick();}:undefined}><img className="brand-image" src="/images/gg-board-logo.png" alt="" width={1536} height={1024}/></a>}
 export function Coin({value,sign=false}:{value:number;sign?:boolean}){return <span className={`coin ${sign?(value>0?'positive':'negative'):''}`}><Coins size={15}/>{sign&&value>0?'+':''}{num(value)}</span>}
 export function Badge({active,children}:{active?:boolean;children?:ReactNode}){return <span className={`badge ${active===undefined?'neutral':active?'green':'gray'}`}>{active!==undefined&&<span className="status-dot"/>}{children??(active?'เปิดใช้งาน':'ปิดใช้งาน')}</span>}
 export function Switch({checked,onChange,label,disabled=false}:{checked:boolean;onChange:()=>void;label:string;disabled?:boolean}){return <button type="button" className="switch" role="switch" aria-checked={checked} aria-label={label} onClick={onChange} disabled={disabled}><span/></button>}

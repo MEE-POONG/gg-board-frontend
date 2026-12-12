@@ -1,0 +1,38 @@
+.brand .brand-image,
+:is(.player-header, .trial-header, .sidebar) .brand .brand-image {
+  display: block;
+  width: 114px;
+  height: 76px;
+  object-fit: contain;
+}
+
+.login-art .brand .brand-image {
+  width: 168px;
+  height: 112px;
+}
+
+.login-mobile-brand {
+  display: none;
+}
+
+.loading-screen > img {
+  width: 150px;
+  height: 100px;
+  object-fit: contain;
+}
+
+@media (max-width: 760px) {
+  :is(.player-header, .trial-header, .sidebar) .brand .brand-image {
+    width: 96px;
+    height: 64px;
+  }
+
+  .login-mobile-brand {
+    display: block;
+  }
+
+  .login-mobile-brand .brand .brand-image {
+    width: 126px;
+    height: 84px;
+  }
+}

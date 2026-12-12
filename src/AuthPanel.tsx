@@ -115,7 +115,7 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
         <p>{player ? 'เกมและคอมมูนิตี้ของ G&G BOARD' : 'จัดการเกม สมาชิก สิทธิ์ผู้ดูแล และกระเป๋าพอยต์ของ G&G BOARD'}</p>
       </div>
     </section>
-    <section className="login-form"><div className="login-theme"><ThemeToggle/></div><h2>{titles[mode]}</h2><p>{description[mode]}</p>
+    <section className="login-form"><div className="login-mobile-brand"><Logo/></div><div className="login-theme"><ThemeToggle/></div><h2>{titles[mode]}</h2><p>{description[mode]}</p>
       {mode !== 'pending' && <form key={mode} onSubmit={submit}>
         {mode === 'register' && <label>{player ? 'ชื่อผู้เล่น' : 'ชื่อผู้ใช้งาน'}<input name="name" required maxLength={80} autoComplete="nickname"/></label>}
         {['login','register','forgot'].includes(mode) && <label>อีเมล<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={180} autoComplete="email"/></label>}

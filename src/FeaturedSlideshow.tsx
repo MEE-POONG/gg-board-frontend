@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Sparkles, Users } from 'lucide-react';
-import type { Game, SlideshowConfig } from './types';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Sparkles, Users } from 'lucide-react';
+import type { Game, SlideshowConfig, SlideshowItem, SlideshowPageTarget } from './types';
 import { GameArt } from './ui';
 
 type Props = {
@@ -8,21 +8,102 @@ type Props = {
   games: Game[];
   disabled?: boolean;
   onSelectGame: (game: Game) => void;
+  onNavigatePage: (page: SlideshowPageTarget) => void;
 };
 
-export default function FeaturedSlideshow({ config, games, disabled = false, onSelectGame }: Props) {
+const PAGE_CTA_LABELS: Record<SlideshowPageTarget, string> = {
+  missions: 'ไปหน้าภารกิจ',
+  rewards: 'ไปแลกรางวัล',
+  wallet: 'ดูพอยต์ของฉัน',
+  collection: 'ดูของสะสม',
+  results: 'ดูอันดับ & สถิติ',
+  history: 'ดูประวัติการเล่น',
+  profile: 'ไปหน้าโปรไฟล์',
+};
+
+type ResolvedSlide = {
+  item: SlideshowItem;
+  sourceGame: Game | null;
+  targetGame: Game | null;
+  displayTitle: string;
+  badgeText: string;
+  subtitleText: string;
+  backdropUrl?: string;
+  ctaLabel: string | null;
+  isExternalUrl: boolean;
+  isInteractive: boolean;
+};
+
+export default function FeaturedSlideshow({
+  config,
+  games,
+  disabled = false,
+  onSelectGame,
+  onNavigatePage,
+}: Props) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
-  const slides = useMemo(() => {
+  const slides = useMemo<ResolvedSlide[]>(() => {
     if (!config?.enabled) return [];
     const byId = new Map(games.map(g => [g.id, g]));
-    return (config.items ?? [])
-      .map(item => {
-        const game = byId.get(item.gameId);
-        return game ? { ...item, game } : null;
-      })
-      .filter((entry): entry is { gameId: string; badge?: string; subtitle?: string; game: Game } => entry !== null);
+    const resolved: ResolvedSlide[] = [];
+
+    for (let idx = 0; idx < (config.items ?? []).length; idx++) {
+      const raw = config.items[idx];
+      if (!raw) continue;
+      const imageType = raw.imageType || (raw.imageUrl && !raw.gameId ? 'upload' : 'game');
+      const sourceGame = raw.gameId ? byId.get(raw.gameId) ?? null : null;
+
+      if (imageType === 'game' && !sourceGame) continue;
+      if (imageType === 'upload' && !raw.imageUrl) continue;
+
+      const linkType = raw.linkType || (sourceGame ? 'game' : 'none');
+      let targetGame: Game | null = null;
+      let ctaLabel: string | null = null;
+      let isExternalUrl = false;
+      let isInteractive = false;
+
+      if (linkType === 'game') {
+        const candidateId = raw.linkGameId || raw.gameId;
+        targetGame = candidateId ? byId.get(candidateId) ?? null : null;
+        if (targetGame) {
+          ctaLabel = 'เล่นเลย';
+          isInteractive = true;
+        }
+      } else if (linkType === 'page' && raw.linkPage && raw.linkPage in PAGE_CTA_LABELS) {
+        ctaLabel = PAGE_CTA_LABELS[raw.linkPage];
+        isInteractive = true;
+      } else if (linkType === 'url' && raw.linkUrl && /^https?:\/\//i.test(raw.linkUrl)) {
+        ctaLabel = 'ดูรายละเอียด';
+        isExternalUrl = true;
+        isInteractive = true;
+      }
+
+      const displayTitle = (raw.title || '').trim() || sourceGame?.name || 'ไฮไลต์ประจำวัน';
+      const badgeText = (raw.badge || '').trim() || (imageType === 'game' ? 'เกมแนะนำ' : 'ไฮไลต์');
+      const subtitleText = (raw.subtitle || '').trim();
+      const backdropUrl = imageType === 'upload' ? raw.imageUrl : sourceGame?.coverUrl;
+
+      resolved.push({
+        item: {
+          ...raw,
+          id: raw.id || (raw.gameId ? `slide-${raw.gameId}` : `slide-${idx + 1}`),
+          imageType,
+          linkType,
+        },
+        sourceGame,
+        targetGame,
+        displayTitle,
+        badgeText,
+        subtitleText,
+        backdropUrl,
+        ctaLabel,
+        isExternalUrl,
+        isInteractive,
+      });
+    }
+    return resolved;
   }, [config, games]);
 
   const count = slides.length;
@@ -46,11 +127,23 @@ export default function FeaturedSlideshow({ config, games, disabled = false, onS
   const prev = () => setIndex(curr => (curr - 1 + count) % count);
   const next = () => setIndex(curr => (curr + 1) % count);
 
+  function activateSlide(slide: ResolvedSlide) {
+    if (!slide.isInteractive) return;
+    if (slide.item.linkType === 'game' && slide.targetGame) {
+      if (disabled) return;
+      onSelectGame(slide.targetGame);
+      return;
+    }
+    if (slide.item.linkType === 'page' && slide.item.linkPage) {
+      onNavigatePage(slide.item.linkPage);
+    }
+  }
+
   return (
     <section
       className="gg-slideshow"
       aria-roledescription="carousel"
-      aria-label="สไลด์โชว์เกมแนะนำ"
+      aria-label="สไลด์โชว์ไฮไลต์และเกมแนะนำ"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -61,44 +154,107 @@ export default function FeaturedSlideshow({ config, games, disabled = false, onS
         style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
       >
         {slides.map((slide, idx) => {
-          const { game } = slide;
-          const playersLabel =
-            game.minPlayers === game.maxPlayers
-              ? `${game.maxPlayers} คน`
-              : `${game.minPlayers}–${game.maxPlayers} คน`;
-          return (
-            <button
-              key={game.id}
-              type="button"
-              className="gg-slideshow-slide"
-              disabled={disabled}
-              tabIndex={idx === safeIndex ? 0 : -1}
-              aria-label={`เปิดเกม ${game.name}`}
-              onClick={() => onSelectGame(game)}
-            >
-              <GameArt
-                gameId={game.id}
-                name={game.name}
-                color={game.color}
-                coverUrl={game.coverUrl}
-                large
-              />
+          const { item, sourceGame, targetGame, displayTitle, badgeText, subtitleText, backdropUrl, ctaLabel, isExternalUrl, isInteractive } = slide;
+          const playerBadgeGame = targetGame || sourceGame;
+          const playersLabel = playerBadgeGame
+            ? playerBadgeGame.minPlayers === playerBadgeGame.maxPlayers
+              ? `${playerBadgeGame.maxPlayers} คน`
+              : `${playerBadgeGame.minPlayers}–${playerBadgeGame.maxPlayers} คน`
+            : null;
+          const isCurrent = idx === safeIndex;
+
+          const inner = (
+            <>
+              {backdropUrl && (
+                <img className="gg-slideshow-backdrop" src={backdropUrl} alt="" aria-hidden="true" />
+              )}
               <div className="gg-slideshow-scrim" aria-hidden="true" />
-              <div className="gg-slideshow-caption">
-                <div className="gg-slideshow-badges">
-                  <span className="gg-slideshow-badge">
-                    <Sparkles size={11} aria-hidden="true" />
-                    {slide.badge || 'เกมแนะนำ'}
-                  </span>
-                  <span className="gg-slideshow-players">
-                    <Users size={11} aria-hidden="true" />
-                    {playersLabel}
-                  </span>
+
+              <div className="gg-slideshow-inner">
+                <div className="gg-slideshow-media">
+                  {item.imageType === 'upload' && item.imageUrl ? (
+                    <img className="gg-slideshow-media-img" src={item.imageUrl} alt={displayTitle} />
+                  ) : sourceGame ? (
+                    <GameArt
+                      gameId={sourceGame.id}
+                      name={sourceGame.name}
+                      color={sourceGame.color}
+                      coverUrl={sourceGame.coverUrl}
+                      large
+                    />
+                  ) : null}
                 </div>
-                <strong>{game.name}</strong>
-                {slide.subtitle && <small>{slide.subtitle}</small>}
+
+                <div className="gg-slideshow-content">
+                  <div className="gg-slideshow-badges">
+                    <span className="gg-slideshow-badge">
+                      <Sparkles size={12} aria-hidden="true" />
+                      {badgeText}
+                    </span>
+                    {playersLabel && (
+                      <span className="gg-slideshow-players">
+                        <Users size={12} aria-hidden="true" />
+                        {playersLabel}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="gg-slideshow-heading">{displayTitle}</h2>
+
+                  {subtitleText && <p className="gg-slideshow-subtitle">{subtitleText}</p>}
+
+                  {ctaLabel && (
+                    <span className="gg-slideshow-cta">
+                      <span>{ctaLabel}</span>
+                      {isExternalUrl ? (
+                        <ExternalLink size={16} aria-hidden="true" />
+                      ) : (
+                        <ArrowRight size={16} aria-hidden="true" />
+                      )}
+                    </span>
+                  )}
+                </div>
               </div>
-            </button>
+            </>
+          );
+
+          if (isExternalUrl && item.linkUrl) {
+            return (
+              <a
+                key={item.id}
+                href={item.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gg-slideshow-slide is-interactive"
+                tabIndex={isCurrent ? 0 : -1}
+                aria-label={`${displayTitle} (เปิดลิงก์ในแท็บใหม่)`}
+              >
+                {inner}
+              </a>
+            );
+          }
+
+          if (isInteractive) {
+            const slideDisabled = item.linkType === 'game' && disabled;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="gg-slideshow-slide is-interactive"
+                disabled={slideDisabled}
+                tabIndex={isCurrent ? 0 : -1}
+                aria-label={`${ctaLabel || 'เปิด'}: ${displayTitle}`}
+                onClick={() => activateSlide(slide)}
+              >
+                {inner}
+              </button>
+            );
+          }
+
+          return (
+            <div key={item.id} className="gg-slideshow-slide is-static">
+              {inner}
+            </div>
           );
         })}
       </div>
@@ -114,7 +270,7 @@ export default function FeaturedSlideshow({ config, games, disabled = false, onS
               prev();
             }}
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={20} />
           </button>
           <button
             type="button"
@@ -125,16 +281,16 @@ export default function FeaturedSlideshow({ config, games, disabled = false, onS
               next();
             }}
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={20} />
           </button>
           <div className="gg-slideshow-dots" role="tablist" aria-label="เลือกสไลด์">
             {slides.map((s, idx) => (
               <button
-                key={s.gameId}
+                key={s.item.id}
                 type="button"
                 role="tab"
                 aria-selected={idx === safeIndex}
-                aria-label={`สไลด์ ${idx + 1}: ${s.game.name}`}
+                aria-label={`สไลด์ ${idx + 1}: ${s.displayTitle}`}
                 className={`gg-slideshow-dot ${idx === safeIndex ? 'is-active' : ''}`}
                 onClick={e => {
                   e.stopPropagation();

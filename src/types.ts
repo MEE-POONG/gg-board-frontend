@@ -16,7 +16,21 @@ export type Inventory = {id:string;member_id:string;asset_id:string;source:strin
 export type OrderDrawCard = {picked:boolean;isDealer?:boolean;memberId?:string;name?:string;rank?:number;auto?:boolean};
 export type OrderDrawState = {phase:'picking'|'revealing';dealerMode?:boolean;cardCount:number;deadline:number;durationMs:number;revealUntil:number|null;serverNow?:number;cards:OrderDrawCard[]};
 export type Room = {allowSpectators?:boolean;paused?:boolean;resumeUntil?:number|null;spectatorCount?:number;hostInSpectators?:boolean;selfSpectating?:boolean;spectators?:{id:string;name:string;online?:boolean;joinedAt?:number}[];entryFee:number;id:string;code:string;name:string;createdAt:string;serverNow?:number;gameId:string;gameName:string;minPlayers:number;maxPlayers:number;mode:'singleplayer'|'multiplayer';runtime:string;requireReady?:boolean;hasPassword?:boolean;boardConfig?:unknown;turnSeconds?:number|null;rules?:Record<string,string|number|boolean>;orderDraw?:OrderDrawState|null;hostId:string;status:string;players:{id:string;name:string;avatarUrl?:string|null;online:boolean;joinedAt?:number}[];ready:string[];matchId:string|null;matchPlayerIds?:string[];matchPlayerNames?:string[];board:(string|null)[];turn:number;winner:string|null;winnerIds:string[];state:GameState|null};
-export type SlideshowItem = {gameId:string;badge?:string;subtitle?:string};
+export type SlideshowLinkType = 'game'|'page'|'url'|'none';
+export type SlideshowPageTarget = 'missions'|'rewards'|'wallet'|'collection'|'results'|'history'|'profile';
+export type SlideshowItem = {
+  id:string;
+  imageType:'game'|'upload';
+  gameId?:string;
+  imageUrl?:string;
+  title:string;
+  badge?:string;
+  subtitle?:string;
+  linkType:SlideshowLinkType;
+  linkGameId?:string;
+  linkPage?:SlideshowPageTarget;
+  linkUrl?:string;
+};
 export type SlideshowConfig = {enabled:boolean;autoPlaySec:number;items:SlideshowItem[]};
 export type State = {games:Game[];members:Member[];assets:Asset[];missions:Mission[];achievements:Achievement[];rewards:Reward[];ledger:Ledger[];topups:Topup[];audit:Audit[];inventory:Inventory[];rooms:Room[];coinHistory:{day:string;balance:number}[];settings:{siteName:string;supportEmail:string};slideshow?:SlideshowConfig;integration:{status:string;credentialsConfigured:boolean;message:string};sampleData:boolean;gamePlans:GamePlan[];matches:MatchRecord[];categories:Record<string,string>;genres:Record<string,string>};
 export type Role = 'player'|'staff'|'dev'|'admin'|'superadmin';
