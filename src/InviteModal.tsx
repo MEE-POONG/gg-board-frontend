@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Check, Eye, Gamepad2, Search, Send, Users } from 'lucide-react';
-import { Avatar, Dialog, Empty } from './ui';
+import { Check, Eye, Search, Send } from 'lucide-react';
+import { Avatar, Dialog, Empty, Switch } from './ui';
+import { GamePickerModal } from './RoomLobby';
 import type { FriendItem, Game, Room } from './types';
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
   onOpenProfile: (id: string) => void;
   onClose: () => void;
   onInviteToRoom: (friendId: string, mode: 'play' | 'spectate') => Promise<boolean>;
-  onCreateAndInvite: (game: Game, friend: FriendItem) => Promise<void>;
+  onCreateAndInvite: (game: Game, friend: FriendItem, allowFriendJoin?: boolean) => Promise<void>;
 };
 
 export default function InviteModal({
@@ -28,6 +29,7 @@ export default function InviteModal({
   onInviteToRoom,
   onCreateAndInvite,
 }: Props) {
+  const [allowFriendJoin, setAllowFriendJoin] = useState<boolean>();
   const [query, setQuery] = useState('');
   const [sentIds, setSentIds] = useState<Set<string>>(() => new Set());
   const [sendingId, setSendingId] = useState<string | null>(null);
@@ -45,69 +47,32 @@ export default function InviteModal({
     return ids;
   }, [room]);
 
-  const multiplayerGames = useMemo(
-    () =>
-      games.filter(
-        g =>
-          g.active &&
-          g.mode === 'multiplayer' &&
-          (!query.trim() || g.name.toLowerCase().includes(query.trim().toLowerCase())),
-      ),
-    [games, query],
-  );
-
   const filteredFriends = useMemo(() => {
     const q = query.trim().toLowerCase();
     return friends.filter(f => !q || f.name.toLowerCase().includes(q));
   }, [friends, query]);
 
   if (!room && targetFriend) {
+    const multiplayerGames = games.filter(game => game.active && game.mode === 'multiplayer');
     return (
-      <Dialog
+      <GamePickerModal
         title={`เชิญ ${targetFriend.name} เล่นเกม`}
         description="เลือกเกมที่ต้องการสร้างห้อง ระบบจะสร้างห้องและส่งคำเชิญให้เพื่อนทันที"
+        games={multiplayerGames}
+        busy={busy}
         onClose={onClose}
-        wide
-      >
-        <div className="gg-search-field" style={{ marginBottom: 8 }}>
-          <Search size={16} className="gg-search-icon" />
-          <input
-            type="text"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="ค้นหาชื่อเกม…"
-            aria-label="ค้นหาชื่อเกมสำหรับเชิญเพื่อน"
-          />
-        </div>
-        {multiplayerGames.length ? (
-          <div className="invite-game-grid">
-            {multiplayerGames.map(game => (
-              <button
-                key={game.id}
-                type="button"
-                className="invite-game-tile"
-                disabled={busy}
-                onClick={() => void onCreateAndInvite(game, targetFriend)}
-              >
-                {game.coverUrl ? (
-                  <img src={game.coverUrl} alt={game.name} />
-                ) : (
-                  <div style={{ aspectRatio: '16/10', display: 'grid', placeItems: 'center', background: 'var(--surface-soft)', borderRadius: 8 }}>
-                    <Gamepad2 size={24} />
-                  </div>
-                )}
-                <strong>{game.name}</strong>
-                <small>
-                  <Users size={11} style={{ verticalAlign: -1, marginRight: 3 }} />
-                  {game.minPlayers === game.maxPlayers ? `${game.maxPlayers} คน` : `${game.minPlayers}–${game.maxPlayers} คน`}
-                </small>
-              </button>
-            ))}
+        controls={
+          <div className="invite-follow-setting">
+            <span>อนุญาตให้เพื่อนเข้าห้องตามได้</span>
+            <Switch label="อนุญาตให้เพื่อนเข้าห้องตามได้" checked={allowFriendJoin ?? true} disabled={busy}
+              onChange={() => setAllowFriendJoin(!(allowFriendJoin ?? true))} />
           </div>
-        ) : (
-          <Empty title="ไม่พบเกมแข่งขันหลายคน" description="ลองเปลี่ยนคำค้นหา" />
-        )}
-      </Dialog>
+        }
+        onSelect={id => {
+          const game = multiplayerGames.find(item => item.id === id);
+          if (game) void onCreateAndInvite(game, targetFriend, allowFriendJoin);
+        }}
+      />
     );
   }
 
@@ -132,10 +97,10 @@ export default function InviteModal({
         />
       </div>
 
-      {filteredFriends.length ? (
-        <div className="invite-modal-list">
-          {filteredFriends.map(friend => {
-            const inRoom = roomMemberIds.has(friend.id);
+      <div className="invite-modal-list">
+        {filteredFriends.length ? (
+          filteredFriends.map(friend => {
+            const inRoom = roomMemberIds.has(friend.id) || room?.id === friend.roomId;
             const sent = sentIds.has(friend.id);
             const isSending = sendingId === friend.id;
             const disabled = !friend.online || inRoom || sent || isSending || (!canPlaySeat && !canSpectate);
@@ -192,14 +157,14 @@ export default function InviteModal({
                 </button>
               </div>
             );
-          })}
-        </div>
-      ) : (
-        <Empty
-          title={friends.length ? 'ไม่พบเพื่อนที่ค้นหา' : 'ยังไม่มีเพื่อนในรายชื่อ'}
-          description="เพิ่มเพื่อนจากเมนู เพื่อน หรือจากหน้าแชทและห้องเกมเพื่อเชิญมาเล่นด้วยกัน"
-        />
-      )}
+          })
+        ) : (
+          <Empty
+            title={friends.length ? 'ไม่พบเพื่อนที่ค้นหา' : 'ยังไม่มีเพื่อนในรายชื่อ'}
+            description="เพิ่มเพื่อนจากเมนู เพื่อน หรือจากหน้าแชทและห้องเกมเพื่อเชิญมาเล่นด้วยกัน"
+          />
+        )}
+      </div>
     </Dialog>
   );
 }

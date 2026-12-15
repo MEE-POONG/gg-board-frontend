@@ -7,6 +7,7 @@ import {
   Eye,
   Flag,
   Gamepad2,
+  Lock,
   MessageCircle,
   RotateCcw,
   Search,
@@ -26,6 +27,9 @@ type Props = {
   social: SocialState;
   invites: GameInvite[];
   hasActiveRoom: boolean;
+  isInRoom: (id: string) => boolean;
+  onFollow: (friend: FriendItem) => void;
+  joining: boolean;
   onRefreshSocial: () => Promise<void>;
   onOpenProfile: (memberId: string) => void;
   onWhisper: (member: { id: string; name: string }) => void;
@@ -39,6 +43,7 @@ export default function FriendsPage({
   social,
   invites,
   hasActiveRoom,
+  isInRoom, onFollow, joining,
   onRefreshSocial,
   onOpenProfile,
   onWhisper,
@@ -192,13 +197,14 @@ export default function FriendsPage({
           {filteredFriends.length > 0 ? (
             <div className="friends-grid">
               {filteredFriends.map(friend => {
-                const statusLabel = friend.inGame && friend.gameName
+                const sameRoom = isInRoom(friend.id);
+                const statusLabel = sameRoom ? 'อยู่ในห้องเดียวกัน' : friend.inGame && friend.gameName
                   ? `กำลังเล่น ${friend.gameName}`
                   : friend.online
                     ? 'ออนไลน์'
                     : 'ออฟไลน์';
                 return (
-                  <article className="friend-card" key={friend.id}>
+                  <article className="friend-card friend-contact" key={friend.id}>
                     <div className="friend-card-head">
                       <div className="friend-avatar-wrap">
                         <Avatar onOpen={()=>onOpenProfile(friend.id)} name={friend.name} avatarUrl={friend.avatarUrl} />
@@ -217,13 +223,20 @@ export default function FriendsPage({
                       </div>
                     </div>
 
+                    {friend.online && friend.inGame && friend.followMode && !sameRoom && (
+                      <button type="button" className="button primary small friend-follow"
+                        onClick={()=>onFollow(friend)} disabled={joining || Boolean(busyId)}>
+                        {friend.followMode==='play'?<><Gamepad2 size={16}/> เข้าห้องตามเพื่อน</>:<><Eye size={16}/> เข้าชมเกม</>}
+                        {friend.hasPassword && <Lock size={14} aria-label="ต้องใช้รหัสผ่าน"/>}
+                      </button>
+                    )}
                     <div className="friend-card-actions">
                       <button
                         type="button"
-                        className="button primary small"
-                        disabled={!friend.online || Boolean(busyId)}
+                        className={friend.followMode ? 'button secondary small' : 'button primary small'}
+                        disabled={joining || !friend.online || sameRoom || Boolean(busyId)}
                         title={
-                          !friend.online
+                          sameRoom ? 'อยู่ในห้องเดียวกันแล้ว' : !friend.online
                             ? 'เชิญได้เมื่อเพื่อนออนไลน์อยู่'
                             : hasActiveRoom
                               ? 'เชิญเพื่อนเข้าห้องปัจจุบัน'
@@ -232,7 +245,7 @@ export default function FriendsPage({
                         onClick={() => onInviteFriend(friend)}
                       >
                         <Send size={13} />
-                        เชิญเข้าเกม
+                        {sameRoom ? 'อยู่ในห้องแล้ว' : 'เชิญเข้าเกม'}
                       </button>
 
                       <button
@@ -454,6 +467,7 @@ export default function FriendsPage({
                     <button
                       type="button"
                       className="button primary small"
+                      disabled={joining}
                       onClick={() => void onRespondInvite(inv.id, true)}
                     >
                       {inv.mode === 'spectate' ? <Eye size={14} /> : <Gamepad2 size={14} />}
@@ -462,6 +476,7 @@ export default function FriendsPage({
                     <button
                       type="button"
                       className="button secondary small"
+                      disabled={joining}
                       onClick={() => void onRespondInvite(inv.id, false)}
                     >
                       <X size={14} />

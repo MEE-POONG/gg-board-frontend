@@ -30,7 +30,7 @@
 .friends-search-row .gg-search-field { flex: 1 1 260px; width: auto; height: 44px; }
 .friends-list-search { width: 100%; max-width: 380px; height: 42px; flex: 0 0 auto; }
 
-.friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+.friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 14px; }
 .friend-card {
   display: flex; flex-direction: column; gap: 14px; padding: 16px 18px;
   border-radius: 16px; border: 1px solid var(--line); background: var(--surface, #fff);
@@ -63,6 +63,13 @@
 :root[data-theme="dark"] .friend-status-line.is-online { color: #4ade80; }
 :root[data-theme="dark"] .friend-status-line.is-ingame { color: #fbbf24; }
 .friend-stats-mini { font-size: .74rem; color: var(--muted); }
+.friend-contact { container-type:inline-size; }
+.friend-contact .friend-follow { width:100%; min-height:36px; }
+@container (max-width: 360px) {
+  .friend-contact .friend-card-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .friend-contact .friend-card-actions .button { grid-column:span 2; }
+  .friend-contact .friend-card-actions .icon-button { width:100%; }
+}
 .friend-card-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; border-top: 1px solid var(--line); }
 .friend-card-actions .button.small { min-height: 34px; padding: 5px 11px; font-size: .78rem; }
 .friend-card-actions .icon-button { width: 34px; height: 34px; }
@@ -221,7 +228,11 @@
 }
 
 /* Invite Friends Modal */
-.invite-modal-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; margin-top: 8px; }
+dialog.centered-modal:has(> .drawer-body > .invite-modal-list) { height: fit-content; }
+.drawer-body:has(> .invite-modal-list) { max-height: calc(100dvh - 42px); }
+.drawer-body:has(> .invite-modal-list) > :is(.drawer-head,.gg-search-field) { flex: none; }
+.invite-modal-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; }
+.invite-modal-list > .invite-friend-row { flex: none; }
 .invite-friend-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface, #fff);
@@ -229,16 +240,7 @@
 .invite-friend-row-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .invite-friend-row-info strong { display: block; font-size: .88rem; color: var(--ink); }
 .invite-friend-row-info small { display: block; font-size: .74rem; color: var(--muted); }
-.invite-game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 340px; overflow-y: auto; margin-top: 10px; }
-.invite-game-tile {
-  display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px;
-  border: 1.5px solid var(--line); background: var(--surface, #fff); text-align: left; cursor: pointer;
-  transition: border-color .15s, transform .15s;
-}
-.invite-game-tile:hover { border-color: var(--primary, var(--green)); transform: translateY(-2px); }
-.invite-game-tile img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 8px; }
-.invite-game-tile strong { font-size: .82rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.invite-game-tile small { font-size: .72rem; color: var(--muted); }
+.invite-follow-setting { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:.88rem; }
 
 /* Report Modal */
 .report-form { display: flex; flex-direction: column; gap: 14px; }

@@ -1,3 +1,5 @@
+/* Keep seasonal decorations outside the playfield. */
+.festival-particles.in-game { clip-path:polygon(0 0,100% 0,100% 64px,0 64px); }
 :root[data-festival] .player-title.has-slideshow>div:first-child {
   flex:1; align-self:stretch; display:flex; flex-direction:column; justify-content:center;
   isolation:isolate; position:relative; overflow:hidden; padding:24px clamp(20px,3vw,44px);

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import type { Socket } from 'socket.io-client';
+import { useEffect, useState } from 'react';
 import { BarChart3, Trophy } from 'lucide-react';
 import type { Game, GameStat, Leaderboard, MatchRecord } from './types';
 import { api, date, num } from './lib';
@@ -8,6 +9,7 @@ import { RESULT_LABEL, resultOf, scoreUnitFor } from './matchResults';
 
 
 export default function Results({
+  socket, refreshPlayer,
   games,
   matches,
   gameStats = [],
@@ -18,6 +20,8 @@ export default function Results({
   initialVariant = 'all',
   onOpenProfile,
 }: {
+  socket: Socket | null;
+  refreshPlayer: () => Promise<void>;
   games: Game[];
   matches: MatchRecord[];
   gameStats?: GameStat[];
@@ -28,62 +32,64 @@ export default function Results({
   initialVariant?: string;
   onOpenProfile?: (memberId: string) => void;
 }) {
-  const defaultGame = initialGameId || gameStats[0]?.gameId || games.find(g => g.releaseStatus === 'available')?.id || games[0]?.id || '';
-  const [gameId, setGameId] = useState(defaultGame);
-  const [variant, setVariant] = useState(initialVariant || 'all');
-  const [metric, setMetric] = useState<'points' | 'game'>('points');
-  const [board, setBoard] = useState<Leaderboard | null>(null);
+  const available = (id?: string) => games.find(g => g.id === id);
+  const defaultGame = available(initialGameId) || available(gameStats[0]?.gameId) || games[0];
+  const [selection, select] = useState(() => ({
+    gameId: defaultGame?.id || '',
+    variant: defaultGame?.id === initialGameId && defaultGame?.leaderboardVariants?.some(v => v.id === initialVariant) ? initialVariant : 'all',
+  }));
+  const gameId = available(selection.gameId)?.id || defaultGame?.id || '';
+  const variants = available(gameId)?.leaderboardVariants;
+  const variant = variants?.some(v => v.id === selection.variant) ? selection.variant : 'all';
+  const [metric, setMetric] = useState<'points' | 'game' | 'auto'>('auto');
+  const [snapshot, setSnapshot] = useState<Leaderboard | null>(null);
   const [error, setError] = useState('');
-
-  // Sync automatically whenever the caller passes a new active game context (e.g. room game or clicked game).
-  useEffect(() => {
-    if (initialGameId && games.some(g => g.id === initialGameId)) {
-      setGameId(initialGameId);
-    }
-  }, [initialGameId, games]);
-
-  useEffect(() => {
-    setVariant(initialVariant || 'all');
-  }, [gameId, initialVariant]);
-  // Rank by the real in-game score (e.g. Block Drop points, Poker chips) whenever the game has one.
-  useEffect(() => {
-    setMetric(board?.scoreUnit && board.rows.some(row => row.bestGameScore !== null && row.bestGameScore !== undefined) ? 'game' : 'points');
-  }, [board]);
+  const board = snapshot?.gameId === gameId && snapshot.variant === variant ? snapshot : null;
 
   useEffect(() => {
     if (!gameId) return;
+    let version = 0;
     let live = true;
+    async function load() {
+      const id = ++version;
+      const query = new URLSearchParams({ variant, metric });
+      try {
+        const next = await api<Leaderboard>('/public/leaderboard/' + encodeURIComponent(gameId) + '?' + query);
+        if (live && id === version) {
+          setSnapshot(next);
+          setError('');
+        }
+      } catch(e) {
+        if (live && id === version) setError((e as Error).message);
+      }
+    }
+    const update = (event: {gameId: string}) => {
+      if (event.gameId === gameId) void load();
+    };
+    const resume = () => {
+      if (!document.hidden) { void load(); void refreshPlayer(); }
+    };
     setError('');
-    setBoard(null);
-    const qs = variant && variant !== 'all' ? `?variant=${encodeURIComponent(variant)}` : '';
-    void api<Leaderboard>(`/public/leaderboard/${encodeURIComponent(gameId)}${qs}`)
-      .then(data => {
-        if (live) setBoard(data);
-      })
-      .catch(e => {
-        if (live) setError(e.message);
-      });
+    void load();
+    socket?.on('leaderboard:update', update);
+    socket?.on('connect', resume);
+    document.addEventListener('visibilitychange', resume);
     return () => {
       live = false;
+      socket?.off('leaderboard:update', update);
+      socket?.off('connect', resume);
+      document.removeEventListener('visibilitychange', resume);
     };
-  }, [gameId, variant, matches]);
+  }, [socket, gameId, variant, metric, refreshPlayer]);
 
   const solo = board?.mode === 'singleplayer';
   const unit = board?.scoreUnit || null;
-  const byGameScore = metric === 'game' && !!unit;
-  // Leaderboard rows for the chosen metric: competition points (default) or best in-game score.
-  const rows = useMemo(() => {
-    if (!board) return [];
-    if (!byGameScore) return board.rows.map(row => ({ ...row, shown: row.value }));
-    return board.rows
-      .filter(row => row.bestGameScore !== null && row.bestGameScore !== undefined)
-      .map(row => ({ ...row, shown: row.bestGameScore as number }))
-      .sort((a, b) => b.shown - a.shown || b.wins - a.wins)
-      .map((row, index) => ({ ...row, rank: index + 1 }));
-  }, [board, byGameScore]);
+  const byGameScore = board?.metric === 'bestGameScore';
+  const rows = board?.rows.map(row => ({ ...row, shown: row.value })) ?? [];
   const valueLabel = byGameScore ? `${unit}สูงสุด` : solo ? 'คะแนนสูงสุด' : 'คะแนนแข่งขัน';
   const valueUnit = byGameScore ? unit! : 'คะแนน';
   const myRow = memberId ? rows.find(r => r.memberId === memberId) : undefined;
+  const stat = gameStats.find(s => s.gameId === gameId);
   const resolvedMemberName = memberName || myRow?.name || '';
   const resolvedMemberAvatar = memberAvatarUrl !== undefined ? memberAvatarUrl : (myRow?.avatarUrl ?? null);
 
@@ -107,15 +113,15 @@ export default function Results({
           </p>
         </div>
         <div className="results-filters">
-          {!!board?.variants?.length && (
+          {!!variants?.length && (
             <div className="view-toggle" role="group" aria-label="กรองอันดับตามโหมดเกม">
-              {board.variants.map(item => (
+              {variants.map(item => (
                 <button
                   key={item.id}
                   type="button"
                   className={variant === item.id ? 'selected' : ''}
                   aria-pressed={variant === item.id}
-                  onClick={() => setVariant(item.id)}
+                  onClick={() => select({gameId, variant:item.id})}
                 >
                   {item.label}
                 </button>
@@ -138,7 +144,7 @@ export default function Results({
             description="เลือกเกมเพื่อดูอันดับผู้เล่นและสถิติของคุณในเกมนั้น"
             games={[...games].sort((a, b) => Number(gameStats.some(s => s.gameId === b.id)) - Number(gameStats.some(s => s.gameId === a.id)))}
             value={gameId}
-            onChange={setGameId}
+            onChange={id=>{select({gameId:id,variant:'all'});setMetric('auto');}}
             notes={Object.fromEntries(gameStats.map(s => [s.gameId, `เล่นแล้ว ${s.played} ครั้ง${s.rank ? ` · อันดับ #${s.rank}` : ''}`]))}
           />
         </div>
@@ -250,7 +256,7 @@ export default function Results({
 
       {memberId && (
         <MyGameStats onOpenProfile={onOpenProfile}
-          stat={gameStats.find(stat => stat.gameId === gameId)}
+          stat={stat && board ? {...stat,rank:myRow?.rank??null,rankedPlayers:board.rankedPlayers??rows.length} : stat}
           gameName={board?.gameName || games.find(g => g.id === gameId)?.name || ''}
           matches={matches.filter(m => m.game_id === gameId)}
           memberId={memberId}
@@ -290,7 +296,7 @@ function MyGameStats({
   let bestWinStreak = 0, run = 0;
   for (const kind of [...kinds].reverse()) { run = kind === 'win' ? run + 1 : 0; bestWinStreak = Math.max(bestWinStreak, run); }
   const mine = finished.map(m => m.scores.find(s => s.member_id === memberId)).filter((s): s is MatchRecord['scores'][number] => !!s);
-  const unit = finished.map(scoreUnitFor).find(Boolean);
+  const unit = stat?.scoreUnit || finished.map(scoreUnitFor).find(Boolean);
   const gameScores = mine.map(s => s.game_score).filter((v): v is number => typeof v === 'number');
   const soloScores = solo ? mine.map(s => s.score) : [];
   const average = (values: number[]) => (values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null);

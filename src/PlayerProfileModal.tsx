@@ -24,6 +24,7 @@ type Props = {
   memberId: string;
   viewerId: string;
   hasActiveRoom: boolean;
+  sameRoom: boolean;
   onClose: () => void;
   onOpenProfile: (memberId: string) => void;
   onSocialChanged: () => void;
@@ -37,6 +38,7 @@ export default function PlayerProfileModal({
   memberId,
   viewerId,
   hasActiveRoom,
+  sameRoom,
   onClose,
   onOpenProfile,
   onSocialChanged,
@@ -236,7 +238,7 @@ export default function PlayerProfileModal({
                     <button
                       type="button"
                       className="button primary small"
-                      disabled={busy || !profile.presence.online}
+                      disabled={busy || sameRoom || !profile.presence.online}
                       title={
                         !profile.presence.online
                           ? 'เชิญได้เมื่อเพื่อนออนไลน์'
@@ -256,7 +258,7 @@ export default function PlayerProfileModal({
                       }}
                     >
                       <Send size={14} />
-                      เชิญเข้าเกม
+                      {sameRoom ? "อยู่ในห้องแล้ว" : "เชิญเข้าเกม"}
                     </button>
                     <button
                       type="button"

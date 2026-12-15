@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { FestivalContext } from './Festival';
+import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage, type PlayerPreferences } from './game-client-protocol';
 import { useTheme } from './ThemeToggle';
@@ -8,7 +9,7 @@ import './game-client-frame.css';
 const roomActions = new Set([
   'chat:send',
   'game:action', 'game:refresh', 'game:resign',
-  'room:close', 'room:hex-partner', 'room:kick', 'room:leave', 'room:pause', 'room:pick-order',
+  'room:close', 'room:set-friend-join', 'room:kick', 'room:leave', 'room:pause', 'room:pick-order',
   'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
   'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
   'room:set-spectators', 'room:shuffle-board', 'room:start',
@@ -48,6 +49,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const activeRoomIdRef = useRef<string | null>(activeRoomId);
   activeRoomIdRef.current = activeRoomId;
   const theme = useTheme();
+  const festival = useContext(FestivalContext);
   const [siteTheme, setSiteTheme] = useState(() => getSiteTheme());
   useEffect(() => subscribeSiteTheme(() => setSiteTheme(getSiteTheme())), []);
   const modal = state.kind === 'create';
@@ -67,7 +69,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         setFailed(false);
         lastPostedJson.current = JSON.stringify(state);
         post({ type: 'state', state }, target);
-        post({ type: 'theme', theme, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version }, target);
+        post({ type: 'theme', theme, festival, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version }, target);
         post({ type: 'fullscreen', active: gameFullscreen }, target);
         break;
       case 'resize':
@@ -153,8 +155,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   }, [ready, state]);
 
   useEffect(() => {
-    if (ready) post({ type: 'theme', theme, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version });
-  }, [ready, theme, siteTheme.id, siteTheme.version]);
+    if (ready) post({ type: 'theme', theme, festival, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version });
+  }, [ready, theme, festival, siteTheme.id, siteTheme.version]);
 
   useEffect(() => {
     const element = dialog.current;

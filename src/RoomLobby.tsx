@@ -1,4 +1,4 @@
-import { useRef,useState } from 'react';
+import { useRef,useState,type ReactNode } from 'react';
 import { Check,DoorOpen,Eye,EyeOff,Gamepad2,KeyRound,Loader2,Lock,Plus,Search,Shuffle,Users } from 'lucide-react';
 import type { Game,Room } from './types';
 import { Badge,Dialog,Empty,GameArt } from './ui';
@@ -8,7 +8,8 @@ type GamePickerProps={
   title?:string;
   description?:string;
   games:Game[];
-  selectedId:string;
+  selectedId?:string;
+  controls?:ReactNode;
   currentPlayers?:number;
   allowOverflow?:boolean;
   busy?:boolean;
@@ -20,7 +21,7 @@ type GamePickerProps={
   onClose:()=>void;
 };
 
-export function GamePickerModal({title='เลือกเกม',description='เลือกเกมจากหน้าปกด้านล่างเพื่อเปลี่ยนเกมทันที',games,selectedId,currentPlayers=0,allowOverflow=false,busy=false,allOption,notes,onSelect,onClose}:GamePickerProps){
+export function GamePickerModal({title='เลือกเกม',description='เลือกเกมจากหน้าปกด้านล่างเพื่อเปลี่ยนเกมทันที',games,selectedId,controls,currentPlayers=0,allowOverflow=false,busy=false,allOption,notes,onSelect,onClose}:GamePickerProps){
   const [search,setSearch]=useState('');
   const searchInput=useRef<HTMLInputElement>(null);
   const q=search.trim().toLowerCase();
@@ -30,8 +31,10 @@ export function GamePickerModal({title='เลือกเกม',description='�
       <label className="search-box game-picker-search">
         <Search size={17}/>
         <input ref={searchInput} aria-label="ค้นหาเกม" placeholder="ค้นหาชื่อเกม…" value={search} onChange={e=>setSearch(e.target.value)}/>
+        <span className="game-picker-count" aria-live="polite">{list.length} เกม</span>
       </label>
-      {list.length||allOption ? <div className="game-picker-grid" role="listbox" aria-label="รายการเกม">
+      {controls}
+      {list.length||(allOption&&!q) ? <div className="game-picker-grid" role="listbox" aria-label="รายการเกม">
         {allOption&&!q&&<button type="button" role="option" aria-selected={selectedId===allOption.id} className={`game-picker-card game-picker-all ${selectedId===allOption.id?'is-selected':''}`} disabled={busy} onClick={()=>onSelect(allOption.id)}>
           <div className="game-picker-thumb game-picker-all-thumb"><Gamepad2 size={44} strokeWidth={1.5}/>{selectedId===allOption.id&&<span className="game-picker-badge is-selected"><Check size={12}/>กำลังเลือก</span>}</div>
           <div className="game-picker-info"><strong>{allOption.label}</strong>{allOption.description&&<span>{allOption.description}</span>}</div>

@@ -149,6 +149,7 @@ export default function GlobalChat({
   memberId,
   connected,
   activeRoom = null,
+  gameShowsEmoji = false,
   portalTarget = null,
   blockedIds = [],
   whisperRequest = null,
@@ -161,6 +162,7 @@ export default function GlobalChat({
   memberId: string | null;
   connected: boolean;
   activeRoom?: Room | null;
+  gameShowsEmoji?: boolean;
   portalTarget?: Element | null;
   blockedIds?: string[];
   whisperRequest?: { id: string; name: string; token: number } | null;
@@ -179,6 +181,8 @@ export default function GlobalChat({
   const [globalHidden, setGlobalHidden] = useState<boolean>(readHiddenGlobal);
   const globalHiddenRef = useRef(globalHidden);
   globalHiddenRef.current = globalHidden;
+  const gameShowsEmojiRef = useRef(gameShowsEmoji);
+  gameShowsEmojiRef.current = gameShowsEmoji;
   const openRef = useRef(open);
   openRef.current = open;
   const activeRoomId = activeRoom?.id ?? null;
@@ -238,7 +242,8 @@ export default function GlobalChat({
 
   const pushFloating = useCallback((message: Message) => {
     const ch: Channel = message.channel === 'room' || message.channel === 'whisper' ? message.channel : 'global';
-    if (openRef.current) return;
+    // The game already renders room reactions. Keep their chat history without a second toast.
+    if (openRef.current || (ch === 'room' && message.quickEmoji && gameShowsEmojiRef.current)) return;
     if (blockedSetRef.current.has(message.memberId)) return;
     if (ch === 'global' && globalHiddenRef.current) return;
     setFloating(prev => {
