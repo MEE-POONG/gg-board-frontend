@@ -136,3 +136,55 @@ html:has(.player-app.is-game-fullscreen) {
     opacity: 0.78;
   }
 }
+
+@media (max-width: 760px), (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  .player-app:not(.is-game-fullscreen) {
+    --player-header-height: 66px;
+    --player-header-side: max(12px, env(safe-area-inset-right, 0px));
+  }
+
+  .player-app:not(.is-game-fullscreen) .player-header {
+    position: sticky;
+    height: calc(var(--player-header-height) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) calc(var(--player-header-side) + 52px) 0 max(12px, env(safe-area-inset-left, 0px));
+    gap: 6px;
+  }
+
+  .player-app .player-header > .text-button { display: none; }
+  .player-app .player-header > .brand { min-width: 0; }
+  .player-app .player-header > .brand .brand-image { width: min(96px, 100%); height: min(56px, var(--player-header-height)); }
+  .player-app .player-header .player-account { gap: 6px; }
+  .player-app .player-account > .coin { margin-right: 0; max-width: 6.5rem; overflow: hidden; }
+  .player-app .player-account > .player-profile-trigger { padding-inline: 3px; }
+  .player-app .player-account > .player-profile-trigger > span:not(.avatar) { display: none; }
+
+  .player-app:not(.is-game-fullscreen) .world-chat {
+    top: calc(env(safe-area-inset-top, 0px) + (var(--player-header-height) - 44px) / 2);
+    right: calc(var(--player-header-side) + (100vw - 100%));
+    bottom: auto;
+    left: auto;
+  }
+
+  .player-app:not(.is-game-fullscreen) .world-chat :is(.world-chat-panel, .world-chat-feed) {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    max-width: calc(100vw - var(--player-header-side) - max(24px, env(safe-area-inset-left, 0px)));
+  }
+
+  .player-app:not(.is-game-fullscreen) .world-chat-panel {
+    max-height: calc(100dvh - var(--player-header-height) - env(safe-area-inset-top, 0px) - max(12px, env(safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (max-width: 359px) {
+  .player-app .player-header .player-account > .coin { display: none; }
+}
+
+@media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  .player-app:not(.is-game-fullscreen) { --player-header-height: 50px; }
+
+  .player-app.is-in-game .player-shell {
+    padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
+  }
+}
