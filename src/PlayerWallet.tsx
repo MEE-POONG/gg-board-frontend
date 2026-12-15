@@ -12,6 +12,7 @@ export default function PlayerWallet({ economy, balance, refresh }: {
   const [error,setError] = useState('');
   const [adLink,setAdLink] = useState('');
   const [copied,setCopied] = useState(false);
+  const coinEnabled = economy.coinEnabled !== false;
   const invite = new URL('/play',location.origin);
   invite.searchParams.set('ref',economy.referralCode);
   useEffect(()=>{
@@ -46,12 +47,13 @@ export default function PlayerWallet({ economy, balance, refresh }: {
     catch{setFeedback('เลือกและคัดลอกลิงก์จากช่องด้านบนได้เลย')}
   }
   return <section className="wallet-page">
-    <div className="wallet-summary"><div className="wallet-total"><span>พอยต์พร้อมใช้ (coin)<strong>{num(balance)} <small>พอยต์</small></strong></span></div>
+    <div className="wallet-summary"><div className="wallet-total"><span>{coinEnabled?'พอยต์พร้อมใช้ (coin)':'พอยต์คงเหลือ'}<strong>{num(balance)} <small>พอยต์</small></strong></span></div>
       <div className="integration-summary"><div><strong>ฟรี</strong><span>สร้างห้องและเล่นเกมไม่เสีย coin</span></div>
         <button className="icon-button" aria-label="รีเฟรชยอดพอยต์" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={18}/></button>
       </div></div>
     {feedback&&<p className="notice" role="status">{feedback}</p>}{error&&<p className="error-banner" role="alert">{error}</p>}
-    <div className="wallet-methods"><section className="panel settings-panel"><div className="panel-heading"><h2>ส่งคำขอเติมพอยต์</h2></div>
+    {!coinEnabled&&<p className="notice" role="status">ระบบ Coin ปิดให้บริการชั่วคราว คุณยังตรวจสอบยอดคงเหลือและประวัติได้</p>}
+    {coinEnabled&&<div className="wallet-methods"><section className="panel settings-panel"><div className="panel-heading"><h2>ส่งคำขอเติมพอยต์</h2></div>
       <form className="settings-form" onSubmit={topUp}><label>จำนวนพอยต์<input required type="number" name="amount" min={1} max={1000000} step={1}/></label>
         <label>เลขอ้างอิงการชำระเงิน<input required name="reference" maxLength={180}/><small>ผู้ดูแลจะตรวจสอบเลขอ้างอิงก่อนเพิ่มพอยต์ให้คุณ</small></label>
         <button className="button primary" disabled={busy}>ส่งคำขอ</button></form></section>
@@ -65,7 +67,7 @@ export default function PlayerWallet({ economy, balance, refresh }: {
         {economy.adsReady ? adLink ? <a href={adLink} target="_blank" rel="noreferrer" className="button primary" onClick={()=>setAdLink('')}>เปิดโฆษณา<ExternalLink size={16}/></a> :
           <button className="button secondary" disabled={busy} onClick={()=>void prepareAd()}>ขอรับโฆษณา</button> :
           <Badge>รอเปิดให้บริการ</Badge>}
-      </div></section></div>
+      </div></section></div>}
     <section className="panel"><div className="panel-heading"><h2>ประวัติการเติมพอยต์</h2></div>{economy.topups.length?
       <div className="table-scroll"><table><thead><tr><th>วันและเวลา</th><th>เลขอ้างอิง</th><th>พอยต์</th><th>สถานะ</th></tr></thead><tbody>
         {economy.topups.map(row=><tr key={row.id}><td>{date(row.created)}</td><td>{row.reference}</td><td><Coin value={row.amount}/></td>

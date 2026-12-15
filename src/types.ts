@@ -40,7 +40,7 @@ export type EconomySettings = {entryFee:number;adReward:number;referralReward:nu
 export type TestWalletTx = {id:string;game_id:string|null;game_name:string;session_id:string|null;actor:string;kind:'seed'|'topup'|'reset'|'debit'|'credit'|'settle'|'entry';amount:number;balance_after:number;reason:string;idempotency_key:string|null;created:string};
 export type TestWalletGameSummary = {gameId:string;gameName:string;txCount:number;debits:number;credits:number;net:number};
 export type AdminTestWallet = {id:string;balance:number;defaultBalance:number;updated:string;stats:{txCount:number;totalDebits:number;totalCredits:number;totalEntries:number;netFlow:number};byGame:TestWalletGameSummary[];ledger:TestWalletTx[]};
-export type MemberEconomy = EconomySettings & {referralCode:string;referralsRewarded:number;topups:Pick<Topup,'id'|'amount'|'reference'|'status'|'created'>[]};
+export type MemberEconomy = EconomySettings & {coinEnabled?:boolean;referralCode:string;referralsRewarded:number;topups:Pick<Topup,'id'|'amount'|'reference'|'status'|'created'>[]};
 export type Section = 'overview'|'games'|'results'|'members'|'wallet'|'topups'|'achievements'|'missions'|'rewards'|'settings'|'audit'|'accounts'|'economy';
 export type SocialUser = {
   id:string;name:string;avatarUrl?:string|null;played:number;wins:number;
