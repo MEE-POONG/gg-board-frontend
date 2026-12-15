@@ -43,7 +43,11 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [height, setHeight] = useState(state.kind === 'standalone' ? 660 : 280);
+  const [height, setHeight] = useState(() => {
+    if (state.kind !== 'standalone') return 280;
+    if (typeof window !== 'undefined' && window.innerWidth <= 760) return 540;
+    return 660;
+  });
   const lastPostedJson = useRef<string>('');
   const activeRoomId = state.kind === 'room' ? state.room.id : state.kind === 'standalone' ? (state.room?.id ?? null) : null;
   const activeRoomIdRef = useRef<string | null>(activeRoomId);

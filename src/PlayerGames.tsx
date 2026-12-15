@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
-import { Check, ChevronDown, Eye, Gamepad2, LayoutGrid, RotateCcw, Search, ShieldCheck, Star, User, Users, X } from 'lucide-react';
+import { Check, ChevronDown, Eye, Gamepad2, LayoutGrid, MonitorSmartphone, RotateCcw, Search, ShieldCheck, Smartphone, Star, User, Users, X } from 'lucide-react';
 import { num } from './lib';
+import { getGameMobileBadge, isMobileReadyGame } from './mobileSupport';
 import type { Game, Room } from './types';
 import type { PlayerPreferences } from './game-client-protocol';
 import { Avatar, Empty, GameArt } from './ui';
@@ -176,6 +177,7 @@ export default function PlayerGames({
   const [mode, setMode] = useState('all');
   const favorites = new Set(favoriteGameIds);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [mobileOnly, setMobileOnly] = useState(false);
   const [roomCreation, setRoomCreation] = useState<{ gameId?: string } | null>(null);
   const theme = useTheme();
 
@@ -234,10 +236,15 @@ export default function PlayerGames({
   }, [view, activeRoom, onOpenGameIdChange]);
 
   const search = query.toLowerCase();
+  const mobileReadyCount = useMemo(
+    () => games.filter(game => isMobileReadyGame(game.runtime)).length,
+    [games],
+  );
   const selected = games
     .filter(
       game =>
         (!favoritesOnly || favorites.has(game.id)) &&
+        (!mobileOnly || isMobileReadyGame(game.runtime)) &&
         game.name.toLowerCase().includes(search) &&
         (category === 'all' || game.category === category) &&
         (mode === 'all' || game.mode === mode || (mode === 'singleplayer' && game.minPlayers === 1)),
@@ -419,6 +426,18 @@ export default function PlayerGames({
 
             <button
               type="button"
+              className={`gg-mobile-toggle ${mobileOnly ? 'is-active' : ''}`}
+              aria-pressed={mobileOnly}
+              title="แสดงเฉพาะเกมที่เหมาะกับการเล่นบนมือถือ"
+              onClick={() => setMobileOnly(value => !value)}
+            >
+              <Smartphone size={16} aria-hidden="true" />
+              <span>เหมาะกับมือถือ</span>
+              {mobileReadyCount > 0 && <em>{mobileReadyCount}</em>}
+            </button>
+
+            <button
+              type="button"
               className={`gg-fav-toggle ${favoritesOnly ? 'is-active' : ''}`}
               aria-pressed={favoritesOnly}
               onClick={() => setFavoritesOnly(value => !value)}
@@ -428,7 +447,7 @@ export default function PlayerGames({
               {favoriteGameIds.length > 0 && <em>{favoriteGameIds.length}</em>}
             </button>
 
-            {(query || category !== 'all' || mode !== 'all' || favoritesOnly) && (
+            {(query || category !== 'all' || mode !== 'all' || favoritesOnly || mobileOnly) && (
               <button
                 type="button"
                 className="gg-filter-reset"
@@ -438,6 +457,7 @@ export default function PlayerGames({
                   setCategory('all');
                   setMode('all');
                   setFavoritesOnly(false);
+                  setMobileOnly(false);
                 }}
               >
                 <RotateCcw size={14} aria-hidden="true" />
@@ -449,12 +469,23 @@ export default function PlayerGames({
           <div className="player-game-grid">
             {selected.map(game => {
               const favorite = favorites.has(game.id);
+              const mobileBadge = getGameMobileBadge(game.runtime);
               const playersLabel =
                 game.minPlayers === game.maxPlayers
                   ? `${game.maxPlayers} คน`
                   : `${game.minPlayers}–${game.maxPlayers} คน`;
               return (
                 <article className="game-card is-poster-card" key={game.id}>
+                  <span
+                    className={`game-poster-mobile-badge is-${mobileBadge.tier}`}
+                    title={mobileBadge.title}
+                  >
+                    {mobileBadge.tier === 'desktop'
+                      ? <MonitorSmartphone size={12} aria-hidden="true" />
+                      : <Smartphone size={12} aria-hidden="true" />}
+                    <span className="is-full">{mobileBadge.label}</span>
+                    <span className="is-short">{mobileBadge.compactLabel}</span>
+                  </span>
                   <button
                     type="button"
                     className="game-favorite-button"

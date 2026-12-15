@@ -25,7 +25,12 @@ export const metadata: Metadata = {
   icons: { icon: '/images/gg-board-logo.png' },
 };
 
-export const viewport: Viewport = { themeColor: '#3f51e5' };
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#3f51e5',
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="th" suppressHydrationWarning>

@@ -39,7 +39,11 @@
 .game-client-dialog > .game-client-frame { height: 100%; }
 .game-client-dialog > .game-client-status { min-height: 100%; background: var(--surface); }
 
-/* Host-level fullscreen so the single real GlobalChat stays on top at bottom-left */
+/* Host-level fullscreen so the single real GlobalChat stays accessible without blocking mobile game controls */
+html:has(.player-app.is-game-fullscreen) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .player-app.is-game-fullscreen {
   background: #0f1120;
   overflow: hidden;
@@ -54,4 +58,18 @@
 }
 .player-app.is-game-fullscreen .toast {
   z-index: 2100;
+}
+@media (max-width: 760px) {
+  .player-app.is-game-fullscreen .world-chat {
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .player-app.is-game-fullscreen .world-chat .world-chat-toggle {
+    width: 36px;
+    height: 36px;
+    opacity: 0.76;
+  }
+  .player-app.is-game-fullscreen .world-chat .world-chat-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    opacity: 1;
+  }
 }
