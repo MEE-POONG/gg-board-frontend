@@ -8,7 +8,7 @@ export type MobileBadgeMeta = {
   mobileReady: boolean;
 };
 
-const LANDSCAPE_RUNTIMES = new Set(['duckhunt', 'airhockey']);
+const LANDSCAPE_RUNTIMES = new Set(['duckhunt', 'airhockey', 'forest']);
 const DESKTOP_RUNTIMES = new Set(['racing', 'starfighter', 'skysiege', 'tank', 'bomber']);
 
 export const MOBILE_BADGE_META: Record<MobileSupport, MobileBadgeMeta> = {
