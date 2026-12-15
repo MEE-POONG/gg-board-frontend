@@ -59,17 +59,36 @@ html:has(.player-app.is-game-fullscreen) {
 .player-app.is-game-fullscreen .toast {
   z-index: 2100;
 }
+.player-app.is-game-fullscreen .world-chat {
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(8px, env(safe-area-inset-bottom));
+}
+.player-app.is-game-fullscreen .world-chat .world-chat-toggle {
+  width: 40px;
+  height: 40px;
+}
 @media (max-width: 760px) {
   .player-app.is-game-fullscreen .world-chat {
     left: max(8px, env(safe-area-inset-left));
-    bottom: max(8px, env(safe-area-inset-bottom));
+    bottom: max(9px, env(safe-area-inset-bottom));
   }
   .player-app.is-game-fullscreen .world-chat .world-chat-toggle {
     width: 36px;
     height: 36px;
-    opacity: 0.76;
+    opacity: 0.78;
   }
   .player-app.is-game-fullscreen .world-chat .world-chat-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
     opacity: 1;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .player-app.is-game-fullscreen .world-chat {
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  .player-app.is-game-fullscreen .world-chat .world-chat-toggle {
+    width: 34px;
+    height: 34px;
+    opacity: 0.78;
   }
 }

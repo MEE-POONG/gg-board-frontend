@@ -45,7 +45,11 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [attempt, setAttempt] = useState(0);
   const [height, setHeight] = useState(() => {
     if (state.kind !== 'standalone') return 280;
-    if (typeof window !== 'undefined' && window.innerWidth <= 760) return 540;
+    if (typeof window !== 'undefined') {
+      const vh = Math.round(window.visualViewport?.height || window.innerHeight);
+      if (vh <= 520) return Math.max(300, vh - 40);
+      if (window.innerWidth <= 760) return Math.max(520, vh - 80);
+    }
     return 660;
   });
   const lastPostedJson = useRef<string>('');
@@ -63,6 +67,13 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
     target?.postMessage({ channel: gameClientChannel, message }, location.origin);
   }
 
+  function postViewport(target = iframe.current?.contentWindow) {
+    if (!target || typeof window === 'undefined') return;
+    const width = Math.round(window.visualViewport?.width || window.innerWidth);
+    const vh = Math.round(window.visualViewport?.height || window.innerHeight);
+    if (width > 0 && vh > 0) post({ type: 'viewport', width, height: vh }, target);
+  }
+
   const receive = useEffectEvent(async (event: MessageEvent) => {
     const target = iframe.current?.contentWindow;
     if (!target || event.source !== target || event.origin !== location.origin || event.data?.channel !== gameClientChannel) return;
@@ -75,6 +86,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         post({ type: 'state', state }, target);
         post({ type: 'theme', theme, festival, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version }, target);
         post({ type: 'fullscreen', active: gameFullscreen }, target);
+        postViewport(target);
         break;
       case 'resize':
         if (Number.isFinite(message.height)) {
@@ -149,6 +161,20 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   useEffect(() => {
     if (ready) post({ type: 'fullscreen', active: gameFullscreen });
   }, [ready, gameFullscreen]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const syncViewport = () => postViewport();
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      window.visualViewport?.removeEventListener('resize', syncViewport);
+    };
+  }, [ready]);
 
   useEffect(() => {
     if (!ready) return;

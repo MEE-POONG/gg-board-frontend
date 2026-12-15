@@ -65,7 +65,8 @@ export type HostMessage =
   | { type: 'frame'; event: FrameEvent; payload: unknown }
   | { type: 'result'; id: number; ok: boolean; error?: string }
   | { type: 'request-back' }
-  | { type: 'fullscreen'; active: boolean };
+  | { type: 'fullscreen'; active: boolean }
+  | { type: 'viewport'; width: number; height: number };
 
 export type GameMessage =
   | { type: 'ready' }
