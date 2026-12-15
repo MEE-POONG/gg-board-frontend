@@ -39,20 +39,64 @@
 .game-client-dialog > .game-client-frame { height: 100%; }
 .game-client-dialog > .game-client-status { min-height: 100%; background: var(--surface); }
 
+/* Spacious game-focused layout in normal mode (desktop + mobile) */
+.player-app.is-in-game .player-shell {
+  grid-template-columns: 204px minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px 18px 0;
+}
+.player-app.is-in-game .player-sidebar {
+  width: 204px;
+}
+.player-app.is-in-game .page-footer {
+  padding: 12px 0 18px;
+}
+@media (max-width: 900px) {
+  .player-app.is-in-game .player-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 10px 0;
+  }
+  .player-app.is-in-game .player-sidebar {
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .player-app.is-in-game .player-shell {
+    padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(62px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+    gap: 8px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .player-app.is-in-game .player-header {
+    position: static;
+    height: 46px;
+    padding: 4px 14px;
+  }
+  .player-app.is-in-game .player-shell {
+    padding: 4px 8px 16px;
+    gap: 6px;
+  }
+}
+
 /* Host-level fullscreen so the single real GlobalChat stays accessible without blocking mobile game controls */
 html:has(.player-app.is-game-fullscreen) {
   overflow: hidden;
+  scrollbar-gutter: auto;
   overscroll-behavior: none;
 }
 .player-app.is-game-fullscreen {
-  background: #0f1120;
+  background: #0b0a14;
   overflow: hidden;
+}
+.player-app.is-game-fullscreen .player-header {
+  display: none;
 }
 .player-app.is-game-fullscreen .game-client-frame {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  width: 100vw;
+  width: 100%;
   height: 100dvh !important;
   border-radius: 0;
 }

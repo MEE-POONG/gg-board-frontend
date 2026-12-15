@@ -159,7 +159,9 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   }, [registerBackHandler]);
 
   useEffect(() => {
-    if (ready) post({ type: 'fullscreen', active: gameFullscreen });
+    if (!ready) return;
+    post({ type: 'fullscreen', active: gameFullscreen });
+    postViewport();
   }, [ready, gameFullscreen]);
 
   useEffect(() => {
@@ -236,6 +238,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       ref={iframe}
       src={src}
       title={state.kind === 'room' ? state.room.gameName : state.kind === 'standalone' ? state.game.name : 'สร้างห้องเล่น'}
+      allow="fullscreen; autoplay"
       allowFullScreen
       className={`game-client-frame${ready ? '' : ' game-client-pending'}`}
       style={modal ? undefined : { height }}

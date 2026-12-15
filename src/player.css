@@ -288,7 +288,7 @@ html:has(.play-stage.is-active){overflow:hidden}
 .stage-topbar-hud::-webkit-scrollbar{display:none}
 .stage-topbar-hud:empty{display:none}
 /* Compact single-row adaptation for every game's HUD when docked inside the fullscreen topbar */
-.stage-topbar-hud>:is(.arcade-hud,.dh-hud,.rc-hud,.ss-hud,.tank-hud,.chess-toolbar,.c4-toolbar,.rev-toolbar,.tic-status,.merge-topbar-hud,.memory-stats,.slide15-header){width:100%;min-height:0!important;max-height:42px;margin:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:10px!important;flex-wrap:nowrap!important;color:#f4f2ff}
+.stage-topbar-hud>:is(.arcade-hud,.dh-hud,.rc-hud,.ss-hud,.sf-hud,.gb-hud,.tank-hud,.chess-toolbar,.c4-toolbar,.rev-toolbar,.tic-status,.merge-topbar-hud,.memory-stats,.slide15-header,.gs-header,.sudoku-heading){width:100%;min-height:0!important;max-height:42px;margin:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:10px!important;flex-wrap:nowrap!important;color:#f4f2ff}
 .stage-topbar-hud :is(.arcade-players,.dh-players,.rc-standings,.ss-players,.dh-meta,.rc-meta,.ss-meta,.tank-topline,.tank-roster){display:flex!important;align-items:center;gap:6px;flex-wrap:nowrap!important;min-width:0}
 .stage-topbar-hud .tank-roster li{display:inline-flex!important;align-items:center;gap:6px;padding:3px 8px!important;white-space:nowrap}
 .stage-topbar-hud .tank-timer strong{font-size:1rem!important}

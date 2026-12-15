@@ -448,9 +448,18 @@ export default function Player(){
     const onFsChange=()=>{
       if(!document.fullscreenElement)setGameFullscreen(false);
     };
+    const onKeyDown=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'&&gameFullscreen&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){
+        setGameFullscreen(false);
+      }
+    };
     document.addEventListener('fullscreenchange',onFsChange);
-    return()=>document.removeEventListener('fullscreenchange',onFsChange);
-  },[]);
+    window.addEventListener('keydown',onKeyDown);
+    return()=>{
+      document.removeEventListener('fullscreenchange',onFsChange);
+      window.removeEventListener('keydown',onKeyDown);
+    };
+  },[gameFullscreen]);
 
   useEffect(()=>{
     if(gameFullscreen&&(tab!=='games'||(!openGameId&&!room&&!watching))){
@@ -594,8 +603,9 @@ export default function Player(){
     }
     handleOpenGameIdChange(game.id);
   };
+  const inGameView=playing&&Boolean(openGameId||room||watching);
   const showSlideshow=playing&&!room&&!watching&&!openGameId&&Boolean(catalog?.slideshow?.enabled&&catalog.slideshow.items.length);
-  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
       <nav className="player-nav" aria-label="เมนูผู้เล่น">
@@ -604,9 +614,9 @@ export default function Player(){
       </nav>
     </aside>
     <main className="player-main">
-        <div className="player-title">
+        {!inGameView&&<div className="player-title">
           <div><h1>{tab==='profile'?'โปรไฟล์ของฉัน':tab==='friends'?'เพื่อน & คอมมูนิตี้':`สวัสดี ${displayName.split(' ')[0]||'นักเล่น'}`}<span className="title-dot">.</span></h1></div>
-        </div>
+        </div>}
         {showSlideshow&&catalog&&<FeaturedSlideshow config={catalog.slideshow} games={catalog.games} disabled={busy||!connected} onSelectGame={openFeaturedGame} onNavigatePage={navigateTab}/>}
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}

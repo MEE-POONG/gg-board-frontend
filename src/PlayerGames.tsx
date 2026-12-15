@@ -341,6 +341,8 @@ export default function PlayerGames({
           onResults={onResults}
           onInvite={onOpenInvite ? () => onOpenInvite() : undefined}
           onPreferencesChange={onPreferencesChange}
+          gameFullscreen={gameFullscreen}
+          onFullscreenChange={onGameFullscreenChange}
         />
       </div>
     );
