@@ -54,6 +54,16 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   });
   const lastPostedJson = useRef<string>('');
   const activeRoomId = state.kind === 'room' ? state.room.id : state.kind === 'standalone' ? (state.room?.id ?? null) : null;
+  const playing = state.kind !== 'create' && !state.spectating && state.room?.status === 'playing';
+  useEffect(() => {
+    if (!playing) return;
+    function confirmExit(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', confirmExit);
+    return () => window.removeEventListener('beforeunload', confirmExit);
+  }, [playing]);
   const activeRoomIdRef = useRef<string | null>(activeRoomId);
   activeRoomIdRef.current = activeRoomId;
   const theme = useTheme();
