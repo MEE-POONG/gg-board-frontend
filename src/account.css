@@ -34,6 +34,13 @@
 .wallet-methods { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:start; gap:16px; }
 .wallet-methods .settings-form { gap:16px; }
 .wallet-methods input { min-width:0; }
+.wallet-qr-action { display:flex; justify-content:flex-start; }
+.wallet-qr-step, .wallet-qr-open { display:grid; gap:12px; margin-top:14px; }
+.wallet-qr-step > .button { justify-self:start; }
+.wallet-qr-totals { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
+.wallet-qr-image { display:block; margin-inline:auto; max-width:100%; height:auto; background:#fff; image-rendering:pixelated; }
+.wallet-qr-open .button { justify-content:flex-start; text-align:left; white-space:normal; }
+.wallet-qr-reference { display:block; overflow-wrap:anywhere; }
 .role-select { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
 .game-build { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
 .game-build span { flex:1; overflow-wrap:anywhere; font-size:.85rem; }

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import { api, date, num } from './lib';
 import { Badge, Coin } from './ui';
+import PlayerQrTopup from './PlayerQrTopup';
 import type { MemberEconomy } from './types';
 
 export default function PlayerWallet({ economy, balance, refresh }: {
@@ -51,6 +52,7 @@ export default function PlayerWallet({ economy, balance, refresh }: {
       <div className="integration-summary"><div><strong>ฟรี</strong><span>สร้างห้องและเล่นเกมไม่เสีย coin</span></div>
         <button className="icon-button" aria-label="รีเฟรชยอดพอยต์" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={18}/></button>
       </div></div>
+    <PlayerQrTopup config={economy.qrTopup} coinEnabled={coinEnabled} refresh={refresh}/>
     {feedback&&<p className="notice" role="status">{feedback}</p>}{error&&<p className="error-banner" role="alert">{error}</p>}
     {!coinEnabled&&<p className="notice" role="status">ระบบ Coin ปิดให้บริการชั่วคราว คุณยังตรวจสอบยอดคงเหลือและประวัติได้</p>}
     {coinEnabled&&<div className="wallet-methods"><section className="panel settings-panel"><div className="panel-heading"><h2>ส่งคำขอเติมพอยต์</h2></div>
