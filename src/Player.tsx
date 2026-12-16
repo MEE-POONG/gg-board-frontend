@@ -439,23 +439,28 @@ export default function Player(){
   const registerBackHandler=useCallback((fn:(()=>void)|null)=>{
     backHandlerRef.current=fn;
   },[]);
+  // Fill the tab on entry while leaving native fullscreen to the user.
+  const forestOpen=tab==='games' && (room?.gameId??watching?.gameId??openGameId)==='g-forest';
+  useEffect(()=>{
+    if(forestOpen) setGameFullscreen(true);
+  },[forestOpen]);
   const handleGameFullscreenChange=useCallback((active:boolean)=>{
     setGameFullscreen(active);
     if(active){
-      if(appEl&&typeof appEl.requestFullscreen==='function'&&document.fullscreenEnabled!==false&&document.fullscreenElement!==appEl){
+      if(!forestOpen&&appEl&&typeof appEl.requestFullscreen==='function'&&document.fullscreenEnabled!==false&&document.fullscreenElement!==appEl){
         void appEl.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
       }
     }else if(appEl&&document.fullscreenElement===appEl){
       void document.exitFullscreen().catch(()=>{});
     }
-  },[appEl]);
+  },[appEl,forestOpen]);
 
   useEffect(()=>{
     const onFsChange=()=>{
       if(!document.fullscreenElement)setGameFullscreen(false);
     };
     const onKeyDown=(event:KeyboardEvent)=>{
-      if(event.key==='Escape'&&gameFullscreen&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){
+      if(!forestOpen&&event.key==='Escape'&&gameFullscreen&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){
         setGameFullscreen(false);
       }
     };
@@ -465,7 +470,7 @@ export default function Player(){
       document.removeEventListener('fullscreenchange',onFsChange);
       window.removeEventListener('keydown',onKeyDown);
     };
-  },[gameFullscreen]);
+  },[gameFullscreen,forestOpen]);
 
   useEffect(()=>{
     if(gameFullscreen&&(tab!=='games'||(!openGameId&&!room&&!watching))){
@@ -612,7 +617,7 @@ export default function Player(){
   };
   const inGameView=playing&&Boolean(openGameId||room||watching);
   const showSlideshow=playing&&!room&&!watching&&!openGameId&&Boolean(catalog?.slideshow?.enabled&&catalog.slideshow.items.length);
-  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
       <nav className="player-nav" aria-label="เมนูผู้เล่น">

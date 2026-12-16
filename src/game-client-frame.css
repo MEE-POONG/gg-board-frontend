@@ -188,3 +188,14 @@ html:has(.player-app.is-game-fullscreen) {
     padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
   }
 }
+
+/* Keep chat available above the Forest HUD and touch joystick. */
+.player-app.is-game-fullscreen.is-forest-playing .world-chat .world-chat-toggle {
+  position: fixed;
+  top: max(5px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  background: #142524;
+  border: 1px solid #edc08466;
+  color: #ffc781;
+  box-shadow: none;
+}
