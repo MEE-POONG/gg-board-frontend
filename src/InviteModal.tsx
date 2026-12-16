@@ -15,7 +15,7 @@ type Props = {
   onOpenProfile: (id: string) => void;
   onClose: () => void;
   onInviteToRoom: (friendId: string, mode: 'play' | 'spectate') => Promise<boolean>;
-  onCreateAndInvite: (game: Game, friend: FriendItem, allowFriendJoin?: boolean) => Promise<void>;
+  onCreateAndInvite: (game: Game, friend: FriendItem, allowFriendJoin?: boolean, coinWagerMin?: number) => Promise<void>;
 };
 
 export default function InviteModal({
@@ -29,6 +29,8 @@ export default function InviteModal({
   onInviteToRoom,
   onCreateAndInvite,
 }: Props) {
+  const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [wagerMinimum, setWagerMinimum] = useState('');
   const [allowFriendJoin, setAllowFriendJoin] = useState<boolean>();
   const [query, setQuery] = useState('');
   const [sentIds, setSentIds] = useState<Set<string>>(() => new Set());
@@ -54,10 +56,25 @@ export default function InviteModal({
 
   if (!room && targetFriend) {
     const multiplayerGames = games.filter(game => game.active && game.mode === 'multiplayer');
+    if (selectedGame) return <Dialog centered title="สร้างห้องและส่งคำเชิญ" description={selectedGame.name} onClose={() => setSelectedGame(null)}>
+      <form className="editor-form" onSubmit={e => {
+        e.preventDefault();
+        if (!busy) void onCreateAndInvite(selectedGame, targetFriend, allowFriendJoin, wagerMinimum ? Number(wagerMinimum) : undefined);
+      }}>
+        <label>เดิมพันขั้นต่ำต่อผู้เล่น (Coin)
+          <input type="number" min={1} max={100000} step={1} inputMode="numeric" placeholder="เว้นว่างเพื่อเล่นฟรี"
+            value={wagerMinimum} onChange={e => setWagerMinimum(e.target.value)} disabled={busy} />
+        </label>
+        <div className="form-actions">
+          <button type="button" className="button secondary" onClick={() => setSelectedGame(null)} disabled={busy}>เลือกเกมใหม่</button>
+          <button className="button primary" disabled={busy}><Send size={16} /> สร้างห้องและเชิญ</button>
+        </div>
+      </form>
+    </Dialog>;
     return (
       <GamePickerModal
         title={`เชิญ ${targetFriend.name} เล่นเกม`}
-        description="เลือกเกมที่ต้องการสร้างห้อง ระบบจะสร้างห้องและส่งคำเชิญให้เพื่อนทันที"
+        description="เลือกเกมที่ต้องการสร้างห้องและส่งคำเชิญให้เพื่อน"
         games={multiplayerGames}
         busy={busy}
         onClose={onClose}
@@ -70,7 +87,8 @@ export default function InviteModal({
         }
         onSelect={id => {
           const game = multiplayerGames.find(item => item.id === id);
-          if (game) void onCreateAndInvite(game, targetFriend, allowFriendJoin);
+          if (game?.coinWagerAvailable) setSelectedGame(game);
+          else if (game) void onCreateAndInvite(game, targetFriend, allowFriendJoin);
         }}
       />
     );

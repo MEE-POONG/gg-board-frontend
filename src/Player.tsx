@@ -270,10 +270,10 @@ export default function Player(){
       });
     });
   },[socket,social.friends]);
-  const createAndInviteFriend=useCallback(async(game:Game,friend:FriendItem,allowFriendJoin?:boolean)=>{
+  const createAndInviteFriend=useCallback(async(game:Game,friend:FriendItem,allowFriendJoin?:boolean,coinWagerMin?:number)=>{
     if(!socket?.connected){setToast({message:'กำลังเชื่อมต่อ กรุณาลองใหม่',error:true});return;}
     setBusy(true);
-    socket.timeout(5000).emit('room:create',{gameId:game.id,maxEntryFee:0,allowFriendJoin},(err:Error|null,res:{ok:boolean;error?:string;room?:Room})=>{
+    socket.timeout(5000).emit('room:create',{gameId:game.id,maxEntryFee:0,allowFriendJoin,coinWagerMin},(err:Error|null,res:{ok:boolean;error?:string;room?:Room})=>{
       setBusy(false);
       if(err||!res?.ok||!res.room){
         setToast({message:res?.error||'สร้างห้องไม่สำเร็จ',error:true});

@@ -12,7 +12,7 @@ const roomActions = new Set([
   'room:close', 'room:set-friend-join', 'room:kick', 'room:leave', 'room:pause', 'room:pick-order',
   'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
   'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
-  'room:set-spectators', 'room:shuffle-board', 'room:start',
+  'room:set-spectators', 'room:set-wager', 'room:shuffle-board', 'room:start',
 ]);
 const standaloneActions = new Set([
   ...roomActions,
