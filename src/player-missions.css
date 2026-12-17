@@ -1,0 +1,30 @@
+.player-missions .mission-row > .player-mission-details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.player-missions .player-mission-condition {
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.player-mission-progress,
+.player-mission-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.player-mission-progress { margin-top: 10px; }
+.player-missions .player-mission-progress > progress { width: min(150px, 100%); margin: 0; }
+.player-missions .player-mission-progress > small { margin: 0; }
+.player-mission-actions { flex: 0 0 auto; justify-content: flex-end; }
+.player-missions .mission-row > .player-mission-actions { min-width: 0; }
+.mission-reroll-status { color: var(--muted); font-size: .85rem; margin: -6px 0 14px; }
+
+@media (max-width: 760px) {
+  .player-missions .mission-row > .player-mission-details { flex-basis: calc(100% - 66px); }
+  .player-mission-actions { flex: 1 1 auto; }
+}

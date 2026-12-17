@@ -434,7 +434,7 @@ export default function PlayerGames({
               value={dimension}
               icon={<Box size={16} />}
               options={[
-                { value: 'all', label: 'ทุกมุมมอง', count: games.length },
+                { value: 'all', label: '2D & 3D', count: games.length },
                 ...GAME_DIMENSIONS.map(value => ({
                   value,
                   label: value,
