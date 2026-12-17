@@ -439,25 +439,26 @@ export default function Player(){
   const registerBackHandler=useCallback((fn:(()=>void)|null)=>{
     backHandlerRef.current=fn;
   },[]);
-  // Fill the tab on entry while leaving native fullscreen to the user.
   const forestOpen=tab==='games' && (room?.gameId??watching?.gameId??openGameId)==='g-forest';
-  useEffect(()=>{
-    if(forestOpen) setGameFullscreen(true);
-  },[forestOpen]);
   const handleGameFullscreenChange=useCallback((active:boolean)=>{
-    setGameFullscreen(active);
-    if(active){
-      if(!forestOpen&&appEl&&typeof appEl.requestFullscreen==='function'&&document.fullscreenEnabled!==false&&document.fullscreenElement!==appEl){
-        void appEl.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
-      }
-    }else if(appEl&&document.fullscreenElement===appEl){
-      void document.exitFullscreen().catch(()=>{});
+    if(!active){
+      setGameFullscreen(false);
+      if(appEl && document.fullscreenElement===appEl)void document.exitFullscreen().catch(()=>{});
+      return;
     }
+    // Forest waits for native fullscreen confirmation before changing the layout.
+    if(!forestOpen)setGameFullscreen(true);
+    const failed=()=>{
+      if(forestOpen)setToast({message:'เปิดเต็มหน้าจอไม่ได้ กรุณาตรวจสิทธิ์เต็มหน้าจอของเบราว์เซอร์',error:true});
+    };
+    if(!appEl || !appEl.requestFullscreen || !document.fullscreenEnabled){failed();return;}
+    if(document.fullscreenElement!==appEl)void appEl.requestFullscreen({navigationUI:'hide'}).catch(failed);
   },[appEl,forestOpen]);
 
   useEffect(()=>{
     const onFsChange=()=>{
       if(!document.fullscreenElement)setGameFullscreen(false);
+      else if(forestOpen && document.fullscreenElement===appEl)setGameFullscreen(true);
     };
     const onKeyDown=(event:KeyboardEvent)=>{
       if(!forestOpen&&event.key==='Escape'&&gameFullscreen&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){
@@ -470,7 +471,7 @@ export default function Player(){
       document.removeEventListener('fullscreenchange',onFsChange);
       window.removeEventListener('keydown',onKeyDown);
     };
-  },[gameFullscreen,forestOpen]);
+  },[gameFullscreen,forestOpen,appEl]);
 
   useEffect(()=>{
     if(gameFullscreen&&(tab!=='games'||(!openGameId&&!room&&!watching))){
