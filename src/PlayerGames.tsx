@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
-import { Check, ChevronDown, Eye, Gamepad2, LayoutGrid, MonitorSmartphone, RotateCcw, Search, ShieldCheck, Smartphone, Star, User, Users, X } from 'lucide-react';
+import { Box, Check, ChevronDown, Eye, Gamepad2, LayoutGrid, MonitorSmartphone, RotateCcw, Search, ShieldCheck, Smartphone, Star, User, Users, X } from 'lucide-react';
 import { num } from './lib';
 import { getGameMobileBadge, isMobileReadyGame } from './mobileSupport';
 import type { Game, Room } from './types';
@@ -11,6 +11,7 @@ import RoomLobby from './RoomLobby';
 import GameClientFrame from './GameClientFrame';
 
 const EMPTY_ROOMS: Room[] = [];
+const GAME_DIMENSIONS = ['2D', '3D'] as const;
 
 type DropdownOption = {
   value: string;
@@ -175,6 +176,7 @@ export default function PlayerGames({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [mode, setMode] = useState('all');
+  const [dimension, setDimension] = useState('all');
   const favorites = new Set(favoriteGameIds);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [mobileOnly, setMobileOnly] = useState(false);
@@ -247,6 +249,7 @@ export default function PlayerGames({
         (!mobileOnly || isMobileReadyGame(game.runtime)) &&
         game.name.toLowerCase().includes(search) &&
         (category === 'all' || game.category === category) &&
+        (dimension === 'all' || game.dimensions?.some(value => value === dimension)) &&
         (mode === 'all' || game.mode === mode || (mode === 'singleplayer' && game.minPlayers === 1)),
     )
     .sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
@@ -426,6 +429,21 @@ export default function PlayerGames({
               onChange={setMode}
             />
 
+            <FilterDropdown
+              label="มุมมองเกม"
+              value={dimension}
+              icon={<Box size={16} />}
+              options={[
+                { value: 'all', label: 'ทุกมุมมอง', count: games.length },
+                ...GAME_DIMENSIONS.map(value => ({
+                  value,
+                  label: value,
+                  count: games.filter(game => game.dimensions?.includes(value)).length,
+                })),
+              ]}
+              onChange={setDimension}
+            />
+
             <button
               type="button"
               className={`gg-mobile-toggle ${mobileOnly ? 'is-active' : ''}`}
@@ -449,7 +467,7 @@ export default function PlayerGames({
               {favoriteGameIds.length > 0 && <em>{favoriteGameIds.length}</em>}
             </button>
 
-            {(query || category !== 'all' || mode !== 'all' || favoritesOnly || mobileOnly) && (
+            {(query || category !== 'all' || mode !== 'all' || dimension !== 'all' || favoritesOnly || mobileOnly) && (
               <button
                 type="button"
                 className="gg-filter-reset"
@@ -458,6 +476,7 @@ export default function PlayerGames({
                   setQuery('');
                   setCategory('all');
                   setMode('all');
+                  setDimension('all');
                   setFavoritesOnly(false);
                   setMobileOnly(false);
                 }}
