@@ -61,7 +61,7 @@ export default function InviteModal({
         e.preventDefault();
         if (!busy) void onCreateAndInvite(selectedGame, targetFriend, allowFriendJoin, wagerMinimum ? Number(wagerMinimum) : undefined);
       }}>
-        <label>เดิมพันขั้นต่ำต่อผู้เล่น (Coin)
+        <label>เดิมพันขั้นต่ำต่อผู้เล่น (coin)
           <input type="number" min={1} max={100000} step={1} inputMode="numeric" placeholder="เว้นว่างเพื่อเล่นฟรี"
             value={wagerMinimum} onChange={e => setWagerMinimum(e.target.value)} disabled={busy} />
         </label>

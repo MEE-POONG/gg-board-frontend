@@ -14,7 +14,7 @@ type Props = {
 const PAGE_CTA_LABELS: Record<SlideshowPageTarget, string> = {
   missions: 'ไปหน้าภารกิจ',
   rewards: 'ไปแลกรางวัล',
-  wallet: 'ดูพอยต์ของฉัน',
+  wallet: 'ดูcoin ของฉัน',
   collection: 'ดูของสะสม',
   results: 'ดูอันดับ & สถิติ',
   history: 'ดูประวัติการเล่น',

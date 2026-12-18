@@ -31,9 +31,14 @@
 .login-form small, .game-build small { color:var(--muted); }
 .sidebar nav { min-height:0; overflow:auto; overscroll-behavior:contain; }
 .wallet-page { display:grid; gap:22px; }
-.wallet-methods { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:start; gap:16px; }
+.wallet-methods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .wallet-methods .settings-form { gap:16px; }
 .wallet-methods input { min-width:0; }
+.wallet-ad .settings-form { align-items:start; }
+.wallet-ad .settings-form .button, .wallet-ad .badge { justify-self:start; }
+.wallet-ad video { display:block; width:100%; max-height:340px; aspect-ratio:16/9; background:#000; border-radius:8px; }
+.wallet-ad progress { width:100%; accent-color:var(--green); }
+@media(max-width:760px) { .wallet-methods { grid-template-columns:minmax(0,1fr); } }
 .wallet-qr-action { display:flex; justify-content:flex-start; }
 .wallet-qr-step, .wallet-qr-open { display:grid; gap:12px; margin-top:14px; }
 .wallet-qr-step > .button { justify-self:start; }

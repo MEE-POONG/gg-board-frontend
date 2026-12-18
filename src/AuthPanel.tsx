@@ -59,7 +59,7 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
     return () => { live = false; };
   }, [mode]);
   const description = {
-    login: player ? 'เข้าสู่คลับ G&G BOARD เพื่อเล่นเกมและจัดการพอยต์' : 'เข้าสู่ระบบหลังบ้าน G&G BOARD',
+    login: player ? 'เข้าสู่คลับ G&G BOARD เพื่อเล่นเกมและจัดการ coin' : 'เข้าสู่ระบบหลังบ้าน G&G BOARD',
     register: player ? 'สร้างบัญชีผู้เล่นเพื่อเริ่มเล่น' : 'ลงทะเบียนบัญชีทีมงานเพื่อส่งให้ผู้ดูแลอนุมัติ',
     pending: `บัญชี ${email} อยู่ระหว่างรอผู้ดูแลอนุมัติสิทธิ์ เมื่ออนุมัติแล้วคุณจะเข้าสู่ระบบได้`,
     forgot: 'กรอกอีเมลที่ใช้สมัครเพื่อรับ OTP สำหรับตั้งรหัสผ่านใหม่',

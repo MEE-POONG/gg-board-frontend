@@ -36,7 +36,7 @@ export type State = {games:Game[];members:Member[];assets:Asset[];missions:Missi
 export type Role = 'player'|'staff'|'dev'|'admin'|'superadmin';
 export type Account = {id:string;email:string;name?:string;avatarUrl?:string|null;role:Role;member_id:string|null;isAdmin?:boolean;isDemo?:boolean};
 export type ManagedAccount = Account & {name?:string;verified:boolean;owner:boolean;pending:boolean};
-export type EconomySettings = {entryFee:number;adReward:number;referralReward:number;adsReady:boolean};
+export type EconomySettings = {entryFee:number;adReward:number;adCooldownMs?:number;referralReward:number;adsReady:boolean};
 export type TestWalletTx = {id:string;game_id:string|null;game_name:string;session_id:string|null;actor:string;kind:'seed'|'topup'|'reset'|'debit'|'credit'|'settle'|'entry';amount:number;balance_after:number;reason:string;idempotency_key:string|null;created:string};
 export type TestWalletGameSummary = {gameId:string;gameName:string;txCount:number;debits:number;credits:number;net:number};
 export type AdminTestWallet = {id:string;balance:number;defaultBalance:number;updated:string;stats:{txCount:number;totalDebits:number;totalCredits:number;totalEntries:number;netFlow:number};byGame:TestWalletGameSummary[];ledger:TestWalletTx[]};
@@ -45,7 +45,7 @@ export type QrTopupCheckout = {
   status:'awaiting_payment'|'paid'|'expired'|'pending'|'approved'|'rejected';qrImage?:string|null;
 };
 export type QrTopupState = {mode:'demo'|'unavailable';rateSatang:number|null;checkouts:QrTopupCheckout[]};
-export type MemberEconomy = EconomySettings & {coinEnabled?:boolean;referralCode:string;referralsRewarded:number;topups:Pick<Topup,'id'|'amount'|'reference'|'status'|'created'>[];qrTopup?:QrTopupState};
+export type MemberEconomy = EconomySettings & {coinEnabled?:boolean;adAvailableAt?:number|null;referralCode:string;referralsRewarded:number;topups:Pick<Topup,'id'|'amount'|'reference'|'status'|'created'>[];qrTopup?:QrTopupState};
 export type Section = 'overview'|'games'|'results'|'members'|'wallet'|'topups'|'achievements'|'missions'|'rewards'|'settings'|'audit'|'accounts'|'economy';
 export type SocialUser = {
   id:string;name:string;avatarUrl?:string|null;played:number;wins:number;
