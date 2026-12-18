@@ -14,14 +14,14 @@ const DESKTOP_RUNTIMES = new Set(['racing', 'starfighter', 'skysiege', 'tank', '
 export const MOBILE_BADGE_META: Record<MobileSupport, MobileBadgeMeta> = {
   portrait: {
     tier: 'portrait',
-    label: 'เหมาะกับมือถือ',
+    label: 'มือถือแนวนอน',
     compactLabel: 'มือถือ',
-    title: 'เหมาะกับมือถือ — เล่นด้วยนิ้วสัมผัสได้เต็มที่ทั้งแนวตั้งและแนวนอน',
+    title: 'หมุนมือถือเป็นแนวนอนเพื่อเล่นด้วยระบบสัมผัส',
     mobileReady: true,
   },
   landscape: {
     tier: 'landscape',
-    label: 'แนะนำจอนอน',
+    label: 'มือถือแนวนอน',
     compactLabel: 'จอนอน',
     title: 'เล่นด้วยนิ้วสัมผัสได้ดีมากบนมือถือ — แนะนำหมุนจอแนวนอน',
     mobileReady: true,
@@ -30,7 +30,7 @@ export const MOBILE_BADGE_META: Record<MobileSupport, MobileBadgeMeta> = {
     tier: 'desktop',
     label: 'แนะนำจอนอน / PC',
     compactLabel: 'PC / จอนอน',
-    title: 'เกม Action หลายปุ่ม — เล่นบนมือถือได้ แต่แนะนำหมุนจอนอนหรือเล่นบน PC',
+    title: 'เกมหลายปุ่ม เล่นบนมือถือแนวนอนหรือคอมพิวเตอร์',
     mobileReady: false,
   },
 };

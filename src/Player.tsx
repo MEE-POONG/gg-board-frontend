@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useRef,useState,type ComponentType } from 'react';
 import { io,type Socket } from 'socket.io-client';
-import { ArrowLeft,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
+import { ArrowLeft,ChevronLeft,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
 import { api,ApiError,assetTypes,key,num } from './lib';
 import type { Account,Achievement,Asset,FriendItem,Game,GameInvite,GameStat,Inventory,Member,Mission,ReportDraft,Reward,Room,MatchRecord,MemberEconomy,SlideshowConfig,SocialState } from './types';
 import { AssetArt,Avatar,Badge,Coin,Dialog,Empty,Logo,Toast } from './ui';
@@ -59,6 +59,7 @@ export default function Player(){
   const watchingPassword=useRef<string|undefined>(undefined);
   const backHandlerRef=useRef<(()=>void)|null>(null);
   const [appEl,setAppEl]=useState<HTMLDivElement|null>(null);
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
   const [gameFullscreen,setGameFullscreen]=useState(false);
   const navInitializedRef=useRef(false);
   const navStackRef=useRef<NavHistoryState[]>([]);
@@ -614,7 +615,7 @@ export default function Player(){
   const roomStatus=room?.status==='playing'?'กำลังเล่นอยู่':room?.status==='finished'?'จบเกมแล้ว':room?.status==='order_draw'?'กำลังจับลำดับ':'รอผู้เล่นในห้อง';
   const blockedIds=social.blockedIds.length?social.blockedIds:(data?.blockedIds||[]);
   const friendsBadgeCount=social.incomingRequests.length+invites.length;
-  const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={19}/><span>{label}</span>{id==='friends'&&friendsBadgeCount>0&&<span className="player-nav-count">{friendsBadgeCount}</span>}</button>;
+  const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} aria-label={label} title={label} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={19}/><span>{label}</span>{id==='friends'&&friendsBadgeCount>0&&<span className="player-nav-count">{friendsBadgeCount}</span>}</button>;
   const openFeaturedGame=(game:Game)=>{
     if(busy||!connected)return;
     rememberGame(game.id);
@@ -630,11 +631,16 @@ export default function Player(){
   };
   const inGameView=playing&&Boolean(openGameId||room||watching);
   const showSlideshow=playing&&!room&&!watching&&!openGameId&&Boolean(catalog?.slideshow?.enabled&&catalog.slideshow.items.length);
-  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${sidebarCollapsed?' sidebar-collapsed':''}${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<Coin value={data.member.balance}/>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
-      <nav className="player-nav" aria-label="เมนูผู้เล่น">
-        {room?<button type="button" className={`player-room-link ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Gamepad2 size={18}/><i className={room.status==='playing'?'live':''}/></span><span className="player-room-text"><small>{roomStatus}</small><strong>{room.name||room.gameName}</strong><em>{room.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${room.code}`}</em></span><ChevronRight size={16}/></button>:watching?<button type="button" className={`player-room-link is-watching ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Eye size={18}/><i className={watching.status==='playing'?'live':''}/></span><span className="player-room-text"><small>กำลังรับชม</small><strong>{watching.name||watching.gameName}</strong><em>{watching.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${watching.code}`}</em></span><ChevronRight size={16}/></button>:null}
+      <button type="button" className="sidebar-toggle" aria-controls="player-nav" aria-expanded={!sidebarCollapsed}
+        aria-label={sidebarCollapsed?'ขยายแถบเมนู':'ย่อแถบเมนู'} title={sidebarCollapsed?'ขยายแถบเมนู':'ย่อแถบเมนู'}
+        onClick={()=>setSidebarCollapsed(value=>!value)}>
+        {sidebarCollapsed?<ChevronRight size={19}/>:<ChevronLeft size={19}/>}
+      </button>
+      <nav id="player-nav" className="player-nav" aria-label="เมนูผู้เล่น">
+        {room?<button type="button" aria-label={room.gameName} title={room.gameName} className={`player-room-link ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Gamepad2 size={18}/><i className={room.status==='playing'?'live':''}/></span><span className="player-room-text"><small>{roomStatus}</small><strong>{room.name||room.gameName}</strong><em>{room.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${room.code}`}</em></span><ChevronRight size={16}/></button>:watching?<button type="button" aria-label={watching.gameName} title={watching.gameName} className={`player-room-link is-watching ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Eye size={18}/><i className={watching.status==='playing'?'live':''}/></span><span className="player-room-text"><small>กำลังรับชม</small><strong>{watching.name||watching.gameName}</strong><em>{watching.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${watching.code}`}</em></span><ChevronRight size={16}/></button>:null}
         {(room||watching?mainNav.filter(item=>item.id!=='games'):mainNav).map(navButton)}
       </nav>
     </aside>

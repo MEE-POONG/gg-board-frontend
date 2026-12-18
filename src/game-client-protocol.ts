@@ -66,10 +66,12 @@ export type HostMessage =
   | { type: 'result'; id: number; ok: boolean; error?: string }
   | { type: 'request-back' }
   | { type: 'fullscreen'; active: boolean }
-  | { type: 'viewport'; width: number; height: number };
+  | { type: 'master-volume'; volume: number | 'toggle' }
+  | { type: 'viewport'; width: number; height: number; fixedStage?: boolean };
 
 export type GameMessage =
   | { type: 'ready' }
+  | { type: 'sound-state'; muted: boolean; volume: number }
   | { type: 'resize'; height: number }
   | { type: 'action'; id: number; event: string; payload: object }
   | { type: 'input'; event: InputEvent; payload: unknown }

@@ -220,7 +220,8 @@ export default function PlayerGames({
   }, [standaloneGame, matchedRoom, isSpectatingThis, standaloneRooms, memberId, memberName, balance, preferences, theme, busy, connected, onOpenInvite]);
 
   useEffect(() => {
-    if (activeRoom?.id || standaloneGame?.id) {
+    if (standaloneGame) return;
+    if (activeRoom?.id) {
       document.getElementById('player-room')?.scrollIntoView({
         block: 'start',
         behavior: 'smooth',
@@ -256,7 +257,7 @@ export default function PlayerGames({
 
   const blockedSet = useMemo(() => new Set(blockedIds), [blockedIds]);
   const renderRoomSocialStrip = (targetRoom: Room | null) => {
-    if (!targetRoom || targetRoom.mode === 'singleplayer' || gameFullscreen) return null;
+    if (!targetRoom || gameFullscreen || (targetRoom.mode === 'singleplayer' && !standaloneGame)) return null;
     if (targetRoom.status === 'waiting') return null;
     if (targetRoom.allowSpectators === false) return null;
     const otherPlayers = targetRoom.players.filter(p => p.id !== memberId);
@@ -302,8 +303,8 @@ export default function PlayerGames({
   if (standaloneGame && standaloneGame.embedUrl && standaloneState) {
     return (
       <div id="player-room">
-        {renderRoomSocialStrip(matchedRoom)}
         <GameClientFrame
+          social={renderRoomSocialStrip(matchedRoom)}
           key={`standalone:${standaloneGame.id}`}
           url={standaloneGame.embedUrl}
           state={standaloneState}

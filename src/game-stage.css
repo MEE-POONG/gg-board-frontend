@@ -1,0 +1,204 @@
+.sidebar-toggle { display: none; }
+
+@media (min-width: 901px) {
+  .sidebar-toggle {
+    display: grid;
+    place-items: center;
+    margin: 0 0 6px auto;
+    width: 32px;
+    height: 32px;
+    background: var(--surface-soft, #80869d18);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .sidebar-toggle:is(:hover, :focus-visible) { color: var(--ink); background: var(--wash-violet); }
+  .player-app.sidebar-collapsed .player-shell {
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding-left: 0;
+  }
+  .player-app.sidebar-collapsed .player-sidebar {
+    width: 64px;
+    padding-inline: 7px;
+    border-radius: 0 16px 16px 0;
+    scrollbar-width: none;
+    scrollbar-gutter: auto;
+  }
+  .sidebar-collapsed .sidebar-toggle { margin-inline: auto; }
+  .sidebar-collapsed .player-nav :is(.player-room-link,.player-nav-item) {
+    position: relative;
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+  }
+  .sidebar-collapsed .player-nav-item > span:not(.player-nav-count),
+  .sidebar-collapsed .player-room-link > :is(.player-room-text,svg) { display: none; }
+  .sidebar-collapsed .player-nav-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 17px;
+    padding: 0 3px;
+  }
+}
+
+/* Only the catalog's standalone player fills the available page height.
+   The legacy room and create-room dialog keep their original sizing. */
+html:has(.game-stage) { scrollbar-gutter: auto; }
+.player-app:has(.game-stage) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.player-app:has(.game-stage) .player-header { flex: none; }
+.player-app:has(.game-stage) .player-shell {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  padding-bottom: 12px;
+}
+.player-app:has(.game-stage) .player-sidebar { top: 0; max-height: 100%; }
+.player-app:has(.game-stage) .player-main,
+#player-room:has(.game-stage) { height: 100%; min-height: 0; }
+.player-app:has(.game-stage) .page-footer,
+.player-app.is-game-fullscreen:has(.game-stage) :is(.player-sidebar,.world-chat,.player-header) { display: none; }
+.player-app.is-game-fullscreen:has(.game-stage) .player-shell { grid-template-columns: minmax(0,1fr); padding: 0; }
+.player-app.is-game-fullscreen .game-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: #05060b;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  --bar-height: 0px;
+}
+.game-stage {
+  --bar-height: 48px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  box-sizing: border-box;
+}
+.stage-player {
+  width: min(100cqw, max(0px, (100cqh - var(--bar-height)) * 16 / 9));
+  position: relative;
+  min-width: 0;
+}
+.stage-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0b0a14;
+  color-scheme: normal;
+}
+.player-app .game-stage .stage-screen .game-client-frame {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+  transform: scale(var(--game-scale, 0));
+  max-width: none;
+  max-height: none;
+  z-index: auto;
+}
+.stage-screen .game-client-status, .stage-rotate {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 12px;
+  color: white;
+  background: #101721;
+}
+.stage-rotate > div { display: flex; align-items: center; gap: 8px; color: #71e4bd; }
+.stage-rotate svg { width: 32px; height: 32px; }
+.stage-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  height: var(--bar-height);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 13px 13px;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+.stage-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: .9rem;
+}
+.game-stage :is(.stage-toolbar > button, summary, .stage-recovery button, .stage-rotate button) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  gap: 7px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.game-stage :is(.stage-toolbar > button,summary):hover { background: #8a91aa24; }
+.game-stage :is(.stage-toolbar > button,summary,.stage-recovery,.stage-rotate button) svg { width: 17px; height: 17px; }
+.game-stage .stage-toolbar .stage-expand, .game-stage .stage-recovery button, .game-stage .stage-rotate button {
+  background: #086348;
+  color: white;
+  padding-inline: 13px;
+}
+.game-stage .stage-toolbar .stage-expand:hover { background: #087b58; }
+.stage-toolbar input { width: clamp(55px, 9cqw, 104px); margin: 0 10px 0 0; accent-color: #11996b; }
+.stage-recovery { position: absolute; right: 8px; top: 8px; }
+.stage-social summary::-webkit-details-marker { display: none; }
+.stage-social .room-social-strip {
+  position: absolute;
+  bottom: var(--bar-height);
+  right: 0;
+  width: min(390px, 100%);
+  max-height: 70cqh;
+  overflow: auto;
+  margin-bottom: 4px;
+  box-shadow: 0 8px 24px #0003;
+}
+@container (max-height: 440px) {
+  .stage-toolbar { padding-inline: 3px; gap: 2px; }
+  .stage-toolbar input, .stage-toolbar :is(button,summary) span { display: none; }
+}
+@container (max-width: 560px) {
+  .stage-toolbar input, .stage-toolbar :is(button,summary) span { display: none; }
+}
+@media (max-width: 900px) {
+  .player-app:has(.game-stage):not(.is-game-fullscreen) .player-shell {
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: max(6px,env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .player-app:has(.game-stage):not(.is-game-fullscreen) .player-shell {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 2px max(2px,env(safe-area-inset-bottom));
+  }
+  .player-app:has(.game-stage) .player-sidebar { display: none; }
+  .player-app:not(.is-game-fullscreen) .game-stage { --bar-height: 38px; }
+}

@@ -1,10 +1,12 @@
 import { FestivalContext } from './Festival';
-import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
+import GameStage, { STAGE_WIDTH, STAGE_HEIGHT } from './GameStage';
+import { useCallback, type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage, type PlayerPreferences } from './game-client-protocol';
 import { useTheme } from './ThemeToggle';
 import { getSiteTheme, subscribeSiteTheme } from './theme';
 import './game-client-frame.css';
+import './game-stage.css';
 
 const roomActions = new Set([
   'chat:send',
@@ -32,10 +34,11 @@ type Props = {
   registerBackHandler?: (fn: (() => void) | null) => void;
   gameFullscreen?: boolean;
   onFullscreenChange?: (active: boolean) => void;
+  social?: ReactNode;
   blockedIds?: string[];
 };
 
-export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onOpenProfile, onInvite, onPreferencesChange, registerBackHandler, gameFullscreen = false, onFullscreenChange, blockedIds = [] }: Props) {
+export default function GameClientFrame({ url, state, socket, send, onLeft, onResults, onOpenProfile, onInvite, onPreferencesChange, registerBackHandler, gameFullscreen = false, onFullscreenChange, social, blockedIds = [] }: Props) {
   const blockedSetRef = useRef<Set<string>>(new Set(blockedIds));
   blockedSetRef.current = new Set(blockedIds);
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -43,15 +46,10 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [height, setHeight] = useState(() => {
-    if (state.kind !== 'standalone') return 280;
-    if (typeof window !== 'undefined') {
-      const vh = Math.round(window.visualViewport?.height || window.innerHeight);
-      if (vh <= 520) return Math.max(300, vh - 40);
-      if (window.innerWidth <= 760) return Math.max(520, vh - 80);
-    }
-    return 660;
-  });
+  const fitted = state.kind === 'standalone';
+  const [sound, setSound] = useState<{ muted: boolean; volume: number } | null>(null);
+  const [height, setHeight] = useState(280);
+  const stageSize = useRef({ width: STAGE_WIDTH, height: STAGE_HEIGHT });
   const lastPostedJson = useRef<string>('');
   const activeRoomId = state.kind === 'room' ? state.room.id : state.kind === 'standalone' ? (state.room?.id ?? null) : null;
   const playing = state.kind !== 'create' && !state.spectating && state.room?.status === 'playing';
@@ -77,12 +75,22 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
     target?.postMessage({ channel: gameClientChannel, message }, location.origin);
   }
 
-  function postViewport(target = iframe.current?.contentWindow) {
+  const postViewport = useCallback((target = iframe.current?.contentWindow) => {
     if (!target || typeof window === 'undefined') return;
+    if (fitted) {
+      post({ type: 'viewport', ...stageSize.current, fixedStage: true }, target);
+      return;
+    }
     const width = Math.round(window.visualViewport?.width || window.innerWidth);
     const vh = Math.round(window.visualViewport?.height || window.innerHeight);
     if (width > 0 && vh > 0) post({ type: 'viewport', width, height: vh }, target);
-  }
+  }, [fitted]);
+
+  const resizeStage = useCallback((width: number, height: number) => {
+    if (!width || !height) return;
+    stageSize.current = { width, height };
+    postViewport();
+  }, [postViewport]);
 
   const receive = useEffectEvent(async (event: MessageEvent) => {
     const target = iframe.current?.contentWindow;
@@ -92,14 +100,17 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       case 'ready':
         setReady(true);
         setFailed(false);
+        postViewport(target);
         lastPostedJson.current = JSON.stringify(state);
         post({ type: 'state', state }, target);
         post({ type: 'theme', theme, festival, siteTheme: siteTheme.id, siteThemeVersion: siteTheme.version }, target);
         post({ type: 'fullscreen', active: gameFullscreen }, target);
-        postViewport(target);
+        break;
+      case 'sound-state':
+        if (fitted && Number.isFinite(message.volume)) setSound({ muted: message.muted, volume: message.volume });
         break;
       case 'resize':
-        if (Number.isFinite(message.height)) {
+        if (!fitted && Number.isFinite(message.height)) {
           const next = Math.max(1, Math.ceil(message.height));
           setHeight(prev => (Math.abs(prev - next) >= 2 ? next : prev));
         }
@@ -172,10 +183,10 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
     if (!ready) return;
     post({ type: 'fullscreen', active: gameFullscreen });
     postViewport();
-  }, [ready, gameFullscreen]);
+  }, [ready, gameFullscreen, postViewport]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || fitted) return;
     const syncViewport = () => postViewport();
     syncViewport();
     window.addEventListener('resize', syncViewport);
@@ -186,7 +197,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       window.removeEventListener('orientationchange', syncViewport);
       window.visualViewport?.removeEventListener('resize', syncViewport);
     };
-  }, [ready]);
+  }, [ready, fitted, postViewport]);
 
   useEffect(() => {
     if (!ready) return;
@@ -238,6 +249,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
         {src && <button type="button" className="button secondary" onClick={() => {
           setFailed(false);
           setReady(false);
+          setSound(null);
           setAttempt(value => value + 1);
         }}>ลองอีกครั้ง</button>}
         {modal && <button type="button" className="button secondary" onClick={onLeft}>ปิด</button>}
@@ -249,12 +261,23 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       src={src}
       title={state.kind === 'room' ? state.room.gameName : state.kind === 'standalone' ? state.game.name : 'สร้างห้องเล่น'}
       allow="fullscreen; autoplay"
-      allowFullScreen
       className={`game-client-frame${ready ? '' : ' game-client-pending'}`}
-      style={modal ? undefined : { height }}
+      style={fitted ? { width: STAGE_WIDTH, height: STAGE_HEIGHT } : modal ? undefined : { height }}
       onError={() => setFailed(true)}
     />}
   </>;
+
+  if (fitted) {
+    return (
+      <GameStage title={state.game.name} social={social} fullscreen={gameFullscreen}
+        onFullscreen={active => onFullscreenChange?.(active)}
+        onBack={() => ready ? post({ type: 'request-back' }) : onLeft()}
+        sound={sound} onVolume={volume => post({ type: 'master-volume', volume })}
+        onResize={resizeStage} pending={!ready || failed}>
+        {frame}
+      </GameStage>
+    );
+  }
 
   return modal ? <dialog
     ref={dialog}

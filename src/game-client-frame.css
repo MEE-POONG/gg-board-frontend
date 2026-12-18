@@ -92,7 +92,7 @@ html:has(.player-app.is-game-fullscreen) {
 .player-app.is-game-fullscreen .player-header {
   display: none;
 }
-.player-app.is-game-fullscreen .game-client-frame {
+.player-app.is-game-fullscreen #player-room > .game-client-frame {
   position: fixed;
   inset: 0;
   z-index: 1000;
