@@ -39,35 +39,10 @@
 .game-client-dialog > .game-client-frame { height: 100%; }
 .game-client-dialog > .game-client-status { min-height: 100%; background: var(--surface); }
 
-/* Spacious game-focused layout in normal mode (desktop + mobile) */
-.player-app.is-in-game .player-shell {
-  grid-template-columns: 204px minmax(0, 1fr);
-  gap: 18px;
-  padding: 14px 18px 0;
-}
-.player-app.is-in-game .player-sidebar {
-  width: 204px;
-}
 .player-app.is-in-game .page-footer {
   padding: 12px 0 18px;
 }
-@media (max-width: 900px) {
-  .player-app.is-in-game .player-shell {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    padding: 8px 10px 0;
-  }
-  .player-app.is-in-game .player-sidebar {
-    width: 100%;
-  }
-}
-@media (max-width: 760px) {
-  .player-app.is-in-game .player-shell {
-    padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(62px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
-    gap: 8px;
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
   .player-app.is-in-game .player-header {
     position: static;
     height: 46px;
@@ -183,7 +158,9 @@ html:has(.player-app.is-game-fullscreen) {
 
 @media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
   .player-app:not(.is-game-fullscreen) { --player-header-height: 50px; }
+}
 
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
   .player-app.is-in-game .player-shell {
     padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
   }

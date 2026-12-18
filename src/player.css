@@ -4,8 +4,9 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 @media(max-width:760px){.player-header{height:78px;padding:15px 20px;gap:15px}.player-header>.text-button{display:none}.player-account{gap:9px}.player-account>span:not(.avatar):not(.coin){display:none}.player-account>.coin{font-size:.83rem;margin-right:0}.player-header .brand small{display:none}.player-header .brand img{width:34px;height:34px}.player-header .brand>span{font-size:1.05rem}.player-demo{font-size:.67rem;line-height:1.9;margin-bottom:20px}.player-onboarding{grid-template-columns:1fr;gap:30px;min-height:0}.player-onboarding>div:first-child h1{font-size:2.4rem}.player-onboarding>div:first-child p{font-size:.95rem;margin-top:13px}.player-perks{margin-top:20px;gap:12px}.player-perks>span{font-size:.7rem}.player-signin{padding:23px}.demo-players{grid-template-columns:1fr 1fr;gap:10px}.demo-player{padding:10px;gap:7px}.demo-player strong{font-size:.67rem}.demo-player>svg{display:none}.player-title{margin:2px 0 18px}.player-title h1{font-size:1.75rem}.player-title p{font-size:.78rem}.player-title>.badge{font-size:.67rem}.player-game-grid{grid-template-columns:1fr;gap:20px}.player-game-grid .game-art.large{height:175px}.room-list-row{padding:15px;gap:12px;font-size:.78rem}.room-list-row .button{font-size:.73rem}.waiting-room{padding:30px 17px}.waiting-room>p{font-size:.78rem}.room-player-list{gap:10px}.room-player-list>span{padding:10px;font-size:.73rem}.play-room .panel-heading{align-items:flex-start}.play-room .panel-heading h2{font-size:1rem}.room-code{display:block;font-size:.75rem;margin:4px 0 0}.tic-board{width:min(280px,100%);gap:8px;margin-top:13px}.tic-board button{font-size:2.6rem}.tic-status strong{font-size:1.1rem}.tic-status p{font-size:.75rem}.tic-game{padding:17px 17px 30px}.player-missions .mission-row>div:nth-child(2){min-width:170px}.player-missions .mission-row>.coin{margin-left:55px;margin-right:auto}.player-missions .mission-row small{font-size:.7rem}.player-achievements .achievement-row{flex-wrap:nowrap;gap:13px;align-items:center}.player-achievements .achievement-row>div{min-width:0}.player-achievements .achievement-row h3{font-size:.8rem}.player-achievements .achievement-row p{font-size:.7rem}.player-achievements .achievement-row>.badge{font-size:.61rem}.player-achievements .achievement-medal{width:36px;height:36px}.player-achievements .achievement-medal svg{width:19px}.subheading{font-size:1.12rem}}
 
 /* Play page shell: full-width header, menu sidebar on the left, content on the right. */
-.player-shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:30px;align-items:start;padding:26px 28px 0}
-.player-sidebar{position:sticky;top:120px;align-self:start;width:236px;max-height:calc(100vh - 138px);overflow-y:auto;scrollbar-gutter:stable;background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:12px 10px 14px}
+.player-shell{display:grid;grid-template-columns:var(--player-sidebar-width,236px) minmax(0,1fr);gap:30px;align-items:start;padding:26px 28px 0}
+.player-sidebar{position:sticky;top:120px;min-width:0;background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px}
+.sidebar-toggle{display:none}
 .player-nav{display:flex;flex-direction:column;gap:3px}
 .player-nav-label{font-size:.68rem;font-weight:700;letter-spacing:.08em;color:var(--muted);padding:8px 12px 6px}
 .player-nav-label:not(:first-child){margin-top:10px;border-top:1px solid var(--line);padding-top:16px}
@@ -34,6 +35,92 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 .player-room-text em{font-style:normal;font-size:.72rem;font-weight:600;color:var(--green)}
 .player-room-link>svg:last-child{color:var(--muted)}
 @keyframes player-live{50%{box-shadow:0 0 0 4px #22a06b33}}
+
+@media (width > 900px) {
+  .player-app {
+    --sidebar-motion: 280ms var(--ease-smooth, ease-in-out);
+  }
+  .player-shell {
+    transition: grid-template-columns var(--sidebar-motion), padding-inline-start var(--sidebar-motion);
+  }
+  .sidebar-collapsed {
+    --player-sidebar-width: 64px;
+  }
+  .sidebar-collapsed .player-shell { padding-inline-start: 0; }
+  .sidebar-collapsed .player-sidebar { border-start-start-radius: 0; border-end-start-radius: 0; }
+
+  /* Keep the handle outside the scrollable area so it stays reachable. */
+  .player-nav {
+    max-height: max(64px, calc(100dvh - 138px));
+    overflow: auto;
+    padding: 12px 10px 14px;
+    border-radius: inherit;
+  }
+  .sidebar-toggle {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    inset-inline-end: -1px;
+    transform: translate(50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--muted);
+    box-shadow: 0 2px 6px #0002;
+  }
+  .sidebar-toggle:is(:hover,:focus-visible) { color: var(--ink); background: var(--wash-violet); }
+  .sidebar-toggle svg { transition: transform var(--sidebar-motion); }
+  .sidebar-collapsed .sidebar-toggle svg { transform: rotate(180deg); }
+
+  .player-nav > button { flex-shrink: 0; }
+  /* The game shortcut and the active room occupy the same slot. */
+  .player-nav > :first-child { height: 60px; }
+  .player-nav-item {
+    position: relative;
+    transition: background .15s, color .15s, box-shadow .15s, gap var(--sidebar-motion);
+  }
+  .player-room-link {
+    padding-block: 4px;
+    transition: border-color .15s, box-shadow .15s, padding-inline var(--sidebar-motion), gap var(--sidebar-motion);
+  }
+  .player-nav-item > span:not(.player-nav-count),
+  .player-room-text > :is(small,em) {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .player-nav-item > span:not(.player-nav-count),
+  .player-room-link > :is(.player-room-text,svg) {
+    transition: opacity 150ms ease, visibility 150ms;
+  }
+  .sidebar-collapsed .player-nav :is(.player-room-link,.player-nav-item) { gap: 0; }
+  .sidebar-collapsed .player-room-link { padding-inline: 2px; }
+  .sidebar-collapsed .player-nav-item > span:not(.player-nav-count),
+  .sidebar-collapsed .player-room-link > :is(.player-room-text,svg) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .sidebar-collapsed .player-nav-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 17px;
+    padding: 0 3px;
+  }
+  .player-room-link > svg:last-child { flex-shrink: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) and (width > 900px) {
+  .player-app { --sidebar-motion: 0ms; }
+  .player-nav-item > span:not(.player-nav-count),
+  .player-room-link > :is(.player-room-text,svg) { transition: none; }
+}
 
 /* Room heading actions */
 .play-room .row-actions{flex-wrap:wrap;justify-content:flex-end}

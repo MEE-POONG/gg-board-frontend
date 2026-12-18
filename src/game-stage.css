@@ -1,51 +1,5 @@
-.sidebar-toggle { display: none; }
-
-@media (min-width: 901px) {
-  .sidebar-toggle {
-    display: grid;
-    place-items: center;
-    margin: 0 0 6px auto;
-    width: 32px;
-    height: 32px;
-    background: var(--surface-soft, #80869d18);
-    color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    cursor: pointer;
-  }
-  .sidebar-toggle:is(:hover, :focus-visible) { color: var(--ink); background: var(--wash-violet); }
-  .player-app.sidebar-collapsed .player-shell {
-    grid-template-columns: 64px minmax(0, 1fr);
-    padding-left: 0;
-  }
-  .player-app.sidebar-collapsed .player-sidebar {
-    width: 64px;
-    padding-inline: 7px;
-    border-radius: 0 16px 16px 0;
-    scrollbar-width: none;
-    scrollbar-gutter: auto;
-  }
-  .sidebar-collapsed .sidebar-toggle { margin-inline: auto; }
-  .sidebar-collapsed .player-nav :is(.player-room-link,.player-nav-item) {
-    position: relative;
-    justify-content: center;
-    padding-inline: 0;
-    gap: 0;
-  }
-  .sidebar-collapsed .player-nav-item > span:not(.player-nav-count),
-  .sidebar-collapsed .player-room-link > :is(.player-room-text,svg) { display: none; }
-  .sidebar-collapsed .player-nav-count {
-    position: absolute;
-    top: 0;
-    right: 0;
-    min-width: 17px;
-    padding: 0 3px;
-  }
-}
-
 /* Only the catalog's standalone player fills the available page height.
    The legacy room and create-room dialog keep their original sizing. */
-html:has(.game-stage) { scrollbar-gutter: auto; }
 .player-app:has(.game-stage) {
   display: flex;
   flex-direction: column;
@@ -60,7 +14,6 @@ html:has(.game-stage) { scrollbar-gutter: auto; }
   grid-template-rows: minmax(0, 1fr);
   padding-bottom: 12px;
 }
-.player-app:has(.game-stage) .player-sidebar { top: 0; max-height: 100%; }
 .player-app:has(.game-stage) .player-main,
 #player-room:has(.game-stage) { height: 100%; min-height: 0; }
 .player-app:has(.game-stage) .page-footer,
@@ -193,7 +146,7 @@ html:has(.game-stage) { scrollbar-gutter: auto; }
     padding-bottom: max(6px,env(safe-area-inset-bottom));
   }
 }
-@media (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
   .player-app:has(.game-stage):not(.is-game-fullscreen) .player-shell {
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);

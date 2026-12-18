@@ -637,7 +637,7 @@ export default function Player(){
       <button type="button" className="sidebar-toggle" aria-controls="player-nav" aria-expanded={!sidebarCollapsed}
         aria-label={sidebarCollapsed?'ขยายแถบเมนู':'ย่อแถบเมนู'} title={sidebarCollapsed?'ขยายแถบเมนู':'ย่อแถบเมนู'}
         onClick={()=>setSidebarCollapsed(value=>!value)}>
-        {sidebarCollapsed?<ChevronRight size={19}/>:<ChevronLeft size={19}/>}
+        <ChevronLeft size={19} aria-hidden="true"/>
       </button>
       <nav id="player-nav" className="player-nav" aria-label="เมนูผู้เล่น">
         {room?<button type="button" aria-label={room.gameName} title={room.gameName} className={`player-room-link ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Gamepad2 size={18}/><i className={room.status==='playing'?'live':''}/></span><span className="player-room-text"><small>{roomStatus}</small><strong>{room.name||room.gameName}</strong><em>{room.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${room.code}`}</em></span><ChevronRight size={16}/></button>:watching?<button type="button" aria-label={watching.gameName} title={watching.gameName} className={`player-room-link is-watching ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Eye size={18}/><i className={watching.status==='playing'?'live':''}/></span><span className="player-room-text"><small>กำลังรับชม</small><strong>{watching.name||watching.gameName}</strong><em>{watching.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${watching.code}`}</em></span><ChevronRight size={16}/></button>:null}
