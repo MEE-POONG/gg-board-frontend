@@ -14,12 +14,21 @@ type Props = {
   action: (task: () => Promise<unknown>, message: string) => Promise<void>;
 };
 
-const conditionLabels: Record<Mission['metric'], string> = {
-  played: 'เล่นเกมจบ',
-  wins: 'ชนะเกม',
-  distinct_games: 'เล่นเกมจบแบบไม่ซ้ำเกม',
-  multiplayer: 'เล่นจบพร้อมผู้เล่นคนอื่น',
+const conditions: Record<Mission['metric'], {label:string;unit:string}> = {
+  played: {label:'เล่นเกมจบ',unit:'ครั้ง'},
+  wins: {label:'ชนะเกม',unit:'ครั้ง'},
+  distinct_games: {label:'เล่นเกมจบแบบไม่ซ้ำเกม',unit:'เกม'},
+  multiplayer: {label:'เล่นจบพร้อมผู้เล่นคนอื่น',unit:'ครั้ง'},
+  active_minutes: {label:'เวลาเล่นจริงสะสม',unit:'นาที'},
+  best_score: {label:'คะแนนสูงสุดในรอบเดียว',unit:'คะแนน'},
+  total_score: {label:'คะแนนสะสมจากหลายรอบ',unit:'คะแนน'},
+  active_days: {label:'เล่นจบในวันที่ต่างกัน',unit:'วัน'},
 };
+
+function playClock(minutes:number) {
+  const seconds=Math.round(minutes*60);
+  return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+}
 
 export default function PlayerMissions({ missions, rerollCost, balance, coinEnabled, busy, action }: Props) {
   const [selection, setSelection] = useState<{ id: string; period: string } | null>(null);
@@ -31,7 +40,10 @@ export default function PlayerMissions({ missions, rerollCost, balance, coinEnab
   const canAfford = rerollCost!==undefined && balance>=rerollCost;
 
   return <>
-    <div className="notice"><CalendarDays size={17}/>ภารกิจรายวันเริ่มใหม่ 00:00 น. รายสัปดาห์เริ่มวันจันทร์ 00:00 น. ตามเวลาไทย</div>
+    <div className="notice"><CalendarDays size={17}/><span>
+      ภารกิจรายวันเริ่มใหม่ 00:00 น. รายสัปดาห์เริ่มวันจันทร์ 00:00 น. ตามเวลาไทย
+      {missions?.some(mission=>mission.soloGameIds)&&<><br/>ความคืบหน้าจะอัปเดตเมื่อจบรอบเล่นเดี่ยวที่ผ่านเงื่อนไข</>}
+    </span></div>
     {!coinEnabled&&<p className="notice" role="status">พักการรับรางวัลและการสุ่มภารกิจใหม่ชั่วคราว</p>}
     {(['daily','weekly'] as const).map(cadence=>{
       const rows = missions?.filter(mission=>mission.cadence===cadence);
@@ -45,15 +57,21 @@ export default function PlayerMissions({ missions, rerollCost, balance, coinEnab
           const progress = Math.min(mission.progress??0,mission.target);
           const { id, period } = mission;
           const names = mission.gameNames??mission.gameIds;
+          const anySupportedGame = mission.soloGameIds && !mission.gameIds?.length && names?.length;
+          const condition = conditions[mission.metric];
+          const formatProgress = mission.metric==='active_minutes'?playClock:num;
           return <article className="panel mission-row" key={`${period??cadence}:${id}`}>
             <span className="mission-symbol"><Flag size={25}/></span>
             <div className="player-mission-details">
               <h3>{mission.name}</h3>
               {mission.description&&<p>{mission.description}</p>}
-              <p className="player-mission-condition">{conditionLabels[mission.metric]} · {names?.length?names.join(' · '):'ทุกเกม'}</p>
+              {anySupportedGame? <details className="player-mission-condition player-mission-games">
+                <summary>{condition.label} · เกมและโหมดที่นับ</summary>
+                <ul>{names?.map(name=><li key={name}>{name}</li>)}</ul>
+              </details>: <p className="player-mission-condition">{condition.label} · {names?.length?names.join(' · '):'ทุกเกม'}</p>}
               <div className="player-mission-progress">
                 <progress aria-label={`ความคืบหน้า ${mission.name}`} value={progress} max={mission.target}/>
-                <small>{num(progress)}/{num(mission.target)} {mission.metric==='distinct_games'?'เกม':'ครั้ง'}</small>
+                <small>{formatProgress(progress)}/{formatProgress(mission.target)} {condition.unit}</small>
               </div>
             </div>
             <Coin value={mission.coins}/>

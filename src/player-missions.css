@@ -9,6 +9,10 @@
   margin-top: 5px;
 }
 
+.player-mission-games { font-size: .875rem; }
+.player-mission-games > summary { cursor: pointer; }
+.player-mission-games > ul { margin: 6px 0 0; padding-inline-start: 20px; }
+
 .player-mission-progress,
 .player-mission-actions {
   display: flex;
