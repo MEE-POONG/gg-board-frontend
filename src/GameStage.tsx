@@ -80,9 +80,9 @@ export default function GameStage({
                 {social}
               </details>
             ) : <strong className="stage-title" title={title}>{title}</strong>}
-            <button type="button" className="stage-cosmetics" aria-label="ของตกแต่ง Cosmetic" title="ของตกแต่ง" aria-haspopup="dialog" disabled={pending} onClick={() => showCosmetics(true)}>
+            {gameId !== 'g-aquarium' && <button type="button" className="stage-cosmetics" aria-label="ของตกแต่ง Cosmetic" title="ของตกแต่ง" aria-haspopup="dialog" disabled={pending} onClick={() => showCosmetics(true)}>
               <Palette/><span>ของตกแต่ง</span>
-            </button>
+            </button>}
             <button type="button" aria-label={silent ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'} disabled={!sound}
               title={silent ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'} onClick={() => onVolume('toggle')}>
               {silent ? <VolumeX /> : <Volume2 />}
@@ -91,7 +91,7 @@ export default function GameStage({
               value={silent ? 0 : Math.round(sound.volume * 100)} onChange={e => onVolume(Number(e.target.value) / 100)} />
             {expand}
           </div>
-        {open && <CosmeticDialog key={gameId} gameId={gameId} title={title} memberId={memberId} room={room} onClose={() => showCosmetics(false)}/>}
+        {gameId !== 'g-aquarium' && open && <CosmeticDialog key={gameId} gameId={gameId} title={title} memberId={memberId} room={room} onClose={() => showCosmetics(false)}/>}
       </div>
       {rotate && (
         <div className="stage-rotate" role="status">

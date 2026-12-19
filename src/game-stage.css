@@ -206,15 +206,6 @@
 .cosmetic-options button:disabled { opacity: 1; cursor: default; }
 .cosmetic-options [data-active=true] { border-color: #1eaf8a99; background: #10b98110; }
 .cosmetic-options [data-pending=true] { border-color: #e5a337; background: #e5a33714; }
-.cosmetic-options i {
-  width: 23px; height: 23px; flex: none; border-radius: 7px; border: 1px solid #82899955;
-  background: linear-gradient(135deg, #f4f5f9 48%,#c8cfdf 50%);
-}
-.cosmetic-options :is([data-look=obsidian],[data-look=arcade]) { background: linear-gradient(135deg,#212137 65%,#ffca59 66%); }
-.cosmetic-options :is([data-look=emerald],[data-look=gameboy]) { background: linear-gradient(135deg,#75e6b6,#00504b); }
-.cosmetic-options :is([data-look=inferno],[data-look=flat]) { background: linear-gradient(135deg,#ffbb48,#bf261b); }
-.cosmetic-options :is([data-look=celestial],[data-look=neon],[data-look=planet]) { background: linear-gradient(135deg,#414be6,#dc54c9); }
-.cosmetic-options :is([data-look=modern],[data-look=crystal]) { background: linear-gradient(135deg,#80edff,#4746c8); }
 .cosmetic-options small { margin-left: auto; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cosmetic-options small svg { color: #18ac86; }
 .cosmetic-options [data-pending=true] svg { color: #da971d; }
@@ -224,4 +215,23 @@
   .cosmetic-dialog header small { display: none; }
   .cosmetic-scroll { padding: 10px 16px; }
   .cosmetic-options { grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); }
+}
+.cosmetic-dialog.is-catalog { width:min(764px,94vw); }
+.cosmetic-dialog .game-picker-modal { padding:16px 20px; overflow:hidden; }
+.cosmetic-dialog .game-picker-card { padding:0; border:1.5px solid var(--line); background:var(--surface-soft); align-items:stretch; }
+.cosmetic-dialog .game-picker-card.is-selected { border-color:#1eaf8a; box-shadow:0 0 0 2px #1eaf8a44; }
+.cosmetic-dialog .game-picker-thumb { display:grid; place-items:center; color:#b7ecdf; background:radial-gradient(ellipse at 50% 36%,#2e4962,#0f1829); aspect-ratio:1.4; }
+.cosmetic-dialog .game-picker-thumb .look-art { width:54%; height:auto; max-height:90%; object-fit:contain; filter:drop-shadow(0 5px 6px #070b1699); }
+.cosmetic-dialog .game-picker-badge.is-selected { background:#086d59; color:white; }
+.cosmetic-dialog .game-picker-info strong { white-space:normal; }
+.cosmetic-options .look-art { width:32px; height:32px; flex:none; object-fit:contain; }
+.cosmetic-options em { display:block; color:#d89c37; font-size:.8rem; font-style:normal; }
+.cosmetic-options button > span { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:480px) {
+  .cosmetic-options button { padding:8px; gap:5px; }
+  .cosmetic-dialog .game-picker-modal { padding:10px; }
+}
+@media (max-height:460px) {
+  .cosmetic-dialog .game-picker-modal { padding:6px 14px; gap:5px; }
+  .cosmetic-dialog .game-picker-thumb { aspect-ratio:2; }
 }
