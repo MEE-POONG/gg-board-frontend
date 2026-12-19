@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Maximize2, Minimize2, RotateCw, Smartphone, Users, Volume2, VolumeX } from 'lucide-react';
+import CosmeticDialog from './CosmeticDialog';
+import type { Room } from './types';
+import { Palette, ArrowLeft, Maximize2, Minimize2, RotateCw, Smartphone, Users, Volume2, VolumeX } from 'lucide-react';
 
 type Props = {
   children: ReactNode;
@@ -12,6 +14,10 @@ type Props = {
   onVolume: (volume: number | 'toggle') => void;
   onResize: (width: number, height: number) => void;
   pending: boolean;
+  gameId: string;
+  room: Room | null;
+  memberId: string | null;
+  onOverlay: (open: boolean) => void;
 };
 
 // Only the outer rectangle changes size. The iframe keeps the same layout viewport,
@@ -20,8 +26,13 @@ export const STAGE_WIDTH = 1280;
 export const STAGE_HEIGHT = 720;
 
 export default function GameStage({
-  children, title, social, fullscreen, onFullscreen, onBack, sound, onVolume, onResize, pending,
+  children, title, social, fullscreen, onFullscreen, onBack, sound, onVolume, onResize, pending, gameId, memberId, room, onOverlay,
 }: Props) {
+  const [open, setOpen] = useState(false);
+  function showCosmetics(value: boolean) {
+    setOpen(value);
+    onOverlay(value);
+  }
   const screen = useRef<HTMLDivElement>(null);
   const [rotate, setRotate] = useState(false);
 
@@ -57,20 +68,21 @@ export default function GameStage({
     <section className="game-stage" aria-label={title}>
       <div className="stage-player" inert={rotate}>
         <div className="stage-screen" ref={screen}>{children}</div>
-        {!fullscreen && (
           <div className="stage-toolbar" role="group" aria-label="แถบควบคุมเกม">
             {back}
-            <strong className="stage-title" title={title}>{title}</strong>
-            {social && (
+            {social ? (
               <details className="stage-social" onBlur={e => {
                 if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
               }} onKeyDown={e => {
                 if (e.key === 'Escape') e.currentTarget.open = false;
               }}>
-                <summary aria-label="ผู้เล่นและคำเชิญ" title="ผู้เล่นและคำเชิญ"><Users /><span>เชิญเพื่อน</span></summary>
+                <summary aria-label="ผู้เล่นและคำเชิญ" title="ผู้เล่นและคำเชิญ"><strong className="stage-title" title={title}>{title}</strong><Users /></summary>
                 {social}
               </details>
-            )}
+            ) : <strong className="stage-title" title={title}>{title}</strong>}
+            <button type="button" className="stage-cosmetics" aria-label="ของตกแต่ง Cosmetic" title="ของตกแต่ง" aria-haspopup="dialog" disabled={pending} onClick={() => showCosmetics(true)}>
+              <Palette/><span>ของตกแต่ง</span>
+            </button>
             <button type="button" aria-label={silent ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'} disabled={!sound}
               title={silent ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'} onClick={() => onVolume('toggle')}>
               {silent ? <VolumeX /> : <Volume2 />}
@@ -79,8 +91,7 @@ export default function GameStage({
               value={silent ? 0 : Math.round(sound.volume * 100)} onChange={e => onVolume(Number(e.target.value) / 100)} />
             {expand}
           </div>
-        )}
-        {fullscreen && pending && <div className="stage-recovery">{expand}</div>}
+        {open && <CosmeticDialog key={gameId} gameId={gameId} title={title} memberId={memberId} room={room} onClose={() => showCosmetics(false)}/>}
       </div>
       {rotate && (
         <div className="stage-rotate" role="status">

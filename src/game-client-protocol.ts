@@ -64,6 +64,7 @@ export type HostMessage =
   | { type: 'theme'; festival?: string | null; theme: 'light' | 'dark'; siteTheme?: string; siteThemeVersion?: string }
   | { type: 'frame'; event: FrameEvent; payload: unknown }
   | { type: 'result'; id: number; ok: boolean; error?: string }
+  | { type: 'cosmetic-overlay'; open: boolean }
   | { type: 'request-back' }
   | { type: 'fullscreen'; active: boolean }
   | { type: 'master-volume'; volume: number | 'toggle' }

@@ -269,7 +269,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
 
   if (fitted) {
     return (
-      <GameStage title={state.game.name} social={social} fullscreen={gameFullscreen}
+      <GameStage gameId={state.gameId} memberId={state.memberId} room={state.room}
+        onOverlay={open => post({ type: 'cosmetic-overlay', open })} title={state.game.name} social={social} fullscreen={gameFullscreen}
         onFullscreen={active => onFullscreenChange?.(active)}
         onBack={() => ready ? post({ type: 'request-back' }) : onLeft()}
         sound={sound} onVolume={volume => post({ type: 'master-volume', volume })}
