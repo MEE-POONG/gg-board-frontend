@@ -1,9 +1,5 @@
-.player-shop, .shop-tanks { display: grid; gap: 1rem; }
-.shop-switch, .shop-toolbar, .shop-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
-.shop-switch { border-bottom: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 15%, transparent); }
-.shop-switch button { display: flex; gap: .55rem; align-items: center; padding: .75rem .95rem; color: inherit; background: transparent; border: 0; border-bottom: 2px solid transparent; }
-.shop-switch button[aria-pressed=true] { border-bottom-color: currentColor; font-weight: 700; }
-.shop-toolbar h2, .shop-toolbar p, .shop-tanks h3 { margin: 0; }
+.player-shop { display: grid; gap: 1rem; }
+.shop-toolbar, .shop-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
 .shop-toolbar > div { margin-inline-end: auto; }
 .shop-toolbar select { min-height: 40px; width: auto; max-width: 100%; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 174px), 1fr)); gap: .9rem; }
@@ -13,18 +9,12 @@
 .shop-card-info strong { overflow-wrap: anywhere; font-size: 1.03rem; }
 .shop-card-info small, .shop-compatibility { opacity: .8; }
 .shop-card-info > span:not(.coin) { font-size: .83rem; }
-.shop-fish-art { display: grid; place-items: center; min-height: 120px; border-radius: .7rem; overflow: hidden; }
 .shop-art { aspect-ratio: 8 / 5; overflow: hidden; border-radius: .6rem; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--item-color) 24%, #15192f), #15192f); }
 .shop-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.shop-fish-art { background: radial-gradient(ellipse at center,#2a746e,#153550); }
-.shop-fish-art img { width: 74%; height: 110px; object-fit: contain; filter: drop-shadow(0 8px 10px #09172580); }
 .shop-preview { width: 100%; height: 214px; border: 0; border-radius: .8rem; background: #15192f; }
 .shop-actions { justify-content: space-between; margin-top: 1rem; }
-.shop-tanks button { justify-content: space-between; }
-.shop-tanks button:disabled { cursor: default; }
 .player-shop dialog.centered-modal:not(:has(.game-picker-modal)) { height: fit-content; max-height: calc(100dvh - 32px); }
 .player-shop dialog.centered-modal .drawer-body { min-height: 0; }
-.player-shop dialog.centered-modal .shop-tanks { margin-block-start: 1rem; }
 @media (max-width: 480px) {
   .shop-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; }
   .shop-card-info { padding: .55rem .35rem; }
