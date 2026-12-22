@@ -20,6 +20,7 @@ import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWallet from './PlayerWallet';
 import PlayerMissions from './PlayerMissions';
+import PlayerAchievements from './PlayerAchievements';
 import ProfilePage from './ProfilePage';
 import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
@@ -50,6 +51,8 @@ function legacyFavorites(key:string){
 export default function Player(){
   const [catalog,setCatalog]=useState<Catalog|null>(null);const [account,setAccount]=useState<Account|null>(null);const [checkingSession,setCheckingSession]=useState(true);const [data,setData]=useState<PlayerState|null>(null);const [rooms,setRooms]=useState<Room[]>([]);const [room,setRoom]=useState<Room|null>(null);const [tab,setTab]=useState('games');const [openGameId,setOpenGameId]=useState<string|null>(null);const [toast,setToast]=useState<{message:string;error?:boolean}|null>(null);const [launch,setLaunch]=useState('');const [connected,setConnected]=useState(false);const [busy,setBusy]=useState(false);
   const [socket,setSocket]=useState<Socket|null>(null);
+  const playPage=useRef<string|null>(null);
+  const [gameControl,setGameControl]=useState<{roomId:string;controlling:boolean}|null>(null);
   const [hasAdminSession,setHasAdminSession]=useState(false);
   const [demoMembers,setDemoMembers]=useState<{id:string;name:string}[]>();
   const currentRoom=useRef<string|null>(null);
@@ -148,15 +151,26 @@ export default function Player(){
         });
       });
     }else void refresh();
-    const connection=io({withCredentials:true,addTrailingSlash:false});setSocket(connection);
+    playPage.current??=globalThis.crypto?.randomUUID?.()??`page-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const connection=io({withCredentials:true,addTrailingSlash:false,auth:{playPage:playPage.current}});setSocket(connection);
     let connectedOnce=false;
     connection.on('connect',()=>{
       setConnected(true);
       if(connectedOnce)void refresh();
       else void refreshSocial();
+      const takeControl=!connectedOnce;
       connectedOnce=true;
-      let previous=currentRoom.current;try{previous=previous||sessionStorage.getItem(`gg-room-v1:${account.member_id}`)}catch{}if(previous)connection.emit('room:join',{roomId:previous},(r:{ok:boolean;error?:string})=>{if(!r.ok){setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null)}});
-      else if(watchingRoom.current)connection.emit('room:spectate',{roomId:watchingRoom.current,password:watchingPassword.current},(r:{ok:boolean})=>{if(!r.ok){watchingRoom.current=null;watchingPassword.current=undefined;setWatching(null)}});
+      connection.emit('room:resume',{takeControl},(r:{ok:boolean;resumed?:boolean})=>{
+        if(!live||r?.resumed)return;
+        let previous=currentRoom.current;
+        try{previous=previous||sessionStorage.getItem(`gg-room-v1:${account.member_id}`)}catch{}
+        if(previous)connection.emit('room:join',{roomId:previous},(result:{ok:boolean})=>{
+          if(!result.ok){setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);}
+        });
+        else if(watchingRoom.current)connection.emit('room:spectate',{roomId:watchingRoom.current,password:watchingPassword.current},(result:{ok:boolean})=>{
+          if(!result.ok){watchingRoom.current=null;watchingPassword.current=undefined;setWatching(null);}
+        });
+      });
       connection.emit('game:invites',{},(r:{ok:boolean;invites?:GameInvite[]})=>{if(live&&r?.ok&&Array.isArray(r.invites))setInvites(r.invites);});});
     connection.on('disconnect',()=>setConnected(false));
     connection.on('connect_error',e=>{setConnected(false);setToast({message:e.message,error:true})});
@@ -209,6 +223,19 @@ export default function Player(){
     });
     connection.on('spectate:ended',(payload:{roomId:string;message?:string})=>{if(payload?.roomId!==watchingRoom.current)return;watchingRoom.current=null;watchingPassword.current=undefined;setWatching(null);setToast({message:payload.message||'ห้องที่คุณรับชมปิดแล้ว'})});
     connection.on('game:launch',({url}:{url:string})=>setLaunch(url));
+    connection.on('game:control',(control:{roomId:string;controlling:boolean})=>{
+      setGameControl(control);
+      if(!control.controlling)setLaunch('');
+    });
+    connection.on('game:resume',({room:active}:{room:Room})=>{
+      const synced=rebaseRoomClock(active);
+      currentRoom.current=synced.id;
+      rememberRoom(account.member_id,synced.id);
+      setRoom(synced);
+      setEntry(null);
+      setOpenGameId(synced.gameId);
+      setTab('games');
+    });
     connection.on('player:refresh',()=>void refresh());
     return()=>{
       live=false;
@@ -217,9 +244,30 @@ export default function Player(){
       favoriteRequest.current=null;
       setSavingFavorites(false);
       connection.disconnect();
+      setGameControl(null);
       setSocket(current=>current===connection?null:current);
     };
   },[account?.id,account?.member_id,refresh,refreshSocial]);
+  const controllingRoom=gameControl?.roomId===room?.id&&gameControl?.controlling===true;
+  const activeMatchId=room?.status==='playing'&&!room.paused?room.matchId:null;
+  useEffect(()=>{
+    if(!socket||!activeMatchId||!controllingRoom||tab!=='games')return;
+    const publishFocus=()=>socket.volatile.emit('game:focus',{
+      matchId:activeMatchId,visible:document.visibilityState==='visible'&&document.hasFocus(),
+    });
+    publishFocus();
+    const timer=window.setInterval(publishFocus,4000);
+    document.addEventListener('visibilitychange',publishFocus);
+    window.addEventListener('focus',publishFocus);
+    window.addEventListener('blur',publishFocus);
+    return ()=>{
+      clearInterval(timer);
+      socket.volatile.emit('game:focus',{matchId:activeMatchId,visible:false});
+      document.removeEventListener('visibilitychange',publishFocus);
+      window.removeEventListener('focus',publishFocus);
+      window.removeEventListener('blur',publishFocus);
+    };
+  },[socket,activeMatchId,controllingRoom,tab]);
   useEffect(()=>{
     if(!account)return;
     if(tab==='friends'||inviteModal.open)void refreshSocial();
@@ -652,11 +700,17 @@ export default function Player(){
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='wallet'&&data?.economy&&<PlayerWallet economy={data.economy} balance={data.member.balance} refresh={refresh}/>}
-        {playing&&catalog&&data&&<PlayerGames key={account.member_id} view="games" watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={coinEnabled?data.member.balance:undefined} preferences={data.preferences} openGameId={openGameId} onOpenGameIdChange={handleOpenGameIdChange} onPreferencesChange={savePreferences} registerBackHandler={registerBackHandler} gameFullscreen={gameFullscreen} onGameFullscreenChange={handleGameFullscreenChange} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');navigateTab('results')}} blockedIds={blockedIds} onOpenProfile={openPlayerProfile} onOpenInvite={()=>setInviteModal({open:true,targetFriend:null})}/>}
+        {playing&&room?.status==='playing'&&gameControl?.roomId===room.id&&!controllingRoom&&<div className="notice" role="status">
+          การควบคุมเกมอยู่ที่หน้าอื่น <button className="text-button" type="button" disabled={!connected||busy} onClick={()=>void send('room:resume',{takeControl:true})}>เล่นต่อที่นี่</button>
+        </div>}
+        {playing&&catalog&&data&&<PlayerGames key={account.member_id} view="games" watching={watching} onWatch={watch} onStopWatching={stopWatching} socket={socket} gameClientUrl={catalog.gameClientUrl} games={catalog.games} categories={catalog.categories} genres={catalog.genres} room={room} controlsRoom={controllingRoom||gameControl?.roomId!==room?.id} rooms={rooms} memberId={account.member_id} memberName={data.member.name} balance={coinEnabled?data.member.balance:undefined} preferences={data.preferences} openGameId={openGameId} onOpenGameIdChange={handleOpenGameIdChange} onPreferencesChange={savePreferences} registerBackHandler={registerBackHandler} gameFullscreen={gameFullscreen} onGameFullscreenChange={handleGameFullscreenChange} send={send} busy={busy} connected={connected} launch={launch} favoriteGameIds={data.favoriteGameIds} savingFavorites={savingFavorites} onFavoriteChange={changeFavorite} onSelectGame={id=>rememberGame(id)} onLeft={()=>{setRoom(null);currentRoom.current=null;rememberRoom(account.member_id,null);setLaunch('')}} onResults={(id,variant)=>{rememberGame(id,variant||'all');navigateTab('results')}} blockedIds={blockedIds} onOpenProfile={openPlayerProfile} onOpenInvite={()=>setInviteModal({open:true,targetFriend:null})}/>}
         {tab==='results'&&catalog&&<Results socket={socket} refreshPlayer={refresh} games={catalog.games} matches={data?.matches||[]} gameStats={data?.gameStats||[]} memberId={account.member_id} memberName={displayName} memberAvatarUrl={account.avatarUrl??data?.member.avatarUrl??null} initialGameId={room?.gameId||resultGameId} initialVariant={resultVariant} onOpenProfile={openPlayerProfile}/>}
         {tab==='history'&&catalog&&<MatchHistory games={catalog.games} matches={data?.matches||[]} memberId={account.member_id} initialGameId={resultGameId||undefined} onOpenProfile={openPlayerProfile}/>}
-        {tab==='missions'&&<PlayerMissions missions={data?.missions} rerollCost={data?.weeklyMissionRerollCost}
-          balance={data?.member.balance??0} coinEnabled={coinEnabled} busy={busy} action={action}/>}
+        {tab==='missions'&&<>
+          <PlayerMissions missions={data?.missions} rerollCost={data?.weeklyMissionRerollCost}
+            balance={data?.member.balance??0} coinEnabled={coinEnabled} busy={busy} action={action}/>
+          <PlayerAchievements games={catalog?.games} coinEnabled={coinEnabled} busy={busy} refreshKey={data} action={action}/>
+        </>}
         {tab==='collection'&&<><h2 className="subheading">ความสำเร็จของคุณ</h2><div className="player-achievements">{data?.achievements.map(a=><div className={`panel achievement-row ${a.unlocked?'':'locked'}`} key={a.id}><span className="achievement-medal"><Trophy size={28}/></span><div><h3>{a.name}</h3><p>{a.description}</p></div><Badge active={!!a.unlocked}>{a.unlocked?'ปลดล็อกแล้ว':'ยังไม่ปลดล็อก'}</Badge></div>)}</div><h2 className="subheading">ของสะสมของฉัน <small>{data?.inventory.length||0} ชิ้น</small></h2><div className="asset-grid">{data?.inventory.map(i=><article className="asset-card" key={i.id}><AssetArt type={i.asset?.type||'image'} color={i.asset?.color}/><div><h3>{i.asset?.name}</h3><p>{i.asset?.description}</p><a className="button secondary full-width" href={`/api/player/inventory/${i.id}/download`}><Download size={16}/>ดาวน์โหลด {assetTypes[i.asset?.type||'image']}</a></div></article>)}</div>{!data?.inventory.length&&<Empty title="คอลเลกชันแรกกำลังรอคุณ" description="เล่นเกมจบครั้งแรกเพื่อรับภาพวาด Forest Daydream"/>}</>}
         {tab==='rewards'&&<><div className="rewards-intro"><h2>ของสะสมที่รอคุณอยู่</h2>{coinEnabled&&<Coin value={data?.member.balance||0}/>}</div>{!coinEnabled&&<p className="notice" role="status">พักการแลกรางวัลด้วย coin ชั่วคราว</p>}<div className="reward-grid">{catalog?.rewards.map(r=>{const asset=catalog.assets.find(a=>a.id===r.assetId);const owned=data?.inventory.some(i=>i.asset_id===r.assetId);return <article className="reward-card" key={r.id}><AssetArt type={asset?.type||'image'} color={r.color}/><div className="reward-card-content"><h3>{r.name}</h3><p>{r.description}</p><div className="reward-card-price"><Coin value={r.cost}/><span>เหลือ {num(r.stock)} ชิ้น</span></div><button className="button primary full-width" disabled={!coinEnabled||busy||owned||r.stock<1||(data?.member.balance||0)<r.cost} onClick={()=>void action(()=>api('/player/redeem',{rewardId:r.id,key:key()}),'แลกรางวัลแล้ว ดาวน์โหลดได้ในของสะสมของฉัน')}>{owned?'มีในคอลเลกชันแล้ว':r.stock<1?'รางวัลหมด':'แลกรางวัล'}</button></div></article>})}</div></>}
       <footer className="page-footer"><span>G&G BOARD · Every move brings us together.</span><span>Let’s play fair. Let’s play together.</span></footer>

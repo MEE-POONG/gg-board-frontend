@@ -27,6 +27,7 @@ type Props = {
   disabled?: boolean;
   className?: string;
   align?: 'left' | 'right';
+  matchTriggerWidth?: boolean;
 };
 
 export function CustomSelect({
@@ -45,6 +46,7 @@ export function CustomSelect({
   disabled = false,
   className = '',
   align = 'left',
+  matchTriggerWidth = false,
 }: Props) {
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState<string>(() => defaultValue ?? options[0]?.value ?? '');
@@ -98,10 +100,13 @@ export function CustomSelect({
     const flipTop = spaceBelow < estHeight && spaceAbove > spaceBelow;
     const minW = Math.max(rect.width, variant === 'compact' ? 156 : 196);
     const maxW = Math.min(340, vw - 20);
+    const width = matchTriggerWidth ? Math.min(rect.width, maxW) : undefined;
+    const minWidth = width ?? Math.min(minW, maxW);
+    const placementWidth = width ?? minW;
     const left =
       align === 'right'
-        ? Math.max(10, Math.min(vw - 10 - minW, rect.right - minW))
-        : Math.max(10, Math.min(vw - 10 - minW, rect.left));
+        ? Math.max(10, Math.min(vw - 10 - placementWidth, rect.right - placementWidth))
+        : Math.max(10, Math.min(vw - 10 - placementWidth, rect.left));
 
     setPlacement(flipTop ? 'top' : 'bottom');
     setMenuStyle(
@@ -110,18 +115,20 @@ export function CustomSelect({
             position: 'fixed',
             left,
             bottom: Math.max(10, vh - rect.top + 6),
-            minWidth: Math.min(minW, maxW),
+            width,
+            minWidth,
             maxWidth: maxW,
           }
         : {
             position: 'fixed',
             left,
             top: Math.min(vh - 60, rect.bottom + 6),
-            minWidth: Math.min(minW, maxW),
+            width,
+            minWidth,
             maxWidth: maxW,
           },
     );
-  }, [align, options.length, showSearch, variant]);
+  }, [align, matchTriggerWidth, options.length, showSearch, variant]);
 
   useLayoutEffect(() => {
     if (!open) return;

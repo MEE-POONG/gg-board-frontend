@@ -32,3 +32,22 @@
   .player-missions .mission-row > .player-mission-details { flex-basis: calc(100% - 66px); }
   .player-mission-actions { flex: 1 1 auto; }
 }
+.game-achievement-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.game-achievement-header h2 { display:flex; align-items:center; gap:8px; }
+.game-achievement-header .game-achievement-filter { width: min(100%, 280px); min-width: 0; }
+.game-achievement-filter .gg-dropdown-trigger { width: 100%; min-width: 0; }
+.game-achievement-filter .gg-dropdown-icon:has(> .game-achievement-cover) { width: auto; height: auto; }
+.game-achievement-cover {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface-soft);
+}
+.game-achievement-cover > .game-art { width: 100%; height: 100%; border-radius: 0; }
+.gg-dropdown-option:has(.game-achievement-cover) .gg-dropdown-opt-label { white-space: normal; overflow-wrap: anywhere; }
+.game-achievement-group { display:grid; gap:10px; }
+.game-achievement-group > h3 { margin:12px 0 2px; }
+.game-achievement-group h4 { margin:0; font-size:inherit; }

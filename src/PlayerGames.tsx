@@ -120,6 +120,7 @@ type Props = {
   openGameId: string | null;
   onOpenGameIdChange: (gameId: string | null) => void;
   onPreferencesChange?: (patch: PlayerPreferences) => void;
+  controlsRoom?: boolean;
   registerBackHandler?: (fn: (() => void) | null) => void;
   gameFullscreen?: boolean;
   onGameFullscreenChange?: (active: boolean) => void;
@@ -148,6 +149,7 @@ export default function PlayerGames({
   games,
   categories,
   room,
+  controlsRoom = true,
   rooms,
   memberId,
   memberName = 'ผู้เล่น',
@@ -190,7 +192,7 @@ export default function PlayerGames({
     (openGameId ? games.find(g => g.id === openGameId && Boolean(g.embedUrl)) ?? null : null);
 
   const matchedRoom = standaloneGame && activeRoom && activeRoom.gameId === standaloneGame.id ? activeRoom : null;
-  const isSpectatingThis = Boolean(standaloneGame && !room && watching && watching.gameId === standaloneGame.id);
+  const isSpectatingThis = Boolean(standaloneGame && activeRoom && (!room || !controlsRoom) && activeRoom.gameId === standaloneGame.id);
 
   // Isolate each game completely: while inside a room/match, NEVER forward unrelated rooms:list updates into the iframe;
   // while on the game's menu, forward ONLY rooms belonging to that specific gameId.
@@ -337,7 +339,7 @@ export default function PlayerGames({
           key={activeRoom.id}
           onOpenProfile={onOpenProfile}
           url={gameClientUrl}
-          state={{ kind: 'room', room: activeRoom, spectating: !room, games, memberId, busy, connected, launch, canInvite: Boolean(onOpenInvite) }}
+          state={{ kind: 'room', room: activeRoom, spectating: !room || !controlsRoom, games, memberId, busy, connected, launch, canInvite: Boolean(onOpenInvite) }}
           socket={socket}
           send={send}
           blockedIds={blockedIds}
