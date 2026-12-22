@@ -12,10 +12,10 @@ type Props = {
 };
 
 const PAGE_CTA_LABELS: Record<SlideshowPageTarget, string> = {
-  missions: 'ไปหน้าภารกิจ',
-  rewards: 'ไปแลกรางวัล',
+  missions: 'ภารกิจและความสำเร็จ',
+  shop: 'เปิดร้านค้า',
   wallet: 'ดูcoin ของฉัน',
-  collection: 'ดูของสะสม',
+  bag: 'เปิดกระเป๋า',
   results: 'ดูอันดับ & สถิติ',
   history: 'ดูประวัติการเล่น',
   profile: 'ไปหน้าโปรไฟล์',

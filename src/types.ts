@@ -19,7 +19,7 @@ export type Room = {
   cosmetics?: Record<string,string>[];
   coinWager?:{minimum:number;amounts:Record<string,number>;version:number;error?:string};allowFriendJoin?:boolean;allowSpectators?:boolean;paused?:boolean;resumeUntil?:number|null;spectatorCount?:number;hostInSpectators?:boolean;selfSpectating?:boolean;spectators?:{id:string;name:string;online?:boolean;joinedAt?:number}[];entryFee:number;id:string;code:string;name:string;createdAt:string;serverNow?:number;gameId:string;gameName:string;minPlayers:number;maxPlayers:number;mode:'singleplayer'|'multiplayer';runtime:string;requireReady?:boolean;hasPassword?:boolean;boardConfig?:unknown;turnSeconds?:number|null;rules?:Record<string,string|number|boolean>;orderDraw?:OrderDrawState|null;hostId:string;status:string;players:{id:string;name:string;avatarUrl?:string|null;online:boolean;joinedAt?:number}[];ready:string[];matchId:string|null;matchPlayerIds?:string[];matchPlayerNames?:string[];board:(string|null)[];turn:number;winner:string|null;winnerIds:string[];state:GameState|null};
 export type SlideshowLinkType = 'game'|'page'|'url'|'none';
-export type SlideshowPageTarget = 'missions'|'rewards'|'wallet'|'collection'|'results'|'history'|'profile';
+export type SlideshowPageTarget = 'missions'|'shop'|'wallet'|'bag'|'results'|'history'|'profile';
 export type SlideshowItem = {
   id:string;
   imageType:'game'|'upload';
@@ -79,7 +79,6 @@ export type PublicPlayerProfile = {
   blockedMe:boolean;
   favoriteGames:{id:string;name:string;color:string;coverUrl?:string}[];
   gameStats:GameStat[];
-  achievements:{id:string;name:string;description:string;unlockedAt:string}[];
   recentMatches:MatchRecord[];
 };
 export type GameInvite = {

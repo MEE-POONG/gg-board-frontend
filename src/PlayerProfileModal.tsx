@@ -10,7 +10,6 @@ import {
   RotateCcw,
   Send,
   Star,
-  Trophy,
   UserMinus,
   UserPlus,
   X,
@@ -341,10 +340,6 @@ export default function PlayerProfileModal({
               <small>อัตราชนะ</small>
               <strong>{profile.member.winRate}%</strong>
             </div>
-            <div className="public-profile-stat">
-              <small>ความสำเร็จ</small>
-              <strong>{num(profile.achievements.length)}</strong>
-            </div>
           </div>
 
           {profile.favoriteGames.length > 0 && (
@@ -395,23 +390,6 @@ export default function PlayerProfileModal({
                     ))}
                   </tbody>
                 </table>
-              </div>
-            </div>
-          )}
-
-          {profile.achievements.length > 0 && (
-            <div className="public-profile-section">
-              <h4>
-                <Trophy size={16} />
-                ความสำเร็จที่ปลดล็อก ({profile.achievements.length})
-              </h4>
-              <div className="public-profile-achievements">
-                {profile.achievements.map(ach => (
-                  <span className="public-profile-ach" key={ach.id} title={ach.description}>
-                    <Trophy size={13} />
-                    {ach.name}
-                  </span>
-                ))}
               </div>
             </div>
           )}

@@ -1,9 +1,9 @@
 import { useCallback,useEffect,useRef,useState,type ComponentType } from 'react';
 import { io,type Socket } from 'socket.io-client';
-import { ArrowLeft,ChevronLeft,ChevronRight,Eye,History,Download,Flag,Gamepad2,Gift,LogOut,Medal,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
-import { api,ApiError,assetTypes,key,num } from './lib';
-import type { Account,Achievement,Asset,FriendItem,Game,GameInvite,GameStat,Inventory,Member,Mission,ReportDraft,Reward,Room,MatchRecord,MemberEconomy,SlideshowConfig,SocialState } from './types';
-import { AssetArt,Avatar,Badge,Coin,Dialog,Empty,Logo,Toast } from './ui';
+import { ArrowLeft,ChevronLeft,ChevronRight,Eye,History,Flag,Gamepad2,LogOut,Package,ShoppingBag,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
+import { api,ApiError } from './lib';
+import type { Account,FriendItem,Game,GameInvite,GameStat,Member,Mission,ReportDraft,Room,MatchRecord,MemberEconomy,SlideshowConfig,SocialState } from './types';
+import { Avatar,Coin,Dialog,Logo,Toast } from './ui';
 import PlayerGames from './PlayerGames';
 import FeaturedSlideshow from './FeaturedSlideshow';
 import Results from './Results';
@@ -19,6 +19,7 @@ import { FestivalContext, useFestival } from './Festival';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWallet from './PlayerWallet';
+import PlayerShop from './PlayerShop';
 import PlayerMissions from './PlayerMissions';
 import PlayerAchievements from './PlayerAchievements';
 import ProfilePage from './ProfilePage';
@@ -26,17 +27,17 @@ import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
 import './social.css';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
-type PlayerState={economy:MemberEconomy;member:Member;inventory:Inventory[];missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;achievements:Achievement[];matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences};
-type Catalog={gameClientUrl:string;games:Game[];rewards:Reward[];assets:Asset[];site:{siteName:string;coinEnabled?:boolean;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
+type PlayerState={economy:MemberEconomy;member:Member;missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences};
+type Catalog={gameClientUrl:string;games:Game[];site:{siteName:string;coinEnabled?:boolean;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
 type NavItem={id:string;label:string;Icon:ComponentType<{size?:number}>};
 const EMPTY_SOCIAL:SocialState={friends:[],incomingRequests:[],outgoingRequests:[],blocked:[],blockedIds:[]};
 const mainNav:NavItem[]=[
   {id:'games',label:'เลือกเกม',Icon:Gamepad2},
   {id:'friends',label:'เพื่อน',Icon:Users},
   {id:'wallet',label:'coin ของฉัน',Icon:Wallet},
-  {id:'missions',label:'ภารกิจ',Icon:Flag},
-  {id:'collection',label:'ของสะสมของฉัน',Icon:Medal},
-  {id:'rewards',label:'แลกรางวัล',Icon:Gift},
+  {id:'missions',label:'ภารกิจและความสำเร็จ',Icon:Flag},
+  {id:'shop',label:'ร้านค้า',Icon:ShoppingBag},
+  {id:'bag',label:'กระเป๋า',Icon:Package},
   {id:'results',label:'อันดับ & สถิติ',Icon:Trophy},
   {id:'history',label:'ประวัติการเล่น',Icon:History},
   {id:'profile',label:'โปรไฟล์',Icon:UserRound},
@@ -468,8 +469,9 @@ export default function Player(){
   const navigateTab=useCallback((nextTab:string)=>{
     const gameId=nextTab==='games'?(roomRef.current?.gameId??watchingRef.current?.gameId??openGameIdRef.current):null;
     if(nextTab==='results')void refresh();
-    setTab(nextTab);
-    pushNav(nextTab,gameId);
+    const destination=nextTab==='collection'?'bag':nextTab==='rewards'?'shop':nextTab;
+    setTab(destination);
+    pushNav(destination,gameId);
   },[pushNav,refresh]);
 
   const handleOpenGameIdChange=useCallback((nextId:string|null)=>{
@@ -694,7 +696,7 @@ export default function Player(){
     </aside>
     <main className="player-main">
         {!inGameView&&<div className="player-title">
-          <div><h1>{tab==='profile'?'โปรไฟล์ของฉัน':tab==='friends'?'เพื่อน & คอมมูนิตี้':`สวัสดี ${displayName.split(' ')[0]||'นักเล่น'}`}<span className="title-dot">.</span></h1></div>
+          <div><h1>{tab==='profile'?'โปรไฟล์ของฉัน':tab==='friends'?'เพื่อน & คอมมูนิตี้':tab==='shop'?'ร้านค้า':tab==='bag'?'กระเป๋า':tab==='missions'?'ภารกิจและความสำเร็จ':`สวัสดี ${displayName.split(' ')[0]||'นักเล่น'}`}<span className="title-dot">.</span></h1></div>
         </div>}
         {showSlideshow&&catalog&&<FeaturedSlideshow config={catalog.slideshow} games={catalog.games} disabled={busy||!connected} onSelectGame={openFeaturedGame} onNavigatePage={navigateTab}/>}
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
@@ -711,8 +713,7 @@ export default function Player(){
             balance={data?.member.balance??0} coinEnabled={coinEnabled} busy={busy} action={action}/>
           <PlayerAchievements games={catalog?.games} coinEnabled={coinEnabled} busy={busy} refreshKey={data} action={action}/>
         </>}
-        {tab==='collection'&&<><h2 className="subheading">ความสำเร็จของคุณ</h2><div className="player-achievements">{data?.achievements.map(a=><div className={`panel achievement-row ${a.unlocked?'':'locked'}`} key={a.id}><span className="achievement-medal"><Trophy size={28}/></span><div><h3>{a.name}</h3><p>{a.description}</p></div><Badge active={!!a.unlocked}>{a.unlocked?'ปลดล็อกแล้ว':'ยังไม่ปลดล็อก'}</Badge></div>)}</div><h2 className="subheading">ของสะสมของฉัน <small>{data?.inventory.length||0} ชิ้น</small></h2><div className="asset-grid">{data?.inventory.map(i=><article className="asset-card" key={i.id}><AssetArt type={i.asset?.type||'image'} color={i.asset?.color}/><div><h3>{i.asset?.name}</h3><p>{i.asset?.description}</p><a className="button secondary full-width" href={`/api/player/inventory/${i.id}/download`}><Download size={16}/>ดาวน์โหลด {assetTypes[i.asset?.type||'image']}</a></div></article>)}</div>{!data?.inventory.length&&<Empty title="คอลเลกชันแรกกำลังรอคุณ" description="เล่นเกมจบครั้งแรกเพื่อรับภาพวาด Forest Daydream"/>}</>}
-        {tab==='rewards'&&<><div className="rewards-intro"><h2>ของสะสมที่รอคุณอยู่</h2>{coinEnabled&&<Coin value={data?.member.balance||0}/>}</div>{!coinEnabled&&<p className="notice" role="status">พักการแลกรางวัลด้วย coin ชั่วคราว</p>}<div className="reward-grid">{catalog?.rewards.map(r=>{const asset=catalog.assets.find(a=>a.id===r.assetId);const owned=data?.inventory.some(i=>i.asset_id===r.assetId);return <article className="reward-card" key={r.id}><AssetArt type={asset?.type||'image'} color={r.color}/><div className="reward-card-content"><h3>{r.name}</h3><p>{r.description}</p><div className="reward-card-price"><Coin value={r.cost}/><span>เหลือ {num(r.stock)} ชิ้น</span></div><button className="button primary full-width" disabled={!coinEnabled||busy||owned||r.stock<1||(data?.member.balance||0)<r.cost} onClick={()=>void action(()=>api('/player/redeem',{rewardId:r.id,key:key()}),'แลกรางวัลแล้ว ดาวน์โหลดได้ในของสะสมของฉัน')}>{owned?'มีในคอลเลกชันแล้ว':r.stock<1?'รางวัลหมด':'แลกรางวัล'}</button></div></article>})}</div></>}
+        {(tab==='shop'||tab==='bag')&&catalog&&<PlayerShop key={tab} view={tab} games={catalog.games} balance={data?.member.balance??0} coinEnabled={coinEnabled} refreshPlayer={refresh}/>}
       <footer className="page-footer"><span>G&G BOARD · Every move brings us together.</span><span>Let’s play fair. Let’s play together.</span></footer>
     </main>
     </div>
