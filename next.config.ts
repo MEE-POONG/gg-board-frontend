@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 const backend = new URL(process.env.GG_BACKEND_URL || 'http://127.0.0.1:3005').origin;
 const admin = new URL(process.env.GG_ADMIN_ORIGIN || 'http://localhost:3005').origin;
 const backendPaths = [
+  '/webhooks/me-coin',
   '/api/auth/:path*',
   '/api/player/:path*',
   '/api/public/:path*',

@@ -19,7 +19,7 @@ import { FestivalContext, useFestival } from './Festival';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWallet from './PlayerWallet';
-import PlayerMeCoinWallet from './PlayerMeCoinWallet';
+import PlayerMeCoinWallet, { readMeCoinOrderId } from './PlayerMeCoinWallet';
 import PlayerShop from './PlayerShop';
 import PlayerMissions from './PlayerMissions';
 import PlayerAchievements from './PlayerAchievements';
@@ -51,7 +51,8 @@ function legacyFavorites(key:string){
   }catch{return [];}
 }
 export default function Player(){
-  const [catalog,setCatalog]=useState<Catalog|null>(null);const [account,setAccount]=useState<Account|null>(null);const [checkingSession,setCheckingSession]=useState(true);const [data,setData]=useState<PlayerState|null>(null);const [rooms,setRooms]=useState<Room[]>([]);const [room,setRoom]=useState<Room|null>(null);const [tab,setTab]=useState('games');const [openGameId,setOpenGameId]=useState<string|null>(null);const [toast,setToast]=useState<{message:string;error?:boolean}|null>(null);const [launch,setLaunch]=useState('');const [connected,setConnected]=useState(false);const [busy,setBusy]=useState(false);
+  const [meCoinReturnOrder]=useState(()=>readMeCoinOrderId(new URLSearchParams(location.search).get('mecoinOrder')));
+  const [catalog,setCatalog]=useState<Catalog|null>(null);const [account,setAccount]=useState<Account|null>(null);const [checkingSession,setCheckingSession]=useState(true);const [data,setData]=useState<PlayerState|null>(null);const [rooms,setRooms]=useState<Room[]>([]);const [room,setRoom]=useState<Room|null>(null);const [tab,setTab]=useState(meCoinReturnOrder?'wallet':'games');const [openGameId,setOpenGameId]=useState<string|null>(null);const [toast,setToast]=useState<{message:string;error?:boolean}|null>(null);const [launch,setLaunch]=useState('');const [connected,setConnected]=useState(false);const [busy,setBusy]=useState(false);
   const [socket,setSocket]=useState<Socket|null>(null);
   const playPage=useRef<string|null>(null);
   const [gameControl,setGameControl]=useState<{roomId:string;controlling:boolean}|null>(null);
@@ -566,11 +567,12 @@ export default function Player(){
     if(!account||navInitializedRef.current)return;
     navInitializedRef.current=true;
     try {
-      const root:NavHistoryState={ggNav:true,tab:'games',gameId:null};
+      const root:NavHistoryState={ggNav:true,tab:meCoinReturnOrder?'wallet':'games',gameId:null};
+      if(meCoinReturnOrder)setTab('wallet');
       window.history.replaceState(root,'');
       navStackRef.current=[root];
     }catch{}
-  },[account]);
+  },[account,meCoinReturnOrder]);
 
   useEffect(()=>{
     if(!account)return;
@@ -703,7 +705,7 @@ export default function Player(){
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='wallet'&&<div className="wallet-page">
-          <PlayerMeCoinWallet/>
+          <PlayerMeCoinWallet key={account.id} memberId={account.member_id??account.id} initialOrderId={meCoinReturnOrder}/>
           {data?.economy&&<PlayerWallet economy={data.economy} balance={data.member.balance} refresh={refresh}/>}
         </div>}
         {playing&&room?.status==='playing'&&gameControl?.roomId===room.id&&!controllingRoom&&<div className="notice" role="status">

@@ -52,9 +52,16 @@
 .me-coin-package,
 .me-coin-package-placeholder { min-height:62px; border:1px solid var(--line); border-radius:10px; }
 .me-coin-package { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; }
-.me-coin-package > div { min-width:0; overflow-wrap:anywhere; }
+.me-coin-package > span { min-width:0; flex:1; overflow-wrap:anywhere; }
 .me-coin-package small { display:block; color:var(--muted); }
 .me-coin-package-placeholder { display:block; background:var(--line); }
+.me-coin-package-form,.me-coin-order { display:grid; gap:10px; }
+.me-coin-package-choice { cursor:pointer; }
+.me-coin-package-choice:has(:checked) { border-color:var(--green); }
+.me-coin-package-choice > input { width:18px; height:18px; padding:0; margin:0; flex-shrink:0; }
+.me-coin-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.me-coin-order { padding:12px; border:1px solid var(--line); border-radius:10px; }
+.me-coin-order p { margin:0; }
 .role-select { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
 .game-build { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
 .game-build span { flex:1; overflow-wrap:anywhere; font-size:.85rem; }
