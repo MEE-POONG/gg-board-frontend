@@ -75,7 +75,7 @@ function TopupDialog({config,coinEnabled,refresh,onClose}:Props & {onClose:()=>v
   }
 
   return <Dialog title="เติม coin ผ่าน QR" onClose={()=>{if(!busy)onClose();}}>
-    {config?.mode!=='demo'?<p className="notice">การเติมผ่าน QR จะเปิดเมื่อเชื่อมต่อ Me-Coin เรียบร้อย คุณส่งคำขอเติม coin จากหน้ากระเป๋าได้</p>:<>
+    {config?.mode!=='demo'?<p className="notice">การเติม G&G Coin ผ่าน QR ยังไม่เปิดให้บริการ คุณส่งคำขอเติม G&G Coin จากหน้ากระเป๋าได้</p>:<>
       <p className="notice">โหมดทดสอบ · QR นี้ใช้จำลองการชำระเท่านั้น</p>
       {error&&<p className="form-error" role="alert">{error}</p>}
       {checkout?<div className="wallet-qr-step">

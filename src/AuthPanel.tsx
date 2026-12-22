@@ -36,7 +36,11 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
   const [email,setEmail] = useState('');
   const [rememberMe,setRememberMe] = useState(true);
   const [showPassword,setShowPassword] = useState(false);
-  useEffect(()=>setShowPassword(false),[mode]);
+  const [showConfirmPassword,setShowConfirmPassword] = useState(false);
+  useEffect(()=>{
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+  },[mode]);
   const [challengeId,setChallengeId] = useState('');
   const [reference,setReference] = useState('');
   const [error,setError] = useState(() => googleFeedback.get(googleResult || '') || failure);
@@ -122,13 +126,23 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
           <div className="auth-input">
             <LockKeyhole size={18} aria-hidden="true"/>
             <input id="auth-password" type={showPassword?'text':'password'} name="password" minLength={mode === 'login' ? 1 : 8} required maxLength={200} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}/>
-            <button type="button" aria-label={showPassword?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน'} onClick={()=>setShowPassword(value=>!value)}>
-              {showPassword?<EyeOff size={18}/>:<Eye size={18}/>}
+            <button type="button" aria-controls="auth-password" aria-label={showPassword?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน'} onClick={()=>setShowPassword(value=>!value)}>
+              {showPassword?<EyeOff size={18} aria-hidden="true"/>:<Eye size={18} aria-hidden="true"/>}
             </button>
           </div>
           {mode !== 'login' && <small>อย่างน้อย 8 ตัวอักษร</small>}
         </div>}
-        {(mode === 'register' || mode === 'change-password') && <label>ยืนยันรหัสผ่าน<input type="password" name="confirm" minLength={8} maxLength={200} autoComplete="new-password" required/></label>}
+        {mode === 'register' && <label>ยืนยันรหัสผ่าน<input type="password" name="confirm" minLength={8} maxLength={200} autoComplete="new-password" required/></label>}
+        {mode === 'change-password' && <div className="auth-password">
+          <label htmlFor="auth-confirm-password">ยืนยันรหัสผ่าน</label>
+          <div className="auth-input">
+            <LockKeyhole size={18} aria-hidden="true"/>
+            <input id="auth-confirm-password" type={showConfirmPassword?'text':'password'} name="confirm" minLength={8} maxLength={200} autoComplete="new-password" required/>
+            <button type="button" aria-controls="auth-confirm-password" aria-label={showConfirmPassword?'ซ่อนรหัสผ่านยืนยัน':'แสดงรหัสผ่านยืนยัน'} onClick={()=>setShowConfirmPassword(value=>!value)}>
+              {showConfirmPassword?<EyeOff size={18} aria-hidden="true"/>:<Eye size={18} aria-hidden="true"/>}
+            </button>
+          </div>
+        </div>}
         {mode === 'register' && player && <label>รหัสผู้แนะนำ (ถ้ามี)<input name="referralCode" defaultValue={referral} maxLength={80}/></label>}
         {(mode === 'verify-email' || mode === 'verify-reset') && <label>รหัสยืนยันจากอีเมล<input name="code" aria-label="รหัสยืนยัน 6 หลัก" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus/>{reference&&<small>อ้างอิง {reference} · รหัสมีอายุ 10 นาที</small>}</label>}
         {mode === 'login' && (

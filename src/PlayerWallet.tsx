@@ -30,7 +30,7 @@ export default function PlayerWallet({ economy, balance, refresh }: {
     finally{setBusy(false)}
   }
   return <section className="wallet-page">
-    <div className="wallet-total"><span>{coinEnabled?'ยอดพร้อมใช้':'ยอดคงเหลือ'}<strong>{num(balance)} <small>coin</small></strong></span></div>
+    <div className="wallet-total"><span>{coinEnabled?'ยอด G&G Coin พร้อมใช้':'ยอด G&G Coin คงเหลือ'}<strong>{num(balance)} <small>G&G Coin</small></strong></span></div>
     <PlayerQrTopup config={economy.qrTopup} coinEnabled={coinEnabled} refresh={refresh}/>
     {feedback&&<p className="notice" role="status">{feedback}</p>}{error&&<p className="error-banner" role="alert">{error}</p>}
     {!coinEnabled&&<p className="notice" role="status">ระบบ coin ปิดให้บริการชั่วคราว คุณยังตรวจสอบยอดคงเหลือและประวัติได้</p>}
