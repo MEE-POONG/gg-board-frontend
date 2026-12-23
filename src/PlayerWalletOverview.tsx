@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Coins, Wallet } from 'lucide-react';
 import type { Ledger, MemberEconomy } from './types';
 import PlayerWallet from './PlayerWallet';
+import PlayerMeCoinGameWallet from './PlayerMeCoinGameWallet';
 import PlayerMeCoinWallet from './PlayerMeCoinWallet';
 
 export type WalletKind = 'gg-coin' | 'me-coin';
@@ -29,7 +30,7 @@ export default function PlayerWalletOverview({ memberId, kind, onKind, initialOr
       <button type="button" aria-pressed={kind==='me-coin'} aria-controls="player-me-coin-wallet"
         onClick={()=>{onKind('me-coin');setOpenedMeCoin(true);}}>
         <Wallet size={20} aria-hidden="true"/>
-        <span><strong>Me Coin</strong><small>ซื้อแพ็กเกจเข้าบัญชี Me Coin</small></span>
+        <span><strong>Me Coin</strong><small>ดูข้อมูลกระเป๋าและแพ็กเกจ</small></span>
       </button>
     </nav>
     <div id="player-gg-wallet" hidden={kind!=='gg-coin'}>
@@ -45,7 +46,10 @@ export default function PlayerWalletOverview({ memberId, kind, onKind, initialOr
       </section>}
     </div>
     <div id="player-me-coin-wallet" hidden={kind!=='me-coin'}>
-      {openedMeCoin&&<PlayerMeCoinWallet memberId={memberId} initialOrderId={initialOrderId}/>}
+      {openedMeCoin&&<div className="wallet-page">
+        <PlayerMeCoinGameWallet/>
+        <PlayerMeCoinWallet memberId={memberId} initialOrderId={initialOrderId}/>
+      </div>}
     </div>
   </div>;
 }

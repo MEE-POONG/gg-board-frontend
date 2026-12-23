@@ -92,6 +92,14 @@
 .wallet-qr-image { display:block; margin-inline:auto; max-width:100%; height:auto; background:#fff; image-rendering:pixelated; }
 .wallet-qr-open .button { justify-content:flex-start; text-align:left; white-space:normal; }
 .wallet-qr-reference { display:block; overflow-wrap:anywhere; }
+.me-coin-game-wallet-heading { flex-wrap:wrap; gap:8px; }
+.me-coin-game-wallet { display:grid; gap:12px; }
+.me-coin-game-wallet > p { margin:0; }
+.me-coin-game-wallet > .button { justify-self:start; }
+.me-coin-game-balance { margin:0; }
+.me-coin-game-balance dt { color:var(--muted); }
+.me-coin-game-balance dd { margin:2px 0 0; overflow-wrap:anywhere; }
+.me-coin-game-balance strong { font-size:1.5rem; }
 .me-coin-wallet-content { display:grid; gap:14px; }
 .me-coin-wallet-content > .button { justify-self:start; }
 .me-coin-package-list { display:grid; gap:8px; list-style:none; margin:0; padding:0; }

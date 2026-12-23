@@ -20,7 +20,7 @@ const orderStatusLabel = {
   creating:'กำลังเปิดรายการ',
   awaiting_confirmation:'รอยืนยันบัญชี Me Coin',
   awaiting_payment:'รอยืนยันการชำระ',
-  completed:'เติมเหรียญเข้ากระเป๋า Me Coin แล้ว',
+  completed:'เติมเหรียญเข้ากระเป๋า Me Coin ส่วนตัวแล้ว',
   failed:'ชำระไม่สำเร็จ',
   expired:'รายการหมดอายุ',
   cancelled:'ยกเลิกรายการแล้ว',
@@ -255,9 +255,9 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
   }
 
   return <section className="panel settings-panel" aria-labelledby="me-coin-wallet-title">
-    <div className="panel-heading"><h2 id="me-coin-wallet-title">เติมเข้ากระเป๋า Me Coin</h2></div>
+    <div className="panel-heading"><h2 id="me-coin-wallet-title">เติมเข้ากระเป๋า Me Coin ส่วนตัว</h2></div>
     <div className="settings-content me-coin-wallet-content">
-      <p>ตรวจยอด Copper และยืนยันชำระด้วยบัญชี Me Coin ของคุณ</p>
+      <p>เลือกแพ็กเกจและยืนยันชำระบน Me Coin เพื่อรับ Copper เข้าบัญชีส่วนตัวของคุณ</p>
       <a className="button secondary" href={walletUrl} target="_blank" rel="noopener noreferrer">
         ดูยอดและประวัติบน Me Coin<ExternalLink size={16} aria-hidden="true"/>
       </a>
