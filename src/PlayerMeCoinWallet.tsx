@@ -5,7 +5,7 @@ import { api, ApiError, date, key } from './lib';
 const walletUrl = 'https://me-coins.me-prompt-technology.com/wallet/me-coins';
 const checkoutPortalOrigin = process.env.NEXT_PUBLIC_ME_COIN_PORTAL_ORIGIN || new URL(walletUrl).origin;
 const amountFormat = new Intl.NumberFormat('th-TH');
-const previewCount = 2;
+const previewCount = 3;
 const checkoutPath = '/player/me-coin/orders';
 
 type MeCoinPackage = {code:string;name:string;coinCopper:string;bonusCopper:string;priceSatang:string};
@@ -61,6 +61,19 @@ function packageCopper(pack:MeCoinPackage) {
   return BigInt(pack.coinCopper)+BigInt(pack.bonusCopper);
 }
 
+function packageBaseRate(pack:MeCoinPackage) {
+  const price=BigInt(pack.priceSatang);
+  const hundredths=(BigInt(pack.coinCopper)*10_000n+price/2n)/price;
+  const fraction=String(hundredths%100n).padStart(2,'0').replace(/0+$/,'');
+  return amountFormat.format(hundredths/100n)+(fraction?`.${fraction}`:'');
+}
+
+function walletPackageUrl(code:string) {
+  const url=new URL(walletUrl);
+  url.searchParams.set('package',code);
+  return url.href;
+}
+
 function pendingOrder(status:OrderStatus) {
   return status==='creating'||status==='awaiting_confirmation'||status==='awaiting_payment';
 }
@@ -77,6 +90,7 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
 }) {
   const [catalog,setCatalog] = useState<MeCoinCatalog|null>(null);
   const [catalogFailed,setCatalogFailed] = useState(false);
+  const [catalogRevision,setCatalogRevision] = useState(0);
   const [showAll,setShowAll] = useState(false);
   const [selectedCode,setSelectedCode] = useState('');
   const [placing,setPlacing] = useState(false);
@@ -99,10 +113,10 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
   useEffect(()=>{
     let active=true;
     void api<MeCoinCatalog>('/player/me-coin')
-      .then(result=>{if(active)setCatalog(result);})
+      .then(result=>{if(active){setCatalog(result);setCatalogFailed(false);}})
       .catch(()=>{if(active)setCatalogFailed(true);});
     return ()=>{active=false;};
-  },[]);
+  },[catalogRevision]);
 
   useEffect(()=>()=>{submitting.current=null;},[]);
 
@@ -171,9 +185,15 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
       if(url)window.location.assign(url);
       else if(result.order.status==='awaiting_confirmation')setCheckoutError('ลิงก์ยืนยันรายการ Me Coin ไม่ถูกต้อง');
     } catch(err) {
-      if(submitting.current===task)setCheckoutError(err instanceof ApiError&&err.status<500
-        ? err.message
-        : 'เปิดรายการ Me Coin ไม่สำเร็จ กรุณาลองอีกครั้ง');
+      if(submitting.current===task){
+        setCheckoutError(err instanceof ApiError&&err.status<500
+          ? err.message
+          : 'เปิดรายการ Me Coin ไม่สำเร็จ กรุณาลองอีกครั้ง');
+        if(err instanceof ApiError&&err.status===409){
+          setSelectedCode('');
+          setCatalogRevision(value=>value+1);
+        }
+      }
     } finally {
       if(submitting.current===task){submitting.current=null;setPlacing(false);}
     }
@@ -186,46 +206,56 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
     offers=<>
         <p className="muted" role="status">กำลังโหลดแพ็กเกจ Me Coin…</p>
         <div className="me-coin-package-list" aria-hidden="true">
-          <span className="me-coin-package-placeholder"/><span className="me-coin-package-placeholder"/>
+          {Array.from({length:previewCount},(_,index)=><span key={index} className="me-coin-package-placeholder"/>)}
         </div>
     </>;
   }else if(!catalog.packages.length){
     offers=<p className="muted" role="status">ยังไม่มีแพ็กเกจให้แสดง</p>;
   }else{
-    const packages=showAll?catalog.packages:catalog.packages.slice(0,previewCount);
+    const packages=showAll?catalog.packages:catalog.packages.filter((pack,index)=>index<previewCount||pack.code===selectedCode);
     offers=<form className="me-coin-package-form" onSubmit={startCheckout}>
       {checkoutAvailable&&<p role="status">Sandbox · ยืนยันบัญชีและชำระเงินทดสอบบน Me Coin</p>}
-      <ul id={packageListId} className="me-coin-package-list" aria-label="แพ็กเกจ Me Coin">
-        {packages.map(pack=>{
-          const bonus=BigInt(pack.bonusCopper);
-          const total=packageCopper(pack);
-          const info=<><span><strong>{pack.name}</strong><small>{amountFormat.format(total)} Copper{bonus>0n&&` (รวมโบนัส ${amountFormat.format(bonus)} Copper)`}</small></span>
-            <strong>{formatPrice(BigInt(pack.priceSatang))}</strong></>;
-          return <li key={pack.code}>
-            {checkoutAvailable?<label className="me-coin-package me-coin-package-choice">
+      <fieldset className="me-coin-package-options" disabled={placing}>
+        <legend>เลือกแพ็กเกจ Me Coin</legend>
+        <ul id={packageListId} className="me-coin-package-list">
+          {packages.map(pack=>{
+            const bonus=BigInt(pack.bonusCopper);
+            const total=packageCopper(pack);
+            return <li key={pack.code}><label className="me-coin-package me-coin-package-choice">
               <input type="radio" name="meCoinPackage" value={pack.code} checked={selectedCode===pack.code}
-                onChange={()=>setSelectedCode(pack.code)} disabled={placing}/>{info}
-            </label>:<div className="me-coin-package">{info}</div>}
-          </li>;
-        })}
-      </ul>
-      {checkoutAvailable&&selected&&<p className="muted">แพ็กเกจที่เลือก {selected.name} · {formatPrice(BigInt(selected.priceSatang))} · {amountFormat.format(packageCopper(selected))} Copper</p>}
-      <div className="me-coin-actions">
-        {catalog.packages.length>previewCount&&<button type="button" className="button secondary" aria-expanded={showAll}
-          aria-controls={packageListId} onClick={()=>setShowAll(value=>!value)}>{showAll?'แสดงน้อยลง':'ดูแพ็กเกจทั้งหมด'}</button>}
-        {checkoutAvailable&&<button type="submit" className="button primary" disabled={!selected||placing}>
+                onChange={()=>{setSelectedCode(pack.code);setCheckoutError('');}}/>
+              <span><strong>{pack.name}</strong><small>{amountFormat.format(total)} Copper{bonus>0n&&` (รวมโบนัส ${amountFormat.format(bonus)} Copper)`}</small></span>
+              <strong>{formatPrice(BigInt(pack.priceSatang))}</strong>
+            </label></li>;
+          })}
+        </ul>
+      </fieldset>
+      {catalog.packages.length>previewCount&&<button type="button" className="button secondary" aria-expanded={showAll}
+        aria-controls={packageListId} onClick={()=>setShowAll(value=>!value)}>{showAll?'แสดงน้อยลง':`ดูทั้ง ${catalog.packages.length} แพ็กเกจ`}</button>}
+      {selected&&<div className="me-coin-package-summary" aria-live="polite">
+        <strong>{selected.name}</strong>
+        <dl>
+          <div><dt>ยอดชำระ</dt><dd>{formatPrice(BigInt(selected.priceSatang))}</dd></div>
+          <div><dt>โบนัส</dt><dd>{amountFormat.format(BigInt(selected.bonusCopper))} Copper</dd></div>
+          <div><dt>ได้รับทั้งหมด</dt><dd>{amountFormat.format(packageCopper(selected))} Copper</dd></div>
+        </dl>
+        <small>฿1 เท่ากับ {packageBaseRate(selected)} Copper ก่อนโบนัส</small>
+      </div>}
+      {checkoutAvailable
+        ? <button type="submit" className="button primary" disabled={!selected||placing}>
           {placing?'กำลังเปิดรายการ…':'เริ่มเติม Me Coin'}
-        </button>}
-      </div>
-      {checkoutError&&<p className="form-error" role="alert">{checkoutError}</p>}
+        </button>
+        : selected?<a className="button primary" href={walletPackageUrl(selected.code)} target="_blank" rel="noopener noreferrer">
+          ไปเติมแพ็กเกจนี้บน Me Coin<ExternalLink size={16} aria-hidden="true"/>
+        </a>:<button type="button" className="button primary" disabled>ไปเติมแพ็กเกจนี้บน Me Coin</button>}
     </form>;
   }
 
   return <section className="panel settings-panel" aria-labelledby="me-coin-wallet-title">
     <div className="panel-heading"><h2 id="me-coin-wallet-title">กระเป๋า Me Coin</h2></div>
     <div className="settings-content me-coin-wallet-content">
-      <p>เปิดกระเป๋าทางการเพื่อดูยอด เลือกแพ็กเกจ และเติมเหรียญเข้าบัญชี Me Coin ของคุณ ส่วนเกมใช้ G&G Coin แยกต่างหาก</p>
-      <a className="button primary" href={walletUrl} target="_blank" rel="noopener noreferrer">
+      <p>เลือกแพ็กเกจเพื่อเติมเหรียญเข้าบัญชี Me Coin ของคุณ เกมใช้ยอด G&G Coin แยกกัน</p>
+      <a className="button secondary" href={walletUrl} target="_blank" rel="noopener noreferrer">
         เปิดกระเป๋า Me Coin<ExternalLink size={16} aria-hidden="true"/>
       </a>
       {orderId&&<section className="me-coin-order" aria-labelledby="me-coin-order-title">
@@ -243,6 +273,7 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
         </div>
       </section>}
       {offers}
+      {checkoutError&&<p className="form-error" role="alert">{checkoutError}</p>}
     </div>
   </section>;
 }

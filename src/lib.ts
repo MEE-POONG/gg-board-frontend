@@ -3,8 +3,13 @@ export class ApiError extends Error {
 }
 export async function api<T = unknown>(url:string,body?:unknown,method=body?'POST':'GET'):Promise<T> {
   const response=await fetch(`/api${url}`,{method,credentials:'same-origin',headers:body instanceof FormData?undefined:body?{'Content-Type':'application/json'}:undefined,body:body instanceof FormData?body:body?JSON.stringify(body):undefined});
-  const data=await response.json();
-  if(!response.ok) throw new ApiError(response.status, data.error || 'ดำเนินการไม่สำเร็จ กรุณาลองใหม่');
+  const data=await response.json().catch(()=>{
+    const message=response.status>=500
+      ? 'ระบบหลังบ้านขัดข้องชั่วคราว กรุณาลองใหม่'
+      : 'ระบบตอบกลับข้อมูลไม่ถูกต้อง กรุณาลองใหม่';
+    throw new ApiError(response.status,message);
+  });
+  if(!response.ok) throw new ApiError(response.status, data?.error || 'ดำเนินการไม่สำเร็จ กรุณาลองใหม่');
   return data;
 }
 export const num=(n:number)=>new Intl.NumberFormat('en-US').format(n);
