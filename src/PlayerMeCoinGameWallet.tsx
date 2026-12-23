@@ -57,19 +57,22 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
   }, [requestWallet]);
   const refreshBalance = useCallback(() => { void requestWallet('load', true); }, [requestWallet]);
 
-  if (wallet?.status === 'disabled') return null;
-  if (!wallet && !error) return <span className="sr-only" role="status">กำลังตรวจสอบกระเป๋า Me Coin สำหรับเกม</span>;
+  const disabled = wallet?.status === 'disabled';
+  const ready = wallet?.status === 'ready';
+  const canTopup = ready && wallet.topupAvailable === true;
 
   return <section className="panel settings-panel" aria-labelledby={titleId}>
     <div className="panel-heading me-coin-game-wallet-heading">
       <h2 id={titleId}>กระเป๋า Me Coin สำหรับเกม</h2>
-      <span className="badge">Sandbox</span>
+      {wallet && <span className="badge">{disabled ? 'รอเปิดใช้งาน' : 'Sandbox'}</span>}
     </div>
     <div className="settings-content me-coin-game-wallet">
-      {wallet?.status === 'ready' && <dl className="me-coin-game-balance" aria-live="polite">
+      {disabled && <p className="muted" role="status">ระบบเติม Me Coin เข้ากระเป๋าเกมกำลังเตรียมเปิดให้บริการ</p>}
+      {ready && <dl className="me-coin-game-balance" aria-live="polite">
         <dt>ยอดกระเป๋าทดลอง</dt>
         <dd><strong>{copperFormat.format(BigInt(wallet.balanceCopper))}</strong> Copper</dd>
       </dl>}
+      {ready && !canTopup && <p className="muted" role="status">เปิดกระเป๋าทดลองแล้ว ระบบเติมเข้ากระเป๋าเกมยังไม่พร้อมใช้งาน</p>}
       {wallet?.status === 'not_created' && <p>เปิดกระเป๋าทดลองด้วยบัญชี G&amp;G BOARD ที่คุณเข้าสู่ระบบอยู่</p>}
       {!wallet && pending === 'load' && <div className="wallet-skeleton" aria-hidden="true" />}
       {error && !pending && <p className="form-error" role="alert">{error}</p>}
@@ -80,11 +83,11 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
         ? <button type="button" className="button primary" disabled={Boolean(pending)} onClick={() => void requestWallet('open')}>
           {pending === 'open' ? 'กำลังเปิดกระเป๋า…' : 'เปิดกระเป๋าทดลอง'}
         </button>
-        : <button type="button" className="button secondary small" disabled={Boolean(pending)} onClick={() => void requestWallet('load')}>
+        : (ready || error) && <button type="button" className="button secondary small" disabled={Boolean(pending)} onClick={() => void requestWallet('load')}>
           {pending ? 'กำลังโหลด…' : wallet?.status === 'ready' ? 'อัปเดตยอด' : 'โหลดใหม่'}
         </button>}
-      {wallet?.status === 'ready' && <PlayerMeCoinGameTopups memberId={memberId} initialTopupId={initialTopupId}
-        available={wallet.topupAvailable === true} catalog={catalog} onBalanceChanged={refreshBalance} />}
+      {ready && <PlayerMeCoinGameTopups memberId={memberId} initialTopupId={initialTopupId}
+        available={canTopup} catalog={catalog} onBalanceChanged={refreshBalance} />}
     </div>
   </section>;
 }

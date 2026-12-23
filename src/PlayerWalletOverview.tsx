@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Coins, Wallet } from 'lucide-react';
 import type { Ledger, MemberEconomy } from './types';
 import PlayerWallet from './PlayerWallet';
@@ -33,20 +33,26 @@ export default function PlayerWalletOverview({ memberId, kind, onKind, initialOr
   refresh: () => Promise<void>;
 }) {
   const [openedMeCoin, setOpenedMeCoin] = useState(kind === 'me-coin');
+  useEffect(() => {
+    if (kind === 'me-coin') setOpenedMeCoin(true);
+  }, [kind]);
 
   return <div className="wallet-page">
     <nav className="wallet-kind-switch" aria-label="เลือกกระเป๋า">
+      <button type="button" aria-pressed={kind==='me-coin'} aria-controls="player-me-coin-wallet"
+        onClick={()=>onKind('me-coin')}>
+        <Wallet size={20} aria-hidden="true"/>
+        <span><strong>Me Coin</strong><small>กระเป๋าเกมและแพ็กเกจเติมเหรียญ</small></span>
+      </button>
       <button type="button" aria-pressed={kind==='gg-coin'} aria-controls="player-gg-wallet"
         onClick={()=>onKind('gg-coin')}>
         <Coins size={20} aria-hidden="true"/>
-        <span><strong>G&amp;G Coin</strong><small>ใช้เล่นเกมและซื้อไอเท็ม</small></span>
-      </button>
-      <button type="button" aria-pressed={kind==='me-coin'} aria-controls="player-me-coin-wallet"
-        onClick={()=>{onKind('me-coin');setOpenedMeCoin(true);}}>
-        <Wallet size={20} aria-hidden="true"/>
-        <span><strong>Me Coin</strong><small>ดูข้อมูลกระเป๋าและแพ็กเกจ</small></span>
+        <span><strong>G&amp;G Coin</strong><small>ยอดเกมและประวัติรายการเดิม</small></span>
       </button>
     </nav>
+    <div id="player-me-coin-wallet" hidden={kind!=='me-coin'}>
+      {(kind==='me-coin' || openedMeCoin)&&<OpenedMeCoinWallet memberId={memberId} initialOrderId={initialOrderId} initialGameTopupId={initialGameTopupId}/>}
+    </div>
     <div id="player-gg-wallet" hidden={kind!=='gg-coin'}>
       {data ? <PlayerWallet {...data} refresh={refresh} active={kind==='gg-coin'}/> : loadError ? (
         <section className="panel settings-content wallet-load-error">
@@ -58,9 +64,6 @@ export default function PlayerWalletOverview({ memberId, kind, onKind, initialOr
         <div className="wallet-skeleton wallet-skeleton-balance" aria-hidden="true"/>
         <div className="wallet-skeleton" aria-hidden="true"/>
       </section>}
-    </div>
-    <div id="player-me-coin-wallet" hidden={kind!=='me-coin'}>
-      {openedMeCoin&&<OpenedMeCoinWallet memberId={memberId} initialOrderId={initialOrderId} initialGameTopupId={initialGameTopupId}/>}
     </div>
   </div>;
 }

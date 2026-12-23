@@ -58,7 +58,7 @@ export default function Player(){
     const orderId = readMeCoinOrderId(params.get('mecoinOrder'));
     const gameTopupId = readMeCoinGameTopupId(params.get('mecoinGameTopup'));
     const wallet = params.get('wallet');
-    const kind:WalletKind = orderId || gameTopupId || wallet==='me-coin' ? 'me-coin' : 'gg-coin';
+    const kind:WalletKind = !orderId && !gameTopupId && wallet==='gg-coin' ? 'gg-coin' : 'me-coin';
     return {orderId,gameTopupId,kind,open: Boolean(orderId||gameTopupId)||wallet==='gg-coin'||wallet==='me-coin'};
   });
   const [walletKind,setWalletKind]=useState(walletRoute.kind);
@@ -481,10 +481,11 @@ export default function Player(){
     }catch{}
   },[]);
 
-  const navigateTab=useCallback((nextTab:string)=>{
+  const navigateTab=useCallback((nextTab:string,walletDestination:WalletKind='me-coin')=>{
     const gameId=nextTab==='games'?(roomRef.current?.gameId??watchingRef.current?.gameId??openGameIdRef.current):null;
     if(nextTab==='results')void refresh();
     const destination=nextTab==='collection'?'bag':nextTab==='rewards'?'shop':nextTab;
+    if(destination==='wallet')setWalletKind(walletDestination);
     setTab(destination);
     pushNav(destination,gameId);
   },[pushNav,refresh]);
@@ -698,8 +699,7 @@ export default function Player(){
   const inGameView=playing&&Boolean(openGameId||room||watching);
   const showSlideshow=playing&&!room&&!watching&&!openGameId&&Boolean(catalog?.slideshow?.enabled&&catalog.slideshow.items.length);
   function openGgWallet() {
-    setWalletKind('gg-coin');
-    navigateTab('wallet');
+    navigateTab('wallet','gg-coin');
   }
   return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${sidebarCollapsed?' sidebar-collapsed':''}${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<button type="button" className="player-wallet-balance-shortcut" aria-label={`ดูกระเป๋า G&G Coin ยอด ${data.member.balance.toLocaleString('th-TH')}`} onClick={openGgWallet}><Coin value={data.member.balance}/></button>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
