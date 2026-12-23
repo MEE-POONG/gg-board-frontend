@@ -31,7 +31,7 @@ const paymentMessages = {
   available: 'สแกน PromptPay QR และตรวจผลในหน้านี้ Me Coin ใช้อีเมลจากบัญชี G&G BOARD เพื่อดำเนินการชำระเงิน',
   checking: 'กำลังตรวจสอบช่องทางชำระเงิน…',
   paused: 'พักการเติม G&G Coin ชั่วคราว',
-  unavailable: 'ช่องทางชำระแพ็กเกจบน G&G BOARD ยังไม่พร้อมใช้งาน กรุณาอัปเดตสถานะกระเป๋าแล้วลองอีกครั้ง',
+  unavailable: 'ระบบชำระผ่าน PromptPay ยังไม่พร้อมใช้งาน',
 };
 
 export function readMeCoinGameTopupId(value: string | null) {
@@ -114,6 +114,7 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, payme
   const focusOrder = useRef(false);
   const orderHeading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
+  const paymentNoteId = useId();
   const attemptKey = `gg-me-coin-game-topup:${memberId}`;
   const currentResult = result?.order.externalReference === orderId ? result : null;
   const order = currentResult?.order;
@@ -121,6 +122,10 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, payme
   const available = paymentState === 'available';
   const waitingForOrder = checking || Boolean(orderId && (!order || order.status === 'creating' || order.status === 'pending'));
   const expiresAt = currentResult?.qrExpiresAt ?? order?.expiresAt ?? null;
+  const busyReason = placing ? 'กำลังเปิดรายการชำระกับ Me Coin'
+    : checking ? 'กำลังตรวจผลรายการเติมเดิม'
+    : waitingForOrder ? 'รอผลรายการเติมเดิมก่อนสร้าง QR ใหม่' : null;
+  const canRetryCapability = !busyReason && (paymentState === 'unavailable' || paymentState === 'checking');
 
   useEffect(() => () => { submitting.current = null; }, []);
 
@@ -256,13 +261,25 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, payme
         </button>
       </div>
     </section>}
-    <p className="muted" role="status">{paymentMessages[paymentState]}</p>
+    {available && <p className="muted">{paymentMessages.available}</p>}
     <MeCoinPackages key={catalog.revision} catalog={catalog} legend="เลือกแพ็กเกจเติม G&G Coin"
       recipient={linked ? 'ยอดร่วม G&G Coin และ Me Coin' : 'กระเป๋า G&G Coin'} disabled={placing || waitingForOrder}
       onSubmit={available ? startTopup : undefined} onSelect={() => setCheckoutError('')}
-      actions={selected => <button type="submit" className="button primary" disabled={!available || !selected || placing || waitingForOrder}>
-        {placing ? 'กำลังสร้าง QR…' : 'สร้าง PromptPay QR'}
-      </button>}/>
+      actions={selected => {
+        const disabledReason = busyReason ?? (!available ? paymentMessages[paymentState]
+          : !selected ? 'เลือกแพ็กเกจก่อนสร้าง QR' : null);
+        return <div className="me-coin-package-actions">
+          {disabledReason && <p id={paymentNoteId} className="muted" role="status">{disabledReason}</p>}
+          <div className="me-coin-actions">
+            <button type="submit" className="button primary" disabled={Boolean(disabledReason)}
+              aria-describedby={disabledReason ? paymentNoteId : undefined}>
+              {placing ? 'กำลังสร้าง QR…' : 'สร้าง PromptPay QR'}
+            </button>
+            {canRetryCapability && <button type="button" className="button secondary small" disabled={paymentState === 'checking'}
+              onClick={onBalanceChanged}>ตรวจช่องทางชำระอีกครั้ง</button>}
+          </div>
+        </div>;
+      }}/>
     {checkoutError && <p className="form-error" role="alert">{checkoutError}</p>}
   </>;
 }

@@ -92,6 +92,8 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
   const linked = ready && wallet.linkStatus === 'linked';
   const paymentState = !coinEnabled ? 'paused' : pending ? 'checking'
     : ready && !error && wallet.topupAvailable === true ? 'available' : 'unavailable';
+  const checkoutShowsRefresh = (paymentState === 'unavailable' || paymentState === 'checking') &&
+    !catalog.failed && catalog.data?.catalogStatus === 'ready' && catalog.data.packages.length > 0;
   const historyOrigin = linked ? readSandboxPortalOrigin()
     : !unified && wallet && !error ? personalHistoryOrigin : null;
 
@@ -119,7 +121,7 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
         ? <button type="button" className="button primary" disabled={Boolean(pending)} onClick={() => void requestWallet('open')}>
           {pending === 'open' ? 'กำลังเปิดกระเป๋า…' : 'เปิดกระเป๋าทดลอง'}
         </button>
-        : (wallet || error) && <button type="button" className="button secondary small" disabled={Boolean(pending)} onClick={refreshBalance}>
+        : !checkoutShowsRefresh && (wallet || error) && <button type="button" className="button secondary small" disabled={Boolean(pending)} onClick={refreshBalance}>
           {pending ? 'กำลังโหลด…' : 'อัปเดตสถานะกระเป๋า'}
         </button>}
       {ready && wallet.linkStatus === 'unlinked' && <PlayerMeCoinGameWalletLink onLinked={applyLinkedWallet}
