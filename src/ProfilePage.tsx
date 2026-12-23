@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { Camera, Check, KeyRound, LogOut, Mail, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { api } from './lib';
 import { Avatar } from './ui';
+import PasswordInput from './PasswordInput';
 import type { Account } from './types';
 import './profile.css';
 
@@ -30,6 +31,7 @@ export default function ProfilePage({ account, player, onAccountUpdated, onLogou
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [passwordSaved, setPasswordSaved] = useState(false);
+  const [passwordFormVersion, setPasswordFormVersion] = useState(0);
 
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -134,6 +136,7 @@ export default function ProfilePage({ account, player, onAccountUpdated, onLogou
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setPasswordFormVersion(version => version + 1);
       setPasswordSaved(true);
       onNotify?.('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
     } catch (err) {
@@ -296,57 +299,48 @@ export default function ProfilePage({ account, player, onAccountUpdated, onLogou
               บัญชีทดลองในโหมดพัฒนาไม่สามารถเปลี่ยนรหัสผ่านได้
             </div>
           ) : (
-            <form className="profile-form" onSubmit={e => void savePassword(e)}>
-              <label>
-                <span>รหัสผ่านปัจจุบัน</span>
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={e => {
-                    setCurrentPassword(e.target.value);
-                    setPasswordSaved(false);
-                    if (passwordError) setPasswordError('');
-                  }}
-                  required
-                  maxLength={200}
-                  autoComplete="current-password"
-                />
-              </label>
+            <form key={passwordFormVersion} className="profile-form" onSubmit={e => void savePassword(e)}>
+              <PasswordInput
+                label="รหัสผ่านปัจจุบัน"
+                value={currentPassword}
+                onChange={e => {
+                  setCurrentPassword(e.target.value);
+                  setPasswordSaved(false);
+                  if (passwordError) setPasswordError('');
+                }}
+                required
+                maxLength={200}
+                autoComplete="current-password"
+              />
 
-              <label>
-                <span>รหัสผ่านใหม่</span>
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={e => {
-                    setNewPassword(e.target.value);
-                    setPasswordSaved(false);
-                    if (passwordError) setPasswordError('');
-                  }}
-                  required
-                  minLength={8}
-                  maxLength={200}
-                  autoComplete="new-password"
-                />
-                <small>อย่างน้อย 8 ตัวอักษร และต้องไม่ซ้ำกับรหัสผ่านเดิม</small>
-              </label>
+              <PasswordInput
+                label="รหัสผ่านใหม่"
+                hint="อย่างน้อย 8 ตัวอักษร และต้องไม่ซ้ำกับรหัสผ่านเดิม"
+                value={newPassword}
+                onChange={e => {
+                  setNewPassword(e.target.value);
+                  setPasswordSaved(false);
+                  if (passwordError) setPasswordError('');
+                }}
+                required
+                minLength={8}
+                maxLength={200}
+                autoComplete="new-password"
+              />
 
-              <label>
-                <span>ยืนยันรหัสผ่านใหม่</span>
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={e => {
-                    setConfirmPassword(e.target.value);
-                    setPasswordSaved(false);
-                    if (passwordError) setPasswordError('');
-                  }}
-                  required
-                  minLength={8}
-                  maxLength={200}
-                  autoComplete="new-password"
-                />
-              </label>
+              <PasswordInput
+                label="ยืนยันรหัสผ่านใหม่"
+                value={confirmPassword}
+                onChange={e => {
+                  setConfirmPassword(e.target.value);
+                  setPasswordSaved(false);
+                  if (passwordError) setPasswordError('');
+                }}
+                required
+                minLength={8}
+                maxLength={200}
+                autoComplete="new-password"
+              />
 
               {passwordError && <p role="alert" className="form-error">{passwordError}</p>}
               {passwordSaved && (

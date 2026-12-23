@@ -3,6 +3,7 @@ import { Check,DoorOpen,Eye,EyeOff,Gamepad2,KeyRound,Loader2,Lock,Plus,Search,Sh
 import type { Game,Room } from './types';
 import { Badge,Dialog,Empty,GameArt } from './ui';
 import CustomSelect from './CustomSelect';
+import PasswordInput from './PasswordInput';
 
 type GamePickerProps={
   title?:string;
@@ -128,7 +129,7 @@ export default function RoomLobby({games,rooms,memberId,busy,connected,send,onWa
           : await join(passwordPrompt.id,'room:join',{roomId:passwordPrompt.id,maxEntryFee:passwordPrompt.entryFee,password:joinPassword.trim()});
         if(ok){setPasswordPrompt(null);setJoinPassword('');}
       }}>
-        <label>รหัสผ่านห้อง<input ref={passwordInput} type="password" value={joinPassword} onChange={e=>setJoinPassword(e.target.value)} maxLength={24} placeholder="กรอกรหัสผ่านที่เจ้าของห้องตั้งไว้" required/></label>
+        <PasswordInput label="รหัสผ่านห้อง" ref={passwordInput} value={joinPassword} onChange={e=>setJoinPassword(e.target.value)} maxLength={24} placeholder="กรอกรหัสผ่านที่เจ้าของห้องตั้งไว้" required/>
         <div className="form-actions">
           <button type="button" className="button secondary" disabled={busy} onClick={()=>setPasswordPrompt(null)}>ยกเลิก</button>
           <button type="submit" className="button primary" disabled={busy||!joinPassword.trim()}>{promptMode==='watch'?<><Eye size={16}/>ยืนยันเข้าชม</>:<><DoorOpen size={16}/>ยืนยันเข้าห้อง</>}</button>

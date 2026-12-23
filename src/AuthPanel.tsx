@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
+import { Mail, ShieldCheck } from 'lucide-react';
 import { api } from './lib';
 import { Logo } from './ui';
 import CustomSelect from './CustomSelect';
 import ThemeToggle from './ThemeToggle';
+import PasswordInput from './PasswordInput';
 import type { Account } from './types';
 import './profile.css';
 
@@ -35,12 +36,6 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
   const [mode,setMode] = useState<Mode>(referral && !googleResult ? 'register' : 'login');
   const [email,setEmail] = useState('');
   const [rememberMe,setRememberMe] = useState(true);
-  const [showPassword,setShowPassword] = useState(false);
-  const [showConfirmPassword,setShowConfirmPassword] = useState(false);
-  useEffect(()=>{
-    setShowPassword(false);
-    setShowConfirmPassword(false);
-  },[mode]);
   const [challengeId,setChallengeId] = useState('');
   const [reference,setReference] = useState('');
   const [error,setError] = useState(() => googleFeedback.get(googleResult || '') || failure);
@@ -121,28 +116,14 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
       {mode !== 'pending' && <form key={mode} onSubmit={submit}>
         {mode === 'register' && <label>{player ? 'ชื่อผู้เล่น' : 'ชื่อผู้ใช้งาน'}<input name="name" required maxLength={80} autoComplete="nickname"/></label>}
         {['login','register','forgot'].includes(mode) && <label>อีเมล<span className="auth-input"><Mail size={18} aria-hidden="true"/><input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={180} autoComplete="email"/></span></label>}
-        {['login','register','change-password'].includes(mode) && <div className="auth-password">
-          <label htmlFor="auth-password">{mode === 'change-password' ? 'รหัสผ่านใหม่' : 'รหัสผ่าน'}</label>
-          <div className="auth-input">
-            <LockKeyhole size={18} aria-hidden="true"/>
-            <input id="auth-password" type={showPassword?'text':'password'} name="password" minLength={mode === 'login' ? 1 : 8} required maxLength={200} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}/>
-            <button type="button" aria-controls="auth-password" aria-label={showPassword?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน'} onClick={()=>setShowPassword(value=>!value)}>
-              {showPassword?<EyeOff size={18} aria-hidden="true"/>:<Eye size={18} aria-hidden="true"/>}
-            </button>
-          </div>
-          {mode !== 'login' && <small>อย่างน้อย 8 ตัวอักษร</small>}
-        </div>}
-        {mode === 'register' && <label>ยืนยันรหัสผ่าน<input type="password" name="confirm" minLength={8} maxLength={200} autoComplete="new-password" required/></label>}
-        {mode === 'change-password' && <div className="auth-password">
-          <label htmlFor="auth-confirm-password">ยืนยันรหัสผ่าน</label>
-          <div className="auth-input">
-            <LockKeyhole size={18} aria-hidden="true"/>
-            <input id="auth-confirm-password" type={showConfirmPassword?'text':'password'} name="confirm" minLength={8} maxLength={200} autoComplete="new-password" required/>
-            <button type="button" aria-controls="auth-confirm-password" aria-label={showConfirmPassword?'ซ่อนรหัสผ่านยืนยัน':'แสดงรหัสผ่านยืนยัน'} onClick={()=>setShowConfirmPassword(value=>!value)}>
-              {showConfirmPassword?<EyeOff size={18} aria-hidden="true"/>:<Eye size={18} aria-hidden="true"/>}
-            </button>
-          </div>
-        </div>}
+        {['login','register','change-password'].includes(mode) && <PasswordInput
+          id="auth-password" name="password" showLock label={mode === 'change-password' ? 'รหัสผ่านใหม่' : 'รหัสผ่าน'}
+          hint={mode !== 'login' ? 'อย่างน้อย 8 ตัวอักษร' : undefined}
+          minLength={mode === 'login' ? 1 : 8} maxLength={200} required
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}/>}
+        {(mode === 'register' || mode === 'change-password') && <PasswordInput
+          id="auth-confirm-password" name="confirm" label="ยืนยันรหัสผ่าน" showLock
+          minLength={8} maxLength={200} autoComplete="new-password" required/>}
         {mode === 'register' && player && <label>รหัสผู้แนะนำ (ถ้ามี)<input name="referralCode" defaultValue={referral} maxLength={80}/></label>}
         {(mode === 'verify-email' || mode === 'verify-reset') && <label>รหัสยืนยันจากอีเมล<input name="code" aria-label="รหัสยืนยัน 6 หลัก" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus/>{reference&&<small>อ้างอิง {reference} · รหัสมีอายุ 10 นาที</small>}</label>}
         {mode === 'login' && (

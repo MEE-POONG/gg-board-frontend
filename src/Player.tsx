@@ -24,6 +24,7 @@ import PlayerShop from './PlayerShop';
 import PlayerMissions from './PlayerMissions';
 import PlayerAchievements from './PlayerAchievements';
 import ProfilePage from './ProfilePage';
+import PasswordInput from './PasswordInput';
 import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
 import './social.css';
@@ -746,7 +747,7 @@ export default function Player(){
         void enterRoom(entry,password||undefined);
       }}>
         {entry.from&&<p>ยืนยันออกจากห้องเดิมเพื่อเข้าห้องนี้หรือไม่{room?.status==='playing'?' การออกระหว่างเล่นอาจทำให้แพ้ในรอบนี้':''}</p>}
-        {entry.friend?.hasPassword&&<label>รหัสผ่านห้อง<input type="password" name="password" maxLength={24} required autoFocus autoComplete="off"/></label>}
+        {entry.friend?.hasPassword&&<PasswordInput label="รหัสผ่านห้อง" name="password" maxLength={24} required autoFocus autoComplete="off"/>}
         {entryError&&<p role="alert" className="form-error">{entryError}</p>}
         <div className="form-actions">
           <button type="button" className="button secondary" disabled={busy} onClick={()=>setEntry(null)}>ยกเลิก</button>
