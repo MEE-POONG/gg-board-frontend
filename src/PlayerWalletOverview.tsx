@@ -7,13 +7,16 @@ import PlayerMeCoinWallet, { readMeCoinOrderId } from './PlayerMeCoinWallet';
 import { useMeCoinCatalog } from './MeCoinPackages';
 
 export type WalletKind = 'gg-coin' | 'me-coin';
+export type WalletSource = 'legacy' | 'me-coin';
 
-type WalletData = { economy: MemberEconomy; balance: number; ledger?: Ledger[] };
+type WalletData = { economy: MemberEconomy; balance: number; ledger?: Ledger[]; walletSource?: WalletSource };
 
-function OpenedMeCoinWallet({ memberId, initialOrderId, initialGameTopupId }: {
+function OpenedMeCoinWallet({ memberId, initialOrderId, initialGameTopupId, refreshUnifiedBalance, coinEnabled }: {
   memberId: string;
   initialOrderId: string | null;
   initialGameTopupId: string | null;
+  refreshUnifiedBalance?: () => Promise<void>;
+  coinEnabled?: boolean;
 }) {
   const catalog = useMeCoinCatalog();
   const [personalAccess, setPersonalAccess] = useState<PersonalWalletAccess>('unknown');
@@ -21,10 +24,12 @@ function OpenedMeCoinWallet({ memberId, initialOrderId, initialGameTopupId }: {
     setPersonalAccess(current => current === 'linked' ? 'linked' : access);
   }, []);
   const personalOrderId = readMeCoinOrderId(new URLSearchParams(location.search).get('mecoinOrder')) ?? initialOrderId;
+  const allowPersonalCheckout = !refreshUnifiedBalance && personalAccess === 'separate';
   return <div className="wallet-page">
-    <PlayerMeCoinGameWallet memberId={memberId} initialTopupId={initialGameTopupId} catalog={catalog} onWalletAccessChange={onWalletAccessChange}/>
-    {(personalAccess === 'separate' || personalOrderId) && <PlayerMeCoinWallet memberId={memberId}
-      initialOrderId={personalOrderId} catalog={catalog} allowCheckout={personalAccess === 'separate'}/>}
+    <PlayerMeCoinGameWallet memberId={memberId} initialTopupId={initialGameTopupId} catalog={catalog} onWalletAccessChange={onWalletAccessChange}
+      refreshUnifiedBalance={refreshUnifiedBalance} coinEnabled={coinEnabled}/>
+    {(allowPersonalCheckout || personalOrderId) && <PlayerMeCoinWallet memberId={memberId}
+      initialOrderId={personalOrderId} catalog={catalog} allowCheckout={allowPersonalCheckout}/>}
   </div>;
 }
 
@@ -43,6 +48,23 @@ export default function PlayerWalletOverview({ memberId, kind, onKind, initialOr
     if (kind === 'me-coin') setOpenedMeCoin(true);
   }, [kind]);
 
+  if (!data) return loadError ? (
+    <section className="panel settings-content wallet-load-error">
+      <p role="alert">โหลดยอดกระเป๋าไม่สำเร็จ</p>
+      <button type="button" className="button secondary" onClick={()=>void refresh()}>โหลดใหม่</button>
+    </section>
+  ) : (
+    <section className="panel settings-content wallet-loading">
+      <p role="status" className="muted">กำลังโหลดยอดกระเป๋า…</p>
+      <div className="wallet-skeleton wallet-skeleton-balance" aria-hidden="true"/>
+      <div className="wallet-skeleton wallet-skeleton-balance" aria-hidden="true"/>
+    </section>
+  );
+
+  if (data.walletSource === 'me-coin') return <PlayerWallet {...data} refresh={refresh} active unified
+    loadError={loadError} funding={<OpenedMeCoinWallet memberId={memberId} initialOrderId={initialOrderId}
+      initialGameTopupId={initialGameTopupId} refreshUnifiedBalance={refresh} coinEnabled={data.economy.coinEnabled}/>}/>;
+
   return <div className="wallet-page">
     <nav className="wallet-kind-switch" aria-label="เลือกกระเป๋า">
       <button type="button" aria-pressed={kind==='me-coin'} aria-controls="player-me-coin-wallet"
@@ -60,16 +82,7 @@ export default function PlayerWalletOverview({ memberId, kind, onKind, initialOr
       {(kind==='me-coin' || openedMeCoin)&&<OpenedMeCoinWallet memberId={memberId} initialOrderId={initialOrderId} initialGameTopupId={initialGameTopupId}/>}
     </div>
     <div id="player-gg-wallet" hidden={kind!=='gg-coin'}>
-      {data ? <PlayerWallet {...data} refresh={refresh} active={kind==='gg-coin'}/> : loadError ? (
-        <section className="panel settings-content wallet-load-error">
-          <p role="alert">โหลดยอดเกมเดิมไม่สำเร็จ</p>
-          <button type="button" className="button secondary" onClick={()=>void refresh()}>โหลดใหม่</button>
-        </section>
-      ) : <section className="panel settings-content wallet-loading">
-        <p role="status" className="muted">กำลังโหลดยอดเกมเดิม…</p>
-        <div className="wallet-skeleton wallet-skeleton-balance" aria-hidden="true"/>
-        <div className="wallet-skeleton" aria-hidden="true"/>
-      </section>}
+      <PlayerWallet {...data} refresh={refresh} active={kind==='gg-coin'}/>
     </div>
   </div>;
 }

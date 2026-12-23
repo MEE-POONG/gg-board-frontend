@@ -7,8 +7,8 @@ type AdSession = {sessionId:string; videoUrl:string; durationMs:number};
 type AdReceipt = {success:true; amount:number; availableAt:number};
 type PlaybackState = 'playing' | 'paused' | 'finished';
 
-export default function PlayerRewardedAd({ economy, refresh, active }: {
-  economy:MemberEconomy; refresh:()=>Promise<void>; active:boolean;
+export default function PlayerRewardedAd({ economy, refresh, active, unified }: {
+  economy:MemberEconomy; refresh:()=>Promise<void>; active:boolean; unified?:boolean;
 }) {
   const [session,setSession] = useState<AdSession|null>(null);
   const [receipt,setReceipt] = useState<AdReceipt|null>(null);
@@ -18,6 +18,8 @@ export default function PlayerRewardedAd({ economy, refresh, active }: {
   const availableAt = Math.max(receipt?.availableAt ?? 0,economy.adAvailableAt ?? 0);
   const secondsLeft = Math.ceil(Math.max(0,availableAt-clock)/1000);
   const coolingDown = secondsLeft>0;
+  const walletName = unified ? 'G&G Coin' : 'ยอดเกมเดิม';
+  const coinUnit = unified ? 'Copper' : 'เหรียญ';
 
   useEffect(()=>{
     if (!coolingDown) return;
@@ -49,12 +51,12 @@ export default function PlayerRewardedAd({ economy, refresh, active }: {
   }
 
   return <section className="panel settings-panel wallet-ad">
-    <div className="panel-heading"><h2>ดูโฆษณาเพิ่มยอดเกมเดิม</h2></div>
+    <div className="panel-heading"><h2>{unified ? 'ดูโฆษณารับ G&G Coin' : 'ดูโฆษณาเพิ่มยอดเกมเดิม'}</h2></div>
     <div className="settings-form">
-      <p>ดูจบรับ <strong>{economy.adReward} เหรียญเข้ายอดเกมเดิม</strong> ดูได้ 1 ครั้งทุก {(economy.adCooldownMs ?? 600_000)/60_000} นาที</p>
-      <p className="muted">ดูวิดีโอให้จบเพื่อรับรางวัล วิดีโอจะพักเมื่อออกจากหน้ายอดเกมเดิม</p>
+      <p>ดูจบรับ <strong>{economy.adReward} {coinUnit} เข้า {walletName}</strong> ดูได้ 1 ครั้งทุก {(economy.adCooldownMs ?? 600_000)/60_000} นาที</p>
+      <p className="muted">ดูวิดีโอให้จบเพื่อรับรางวัล วิดีโอจะพักเมื่อออกจากหน้ากระเป๋า</p>
       {error&&<p role="alert" className="error-banner">{error}</p>}
-      {receipt&&<p role="status" className="notice">ได้รับ {receipt.amount} เหรียญเข้ายอดเกมเดิมแล้ว</p>}
+      {receipt&&<p role="status" className="notice">ได้รับ {receipt.amount} {coinUnit} เข้า {walletName} แล้ว</p>}
       {session ? <AdVideo session={session} activePanel={active} onComplete={finish} onError={message=>{setSession(null);setError(message);}}/> :
         economy.adsReady ? <button type="button" className="button primary" disabled={busy||coolingDown} onClick={()=>void start()}>
           {coolingDown?`ดูได้อีกใน ${Math.floor(secondsLeft/60)}:${String(secondsLeft%60).padStart(2,'0')} นาที`:busy?'กำลังโหลดโฆษณา…':'ดูโฆษณา'}
@@ -135,7 +137,7 @@ function AdVideo({ session, activePanel, onComplete, onError }: {
       stopPlaying();
       video.pause();
       setNeedsPlay(false);
-      setStatus('พักวิดีโอไว้ กลับมาที่ยอดเกมเดิมเพื่อดูต่อ');
+      setStatus('พักวิดีโอไว้ กลับมาที่หน้ากระเป๋าเพื่อดูต่อ');
     }
     function onFocusChange() {
       if (ending || video.ended) return;
@@ -151,7 +153,7 @@ function AdVideo({ session, activePanel, onComplete, onError }: {
     }
     function onEnded() {
       if (!active() || !playing) {
-        stopWithError('เปิดวิดีโอไว้จนจบเพื่อรับเหรียญเข้ายอดเกมเดิม กรุณาเริ่มดูใหม่');
+        stopWithError('เปิดวิดีโอไว้จนจบเพื่อรับรางวัล กรุณาเริ่มดูใหม่');
         return;
       }
       ending = true;

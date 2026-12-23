@@ -18,7 +18,7 @@ import { LogoSource, BrandImage } from './BrandImage';
 import { FestivalContext, useFestival } from './Festival';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
-import PlayerWalletOverview, { type WalletKind } from './PlayerWalletOverview';
+import PlayerWalletOverview, { type WalletKind, type WalletSource } from './PlayerWalletOverview';
 import { readMeCoinOrderId } from './PlayerMeCoinWallet';
 import { readMeCoinGameTopupId } from './PlayerMeCoinGameTopups';
 import PlayerShop from './PlayerShop';
@@ -30,7 +30,7 @@ import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
 import './social.css';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
-type PlayerState={economy:MemberEconomy;member:Member;ledger?:Ledger[];missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences};
+type PlayerState={economy:MemberEconomy;member:Member;walletSource?:WalletSource;ledger?:Ledger[];missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences};
 type Catalog={gameClientUrl:string;games:Game[];site:{siteName:string;coinEnabled?:boolean;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
 type NavItem={id:string;label:string;Icon:ComponentType<{size?:number}>};
 const EMPTY_SOCIAL:SocialState={friends:[],incomingRequests:[],outgoingRequests:[],blocked:[],blockedIds:[]};
@@ -123,6 +123,7 @@ export default function Player(){
     setWalletDataError('');
     try {
       const [playerData,publicCatalog]=await Promise.all([api<PlayerState>('/player/state'),api<Catalog>('/public/catalog')]);
+      if(playerData.walletSource==='me-coin'&&!Number.isSafeInteger(playerData.member.balance))throw new Error('ตรวจสอบยอด G&G Coin ไม่สำเร็จ');
       if(version===refreshVersion.current){
         setData(current=>current?.member.id===playerData.member.id&&favoritesAtRequest!==favoriteVersion.current
           ? {...playerData,favoriteGameIds:current.favoriteGameIds}
@@ -139,6 +140,13 @@ export default function Player(){
       setToast({message:(e as Error).message,error:true});
     }
   },[refreshSocial]);
+  const unifiedWallet = data?.walletSource === 'me-coin';
+  useEffect(()=>{
+    if(!account || !unifiedWallet)return;
+    const refreshOnFocus=()=>void refresh();
+    window.addEventListener('focus',refreshOnFocus);
+    return ()=>window.removeEventListener('focus',refreshOnFocus);
+  },[account,refresh,unifiedWallet]);
   useEffect(()=>{
     let live=true;
     api<{account:Account|null;isAdmin?:boolean;localDemo:boolean;demoMembers:{id:string;name:string}[]}>('/player/session').then(session=>{if(live){setAccount(session.account);setHasAdminSession(Boolean(session.isAdmin||session.account?.isAdmin));setDemoMembers(session.localDemo?session.demoMembers:undefined)}})
@@ -701,7 +709,8 @@ export default function Player(){
   function openGgWallet() {
     navigateTab('wallet','gg-coin');
   }
-  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${sidebarCollapsed?' sidebar-collapsed':''}${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<button type="button" className="player-wallet-balance-shortcut" title="ยอดเกมเดิม" aria-label={`ดูยอดเกมเดิม ${data.member.balance.toLocaleString('th-TH')}`} onClick={openGgWallet}><Coin value={data.member.balance}/></button>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  const walletLabel = unifiedWallet ? 'ยอด G&G Coin' : 'ยอดเกมเดิม';
+  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${sidebarCollapsed?' sidebar-collapsed':''}${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<button type="button" className="player-wallet-balance-shortcut" title={walletLabel} aria-label={`ดู${walletLabel} ${data.member.balance.toLocaleString('th-TH')}`} onClick={openGgWallet}><Coin value={data.member.balance}/></button>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
     <aside className="player-sidebar">
       <button type="button" className="sidebar-toggle" aria-controls="player-nav" aria-expanded={!sidebarCollapsed}
@@ -723,7 +732,7 @@ export default function Player(){
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='wallet'&&<PlayerWalletOverview key={account.id} memberId={account.member_id??account.id}
           kind={walletKind} onKind={setWalletKind} initialOrderId={walletRoute.orderId} initialGameTopupId={walletRoute.gameTopupId}
-          data={data?.economy?{economy:data.economy,balance:data.member.balance,ledger:data.ledger}:null}
+          data={data?.economy?{economy:data.economy,balance:data.member.balance,ledger:data.ledger,walletSource:data.walletSource}:null}
           loadError={walletDataError} refresh={refresh}/>}
         {playing&&room?.status==='playing'&&gameControl?.roomId===room.id&&!controllingRoom&&<div className="notice" role="status">
           การควบคุมเกมอยู่ที่หน้าอื่น <button className="text-button" type="button" disabled={!connected||busy} onClick={()=>void send('room:resume',{takeControl:true})}>เล่นต่อที่นี่</button>
@@ -736,7 +745,7 @@ export default function Player(){
             balance={data?.member.balance??0} coinEnabled={coinEnabled} busy={busy} action={action}/>
           <PlayerAchievements games={catalog?.games} coinEnabled={coinEnabled} busy={busy} refreshKey={data} action={action}/>
         </>}
-        {(tab==='shop'||tab==='bag')&&catalog&&<PlayerShop key={tab} view={tab} games={catalog.games} balance={data?.member.balance} coinEnabled={coinEnabled} refreshPlayer={refresh} onOpenWallet={openGgWallet}/>}
+        {(tab==='shop'||tab==='bag')&&catalog&&<PlayerShop key={tab} view={tab} games={catalog.games} balance={data?.member.balance} coinEnabled={coinEnabled} unifiedWallet={unifiedWallet} refreshPlayer={refresh} onOpenWallet={openGgWallet}/>}
       <footer className="page-footer"><span>G&G BOARD · Every move brings us together.</span><span>Let’s play fair. Let’s play together.</span></footer>
     </main>
     </div>

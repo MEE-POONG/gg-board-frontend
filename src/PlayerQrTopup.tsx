@@ -11,7 +11,7 @@ const checkoutStatus = {
   pending:'รอแอดมินอนุมัติ', approved:'อนุมัติแล้ว', rejected:'ปฏิเสธ',
 };
 
-type Props = { config?:QrTopupState; coinEnabled:boolean; refresh:()=>Promise<void> };
+type Props = { config?:QrTopupState; coinEnabled:boolean; refresh:()=>Promise<void>; unified?:boolean };
 
 export default function PlayerQrTopup(props:Props) {
   const [open,setOpen] = useState(false);
@@ -21,13 +21,15 @@ export default function PlayerQrTopup(props:Props) {
   </div>;
 }
 
-function TopupDialog({config,coinEnabled,refresh,onClose}:Props & {onClose:()=>void}) {
+function TopupDialog({config,coinEnabled,refresh,unified,onClose}:Props & {onClose:()=>void}) {
   const [amount,setAmount] = useState('');
   const [checkout,setCheckout] = useState<QrTopupCheckout|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const request = useRef<{amount:number;rateSatang:number;key:string}|null>(null);
   const rateSatang = config?.rateSatang ?? null;
+  const walletName = unified ? 'G&G Coin' : 'ยอดเกมเดิม';
+  const coinUnit = unified ? 'Copper' : 'เหรียญเดิม';
   const quantity = Number(amount);
   const validAmount = Number.isInteger(quantity)&&quantity>=1&&quantity<=1_000_000;
 
@@ -74,15 +76,15 @@ function TopupDialog({config,coinEnabled,refresh,onClose}:Props & {onClose:()=>v
     void perform(()=>api(`${path}/${id}/submit`,{reference}),true);
   }
 
-  return <Dialog title="ทดลองเติมเข้ายอดเกมเดิมผ่าน QR" onClose={()=>{if(!busy)onClose();}}>
-    {config?.mode!=='demo'?<p className="notice">การเติมเข้ายอดเกมเดิมผ่าน QR ยังไม่เปิดให้บริการ คุณส่งคำขอเติมจากหน้ากระเป๋าได้</p>:<>
+  return <Dialog title={`ทดลองเติมเข้า ${walletName} ผ่าน QR`} onClose={()=>{if(!busy)onClose();}}>
+    {config?.mode!=='demo'?<p className="notice">การเติมผ่าน QR ยังไม่เปิดให้บริการ คุณส่งคำขอเติมจากหน้ากระเป๋าได้</p>:<>
       <p className="notice">โหมดทดสอบ · QR นี้ใช้จำลองการชำระเท่านั้น</p>
       {error&&<p className="form-error" role="alert">{error}</p>}
       {checkout?<div className="wallet-qr-step">
-        <div className="wallet-qr-totals"><strong>{num(checkout.amount)} เหรียญเดิม</strong><strong>{currency.format(checkout.amountSatang/100)}</strong></div>
+        <div className="wallet-qr-totals"><strong>{num(checkout.amount)} {coinUnit}</strong><strong>{currency.format(checkout.amountSatang/100)}</strong></div>
         <p role="status">{checkoutStatus[checkout.status]}</p>
         {checkout.status==='awaiting_payment'&&<>
-          {checkout.qrImage&&<img className="wallet-qr-image" src={checkout.qrImage} alt="QR สำหรับทดสอบการเติมเข้ายอดเกมเดิม" width={216} height={216}/>}
+          {checkout.qrImage&&<img className="wallet-qr-image" src={checkout.qrImage} alt={`QR สำหรับทดสอบการเติมเข้า ${walletName}`} width={216} height={216}/>}
           <p className="muted">หมดอายุ {date(checkout.expiresAt)}</p>
           <button className="button primary" disabled={busy||!coinEnabled} onClick={()=>void perform(()=>api(`${path}/${checkout.id}/simulate-payment`,{}),true)}>จำลองชำระเงิน</button>
         </>}
@@ -94,14 +96,14 @@ function TopupDialog({config,coinEnabled,refresh,onClose}:Props & {onClose:()=>v
         <button className="button secondary" disabled={busy} onClick={()=>{setCheckout(null);setError('');}}>กลับไปรายการ QR</button>
       </div>:<div className="wallet-qr-step">
         {coinEnabled&&rateSatang!==null?<form className="editor-form" onSubmit={create}>
-          <label>จำนวนเหรียญเดิม<input type="number" min={1} max={1_000_000} step={1} required value={amount} onChange={event=>setAmount(event.target.value)}/></label>
+          <label>จำนวน {coinUnit}<input type="number" min={1} max={1_000_000} step={1} required value={amount} onChange={event=>setAmount(event.target.value)}/></label>
           {validAmount&&<p>ยอดชำระ <strong>{currency.format(quantity*rateSatang/100)}</strong></p>}
           <button className="button primary" disabled={busy}>สร้าง QR</button>
-        </form>:<p className="muted">{coinEnabled?'รอผู้ดูแลตั้งอัตราทดลองเติม':'พักการรับและใช้เหรียญเดิมชั่วคราว'}</p>}
+        </form>:<p className="muted">{coinEnabled?'รอผู้ดูแลตั้งอัตราทดลองเติม':'พักการรับและใช้เหรียญชั่วคราว'}</p>}
         {config.checkouts.length>0&&<div className="wallet-qr-open">
           <h3>รายการ QR ที่ยังส่งได้</h3>
           {config.checkouts.map(item=><button type="button" key={item.id} className="button secondary" disabled={busy} onClick={()=>void perform(()=>api(`${path}/${item.id}`))}>
-            {num(item.amount)} เหรียญเดิม · {checkoutStatus[item.status]} · {date(item.created)}
+            {num(item.amount)} {coinUnit} · {checkoutStatus[item.status]} · {date(item.created)}
           </button>)}
         </div>}
       </div>}
