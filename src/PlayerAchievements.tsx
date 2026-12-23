@@ -115,13 +115,13 @@ export default function PlayerAchievements({ games, coinEnabled, busy, refreshKe
             <Coin value={item.coins}/>
             <div className="player-mission-actions">
               <button type="button" className={`button ${item.claimed ? 'secondary' : 'primary'}`}
-                aria-label={`${item.claimed ? 'รับแล้ว' : 'รับ Coin'} · ${item.name} · ${group.name}`}
+                aria-label={`${item.claimed ? 'รับแล้ว' : 'รับ G&G Coin'} · ${item.name} · ${group.name}`}
                 disabled={!coinEnabled || busy || !completed || !item.active || item.claimed}
                 onClick={() => void action(
                   () => api(`/player/game-achievements/${encodeURIComponent(item.id)}/claim`, {}),
-                  'รับ Coin จาก Achievement แล้ว',
+                  'รับ G&G Coin จากความสำเร็จแล้ว',
                 )}>
-                {item.claimed ? <><Check size={16}/>รับแล้ว</> : item.active ? 'รับ Coin' : 'พักชั่วคราว'}
+                {item.claimed ? <><Check size={16}/>รับแล้ว</> : item.active ? 'รับ G&G Coin' : 'พักชั่วคราว'}
               </button>
             </div>
           </article>;

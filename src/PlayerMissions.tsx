@@ -51,7 +51,7 @@ export default function PlayerMissions({ missions, rerollCost, balance, coinEnab
         <h2 id={`missions-${cadence}`}>{cadence==='daily'?'Daily Mission':'Weekly Mission'}</h2>
         {cadence==='weekly'&&coinEnabled&&rerollCost!==undefined&&weeklyUnclaimed.length>0&&
           (!anyReplacement||!canAfford)&&<p className="mission-reroll-status" role="status">
-            {!anyReplacement?'ไม่มีภารกิจให้สุ่มเพิ่มในสัปดาห์นี้':`ต้องมีอย่างน้อย ${num(rerollCost)} coin เพื่อสุ่มภารกิจใหม่`}
+            {!anyReplacement?'ไม่มีภารกิจให้สุ่มเพิ่มในสัปดาห์นี้':`ต้องมีอย่างน้อย ${num(rerollCost)} G&G Coin เพื่อสุ่มภารกิจใหม่`}
           </p>}
         {rows?.map(mission=>{
           const progress = Math.min(mission.progress??0,mission.target);
@@ -78,13 +78,13 @@ export default function PlayerMissions({ missions, rerollCost, balance, coinEnab
             <div className="player-mission-actions">
               <button type="button" className={`button ${mission.claimed?'secondary':'primary'}`}
                 disabled={!coinEnabled||busy||mission.claimed||progress<mission.target}
-                onClick={()=>void action(()=>api(`/player/missions/${encodeURIComponent(id)}/claim`,{period}),'รับ coin จากภารกิจแล้ว')}>
+                onClick={()=>void action(()=>api(`/player/missions/${encodeURIComponent(id)}/claim`,{period}),'รับ G&G Coin จากภารกิจแล้ว')}>
                 {mission.claimed?<><Check size={16}/>รับแล้ว</>:'รับรางวัล'}
               </button>
               {cadence==='weekly'&&period&&!mission.claimed&&rerollCost!==undefined&&
                 <button type="button" className="button secondary" disabled={!coinEnabled||busy||!mission.canReroll||!canAfford}
-                  aria-label={`สุ่มใหม่ ${mission.name} · ${num(rerollCost)} coin`}
-                  onClick={()=>{setRerollError('');setSelection({id,period});}}><Shuffle size={16}/>สุ่มใหม่ · {num(rerollCost)} coin</button>}
+                  aria-label={`สุ่มใหม่ ${mission.name} · ${num(rerollCost)} G&G Coin`}
+                  onClick={()=>{setRerollError('');setSelection({id,period});}}><Shuffle size={16}/>สุ่มใหม่ · {num(rerollCost)} G&amp;G Coin</button>}
             </div>
           </article>;
         })}
@@ -107,8 +107,8 @@ export default function PlayerMissions({ missions, rerollCost, balance, coinEnab
               throw error;
             }
             setSelection(null);
-          },`สุ่มภารกิจใหม่แล้ว · ใช้ ${num(rerollCost)} coin`)}>
-          {busy?'กำลังสุ่ม…':`ยืนยันใช้ ${num(rerollCost)} coin`}
+          },`สุ่มภารกิจใหม่แล้ว · ใช้ ${num(rerollCost)} G&G Coin`)}>
+          {busy?'กำลังสุ่ม…':`ยืนยันใช้ ${num(rerollCost)} G&G Coin`}
         </button>
       </div>
     </Dialog>}

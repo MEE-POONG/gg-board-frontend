@@ -16,7 +16,7 @@ type Props = { config?:QrTopupState; coinEnabled:boolean; refresh:()=>Promise<vo
 export default function PlayerQrTopup(props:Props) {
   const [open,setOpen] = useState(false);
   return <div className="wallet-qr-action">
-    <button className="button primary" onClick={()=>setOpen(true)}><QrCode size={18}/>เติม coin</button>
+    <button className="button secondary" type="button" onClick={()=>setOpen(true)}><QrCode size={18} aria-hidden="true"/>ทดลองเติมผ่าน QR</button>
     {open&&<TopupDialog {...props} onClose={()=>setOpen(false)}/>}
   </div>;
 }
@@ -74,15 +74,15 @@ function TopupDialog({config,coinEnabled,refresh,onClose}:Props & {onClose:()=>v
     void perform(()=>api(`${path}/${id}/submit`,{reference}),true);
   }
 
-  return <Dialog title="เติม coin ผ่าน QR" onClose={()=>{if(!busy)onClose();}}>
+  return <Dialog title="ทดลองเติม G&G Coin ผ่าน QR" onClose={()=>{if(!busy)onClose();}}>
     {config?.mode!=='demo'?<p className="notice">การเติม G&G Coin ผ่าน QR ยังไม่เปิดให้บริการ คุณส่งคำขอเติม G&G Coin จากหน้ากระเป๋าได้</p>:<>
       <p className="notice">โหมดทดสอบ · QR นี้ใช้จำลองการชำระเท่านั้น</p>
       {error&&<p className="form-error" role="alert">{error}</p>}
       {checkout?<div className="wallet-qr-step">
-        <div className="wallet-qr-totals"><strong>{num(checkout.amount)} coin</strong><strong>{currency.format(checkout.amountSatang/100)}</strong></div>
+        <div className="wallet-qr-totals"><strong>{num(checkout.amount)} G&amp;G Coin</strong><strong>{currency.format(checkout.amountSatang/100)}</strong></div>
         <p role="status">{checkoutStatus[checkout.status]}</p>
         {checkout.status==='awaiting_payment'&&<>
-          {checkout.qrImage&&<img className="wallet-qr-image" src={checkout.qrImage} alt="QR สำหรับทดสอบการเติม coin" width={216} height={216}/>}
+          {checkout.qrImage&&<img className="wallet-qr-image" src={checkout.qrImage} alt="QR สำหรับทดสอบการเติม G&G Coin" width={216} height={216}/>}
           <p className="muted">หมดอายุ {date(checkout.expiresAt)}</p>
           <button className="button primary" disabled={busy||!coinEnabled} onClick={()=>void perform(()=>api(`${path}/${checkout.id}/simulate-payment`,{}),true)}>จำลองชำระเงิน</button>
         </>}
@@ -91,17 +91,17 @@ function TopupDialog({config,coinEnabled,refresh,onClose}:Props & {onClose:()=>v
           <label>เลขอ้างอิงการชำระ<input name="reference" required maxLength={180}/></label>
           <button className="button primary" disabled={busy}>ส่งให้แอดมินตรวจสอบ</button>
         </form>}
-        <button className="button secondary" disabled={busy} onClick={()=>{setCheckout(null);setError('');}}>กลับไปรายการเติม coin</button>
+        <button className="button secondary" disabled={busy} onClick={()=>{setCheckout(null);setError('');}}>กลับไปรายการ QR</button>
       </div>:<div className="wallet-qr-step">
         {coinEnabled&&rateSatang!==null?<form className="editor-form" onSubmit={create}>
-          <label>จำนวน coin<input type="number" min={1} max={1_000_000} step={1} required value={amount} onChange={event=>setAmount(event.target.value)}/></label>
+          <label>จำนวน G&amp;G Coin<input type="number" min={1} max={1_000_000} step={1} required value={amount} onChange={event=>setAmount(event.target.value)}/></label>
           {validAmount&&<p>ยอดชำระ <strong>{currency.format(quantity*rateSatang/100)}</strong></p>}
           <button className="button primary" disabled={busy}>สร้าง QR</button>
-        </form>:<p className="muted">{coinEnabled?'รอแอดมินตั้งอัตราเติม coin':'ระบบ coin ปิดให้บริการชั่วคราว'}</p>}
+        </form>:<p className="muted">{coinEnabled?'รอผู้ดูแลตั้งอัตราทดลองเติม':'พักการรับและใช้ G&G Coin ชั่วคราว'}</p>}
         {config.checkouts.length>0&&<div className="wallet-qr-open">
           <h3>รายการ QR ที่ยังส่งได้</h3>
           {config.checkouts.map(item=><button type="button" key={item.id} className="button secondary" disabled={busy} onClick={()=>void perform(()=>api(`${path}/${item.id}`))}>
-            {num(item.amount)} coin · {checkoutStatus[item.status]} · {date(item.created)}
+            {num(item.amount)} G&amp;G Coin · {checkoutStatus[item.status]} · {date(item.created)}
           </button>)}
         </div>}
       </div>}

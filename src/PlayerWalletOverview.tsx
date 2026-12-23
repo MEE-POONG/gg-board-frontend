@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { Coins, Wallet } from 'lucide-react';
+import type { Ledger, MemberEconomy } from './types';
+import PlayerWallet from './PlayerWallet';
+import PlayerMeCoinWallet from './PlayerMeCoinWallet';
+
+export type WalletKind = 'gg-coin' | 'me-coin';
+
+type WalletData = { economy: MemberEconomy; balance: number; ledger?: Ledger[] };
+
+export default function PlayerWalletOverview({ memberId, kind, onKind, initialOrderId, data, loadError, refresh }: {
+  memberId: string;
+  kind: WalletKind;
+  onKind: (kind: WalletKind) => void;
+  initialOrderId: string | null;
+  data: WalletData | null;
+  loadError: string;
+  refresh: () => Promise<void>;
+}) {
+  const [openedMeCoin, setOpenedMeCoin] = useState(kind === 'me-coin');
+
+  return <div className="wallet-page">
+    <nav className="wallet-kind-switch" aria-label="เลือกกระเป๋า">
+      <button type="button" aria-pressed={kind==='gg-coin'} aria-controls="player-gg-wallet"
+        onClick={()=>onKind('gg-coin')}>
+        <Coins size={20} aria-hidden="true"/>
+        <span><strong>G&amp;G Coin</strong><small>ใช้เล่นเกมและซื้อไอเท็ม</small></span>
+      </button>
+      <button type="button" aria-pressed={kind==='me-coin'} aria-controls="player-me-coin-wallet"
+        onClick={()=>{onKind('me-coin');setOpenedMeCoin(true);}}>
+        <Wallet size={20} aria-hidden="true"/>
+        <span><strong>Me Coin</strong><small>ซื้อแพ็กเกจเข้าบัญชี Me Coin</small></span>
+      </button>
+    </nav>
+    <div id="player-gg-wallet" hidden={kind!=='gg-coin'}>
+      {data ? <PlayerWallet {...data} refresh={refresh} active={kind==='gg-coin'}/> : loadError ? (
+        <section className="panel settings-content wallet-load-error">
+          <p role="alert">โหลดกระเป๋า G&amp;G Coin ไม่สำเร็จ</p>
+          <button type="button" className="button secondary" onClick={()=>void refresh()}>โหลดใหม่</button>
+        </section>
+      ) : <section className="panel settings-content wallet-loading">
+        <p role="status" className="muted">กำลังโหลดกระเป๋า G&amp;G Coin…</p>
+        <div className="wallet-skeleton wallet-skeleton-balance" aria-hidden="true"/>
+        <div className="wallet-skeleton" aria-hidden="true"/>
+      </section>}
+    </div>
+    <div id="player-me-coin-wallet" hidden={kind!=='me-coin'}>
+      {openedMeCoin&&<PlayerMeCoinWallet memberId={memberId} initialOrderId={initialOrderId}/>}
+    </div>
+  </div>;
+}

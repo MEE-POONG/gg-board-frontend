@@ -1,5 +1,9 @@
 .player-shop { display: grid; gap: 1rem; }
 .shop-toolbar, .shop-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.shop-wallet-strip { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 16px; }
+.shop-wallet-strip p { margin:0; }
+.shop-wallet-strip p span { display:block; color:var(--muted); }
+.shop-coin-price { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.35rem; }
 .shop-toolbar > div { margin-inline-end: auto; }
 .shop-toolbar select { min-height: 40px; width: auto; max-width: 100%; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 174px), 1fr)); gap: .9rem; }

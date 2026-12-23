@@ -201,7 +201,10 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
 
   let offers:ReactNode;
   if(catalogFailed||catalog?.catalogStatus==='unavailable'){
-    offers=<p className="muted" role="status">โหลดแพ็กเกจไม่ได้ในขณะนี้ คุณยังดูรายการได้ในกระเป๋า Me Coin</p>;
+    offers=<div className="me-coin-actions">
+      <p className="muted" role="status">โหลดแพ็กเกจ Me Coin ไม่สำเร็จ</p>
+      <button className="button secondary small" type="button" onClick={()=>{setCatalogFailed(false);setCatalog(null);setCatalogRevision(value=>value+1);}}>โหลดใหม่</button>
+    </div>;
   }else if(!catalog){
     offers=<>
         <p className="muted" role="status">กำลังโหลดแพ็กเกจ Me Coin…</p>
@@ -252,11 +255,11 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId}:{
   }
 
   return <section className="panel settings-panel" aria-labelledby="me-coin-wallet-title">
-    <div className="panel-heading"><h2 id="me-coin-wallet-title">กระเป๋า Me Coin</h2></div>
+    <div className="panel-heading"><h2 id="me-coin-wallet-title">เติมเข้ากระเป๋า Me Coin</h2></div>
     <div className="settings-content me-coin-wallet-content">
-      <p>เลือกแพ็กเกจเพื่อเติมเหรียญเข้าบัญชี Me Coin ของคุณ เกมใช้ยอด G&G Coin แยกกัน</p>
+      <p>ตรวจยอด Copper และยืนยันชำระด้วยบัญชี Me Coin ของคุณ</p>
       <a className="button secondary" href={walletUrl} target="_blank" rel="noopener noreferrer">
-        เปิดกระเป๋า Me Coin<ExternalLink size={16} aria-hidden="true"/>
+        ดูยอดและประวัติบน Me Coin<ExternalLink size={16} aria-hidden="true"/>
       </a>
       {orderId&&<section className="me-coin-order" aria-labelledby="me-coin-order-title">
         <h3 id="me-coin-order-title">สถานะการเติม Me Coin</h3>

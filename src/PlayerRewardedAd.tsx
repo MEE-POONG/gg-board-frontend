@@ -7,8 +7,8 @@ type AdSession = {sessionId:string; videoUrl:string; durationMs:number};
 type AdReceipt = {success:true; amount:number; availableAt:number};
 type PlaybackState = 'playing' | 'paused' | 'finished';
 
-export default function PlayerRewardedAd({ economy, refresh }: {
-  economy:MemberEconomy; refresh:()=>Promise<void>;
+export default function PlayerRewardedAd({ economy, refresh, active }: {
+  economy:MemberEconomy; refresh:()=>Promise<void>; active:boolean;
 }) {
   const [session,setSession] = useState<AdSession|null>(null);
   const [receipt,setReceipt] = useState<AdReceipt|null>(null);
@@ -49,13 +49,13 @@ export default function PlayerRewardedAd({ economy, refresh }: {
   }
 
   return <section className="panel settings-panel wallet-ad">
-    <div className="panel-heading"><h2>ดูโฆษณารับ coin</h2></div>
+    <div className="panel-heading"><h2>ดูโฆษณารับ G&amp;G Coin</h2></div>
     <div className="settings-form">
-      <p>ดูจบรับ <strong>{economy.adReward} coin</strong> ดูได้ 1 ครั้งทุก {(economy.adCooldownMs ?? 600_000)/60_000} นาที</p>
-      <p className="muted">ดูวิดีโอให้จบโดยไม่ปิดหรือข้าม วิดีโอจะหยุดเมื่อออกจากแท็บและเล่นต่อเมื่อกลับมา</p>
+      <p>ดูจบรับ <strong>{economy.adReward} G&amp;G Coin</strong> ดูได้ 1 ครั้งทุก {(economy.adCooldownMs ?? 600_000)/60_000} นาที</p>
+      <p className="muted">ดูวิดีโอให้จบเพื่อรับรางวัล วิดีโอจะพักเมื่อไปดูกระเป๋า Me Coin หรือออกจากแท็บนี้</p>
       {error&&<p role="alert" className="error-banner">{error}</p>}
-      {receipt&&<p role="status" className="notice">ได้รับ {receipt.amount} coin แล้ว</p>}
-      {session ? <AdVideo session={session} onComplete={finish} onError={message=>{setSession(null);setError(message);}}/> :
+      {receipt&&<p role="status" className="notice">ได้รับ {receipt.amount} G&amp;G Coin แล้ว</p>}
+      {session ? <AdVideo session={session} activePanel={active} onComplete={finish} onError={message=>{setSession(null);setError(message);}}/> :
         economy.adsReady ? <button type="button" className="button primary" disabled={busy||coolingDown} onClick={()=>void start()}>
           {coolingDown?`ดูได้อีกใน ${Math.floor(secondsLeft/60)}:${String(secondsLeft%60).padStart(2,'0')} นาที`:busy?'กำลังโหลดโฆษณา…':'ดูโฆษณา'}
         </button> : <Badge>รอเปิดให้บริการ</Badge>}
@@ -63,27 +63,33 @@ export default function PlayerRewardedAd({ economy, refresh }: {
   </section>;
 }
 
-function AdVideo({ session, onComplete, onError }: {
-  session:AdSession; onComplete:(result:AdReceipt)=>void; onError:(message:string)=>void;
+function AdVideo({ session, activePanel, onComplete, onError }: {
+  session:AdSession; activePanel:boolean; onComplete:(result:AdReceipt)=>void; onError:(message:string)=>void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const activePanelRef = useRef(activePanel);
+  const syncPlayback = useRef<(()=>void)|null>(null);
   const [needsPlay,setNeedsPlay] = useState(false);
   const [status,setStatus] = useState('กำลังโหลดวิดีโอ…');
   const [position,setPosition] = useState(0);
   const complete = useEffectEvent(onComplete);
   const fail = useEffectEvent(onError);
   const play = useCallback(async()=>{
-    if (document.hidden || !document.hasFocus()) return;
+    if (!activePanelRef.current || document.hidden || !document.hasFocus()) return;
     try {
       await videoRef.current?.play();
     } catch (err) {
       if ((err as DOMException).name!=='NotAllowedError') return;
-      if (!document.hidden && document.hasFocus()) {
+      if (activePanelRef.current && !document.hidden && document.hasFocus()) {
         setNeedsPlay(true);
         setStatus('พร้อมเล่นวิดีโอ');
       }
     }
   },[]);
+  useEffect(()=>{
+    activePanelRef.current=activePanel;
+    syncPlayback.current?.();
+  },[activePanel]);
 
   useEffect(()=>{
     const video = videoRef.current!;
@@ -91,7 +97,7 @@ function AdVideo({ session, onComplete, onError }: {
     let playing = false;
     let ending = false;
     let reports = Promise.resolve();
-    const active = ()=>!document.hidden && document.hasFocus();
+    const active = ()=>activePanelRef.current && !document.hidden && document.hasFocus();
     const positionMs = ()=>Math.min(session.durationMs,Math.round(video.currentTime*1000));
 
     function stopWithError(message:string) {
@@ -129,7 +135,7 @@ function AdVideo({ session, onComplete, onError }: {
       stopPlaying();
       video.pause();
       setNeedsPlay(false);
-      setStatus('พักวิดีโอไว้ กลับมาที่แท็บนี้เพื่อดูต่อ');
+      setStatus('พักวิดีโอไว้ กลับมาที่กระเป๋า G&G Coin เพื่อดูต่อ');
     }
     function onFocusChange() {
       if (ending || video.ended) return;
@@ -145,7 +151,7 @@ function AdVideo({ session, onComplete, onError }: {
     }
     function onEnded() {
       if (!active() || !playing) {
-        stopWithError('อยู่ที่แท็บวิดีโอจนจบเพื่อรับ coin กรุณาเริ่มดูใหม่');
+        stopWithError('เปิดวิดีโอไว้จนจบเพื่อรับ G&G Coin กรุณาเริ่มดูใหม่');
         return;
       }
       ending = true;
@@ -169,6 +175,7 @@ function AdVideo({ session, onComplete, onError }: {
     window.addEventListener('focus',onFocusChange);
     window.addEventListener('blur',onBackground);
     window.addEventListener('pagehide',onBackground);
+    syncPlayback.current=onFocusChange;
     const timer = window.setInterval(()=>{
       if (playing && active() && !video.paused && !video.ended && !ending) report('playing');
     },2000);
@@ -176,6 +183,7 @@ function AdVideo({ session, onComplete, onError }: {
     onFocusChange();
     return ()=>{
       live = false;
+      syncPlayback.current=null;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange',onFocusChange);
       window.removeEventListener('focus',onFocusChange);
