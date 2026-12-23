@@ -155,6 +155,7 @@
 .me-coin-package-summary dd { margin:3px 0 0; font-weight:600; overflow-wrap:anywhere; }
 .me-coin-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .me-coin-order { padding:12px; border:1px solid var(--line); border-radius:10px; }
+.me-coin-order h3 { scroll-margin-top:105px; }
 .me-coin-order p { margin:0; }
 .me-coin-payment-details,.me-coin-payment-overview,.me-coin-promptpay-code { display:grid; gap:10px; min-width:0; }
 .me-coin-payment-details.has-code { grid-template-columns:minmax(0,1fr) minmax(0,18rem); align-items:start; }

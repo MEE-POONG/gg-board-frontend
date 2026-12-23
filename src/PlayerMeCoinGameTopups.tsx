@@ -128,7 +128,7 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, payme
     if (!orderId || !focusOrder.current) return;
     focusOrder.current = false;
     orderHeading.current?.focus({ preventScroll: true });
-    orderHeading.current?.scrollIntoView({ block: 'nearest' });
+    orderHeading.current?.scrollIntoView({ block: 'start' });
   }, [orderId]);
 
   useEffect(() => {
