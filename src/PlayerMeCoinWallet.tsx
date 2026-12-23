@@ -58,10 +58,11 @@ function pendingOrder(status:OrderStatus) {
   return status==='creating'||status==='awaiting_confirmation'||status==='awaiting_payment';
 }
 
-export default function PlayerMeCoinWallet({memberId,initialOrderId,catalog}:{
+export default function PlayerMeCoinWallet({memberId,initialOrderId,catalog,allowCheckout}:{
   memberId:string;
   initialOrderId:string|null;
   catalog:MeCoinCatalogView;
+  allowCheckout:boolean;
 }) {
   const [placing,setPlacing] = useState(false);
   const [checkoutError,setCheckoutError] = useState('');
@@ -79,6 +80,9 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId,catalog}:{
   const resumeUrl=currentOrder?.status==='awaiting_confirmation'?purchaseAuthorizationUrl(currentResult?.authorizationUrl??null):null;
 
   useEffect(()=>()=>{submitting.current=null;},[]);
+  useEffect(()=>{
+    if(!allowCheckout){submitting.current=null;setPlacing(false);}
+  },[allowCheckout]);
 
   useEffect(()=>{
     if(!orderId)return;
@@ -107,7 +111,7 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId,catalog}:{
   },[orderId,recheck]);
 
   async function startCheckout(selected:MeCoinPackage) {
-    if(!checkoutAvailable||submitting.current)return;
+    if(!allowCheckout||!checkoutAvailable||submitting.current)return;
     const task=Symbol();
     submitting.current=task;
     setPlacing(true);
@@ -156,12 +160,14 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId,catalog}:{
   }
 
   return <section className="panel settings-panel" aria-labelledby="me-coin-wallet-title">
-    <div className="panel-heading"><h2 id="me-coin-wallet-title">เติมเข้ากระเป๋า Me Coin ส่วนตัว</h2></div>
+    <div className="panel-heading"><h2 id="me-coin-wallet-title">{allowCheckout?'เติมเข้ากระเป๋า Me Coin ส่วนตัว':'รายการเติม Me Coin ส่วนตัว'}</h2></div>
     <div className="settings-content me-coin-wallet-content">
-      <p>เลือกแพ็กเกจและยืนยันชำระบน Me Coin เพื่อรับ Copper เข้าบัญชีส่วนตัวของคุณ</p>
-      <a className="button secondary" href={walletUrl} target="_blank" rel="noopener noreferrer">
-        ดูยอดและประวัติบน Me Coin<ExternalLink size={16} aria-hidden="true"/>
-      </a>
+      {allowCheckout&&<>
+        <p>เลือกแพ็กเกจและยืนยันชำระบน Me Coin เพื่อรับ Copper เข้าบัญชีส่วนตัวของคุณ</p>
+        <a className="button secondary" href={walletUrl} target="_blank" rel="noopener noreferrer">
+          ดูยอดและประวัติบน Me Coin<ExternalLink size={16} aria-hidden="true"/>
+        </a>
+      </>}
       {orderId&&<section className="me-coin-order" aria-labelledby="me-coin-order-title">
         <h3 id="me-coin-order-title">สถานะการเติม Me Coin</h3>
         {currentOrder?<div role="status">
@@ -173,10 +179,10 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId,catalog}:{
         {orderError&&<p className="form-error" role="alert">{orderError}</p>}
         <div className="me-coin-actions">
           {!checkingOrder&&<button type="button" className="button secondary" onClick={()=>setRecheck(value=>value+1)}>ตรวจสถานะอีกครั้ง</button>}
-          {resumeUrl&&<a className="button primary" href={resumeUrl}>ไปยืนยันบน Me Coin</a>}
+          {allowCheckout&&resumeUrl&&<a className="button primary" href={resumeUrl}>ไปยืนยันบน Me Coin</a>}
         </div>
       </section>}
-      <MeCoinPackages key={catalog.revision} catalog={catalog} legend="เลือกแพ็กเกจ Me Coin ส่วนตัว"
+      {allowCheckout&&<MeCoinPackages key={catalog.revision} catalog={catalog} legend="เลือกแพ็กเกจ Me Coin ส่วนตัว"
         notice={checkoutAvailable&&<p role="status">Sandbox · ยืนยันบัญชีและชำระเงินทดสอบบน Me Coin</p>}
         recipient="บัญชี Me Coin ส่วนตัว" disabled={placing}
         onSubmit={startCheckout} onSelect={()=>setCheckoutError('')}
@@ -186,8 +192,8 @@ export default function PlayerMeCoinWallet({memberId,initialOrderId,catalog}:{
           </button>
           : selected?<a className="button primary" href={walletPackageUrl(selected.code)} target="_blank" rel="noopener noreferrer">
             ไปเติมแพ็กเกจนี้บน Me Coin<ExternalLink size={16} aria-hidden="true"/>
-          </a>:<button type="button" className="button primary" disabled>ไปเติมแพ็กเกจนี้บน Me Coin</button>}/>
-      {checkoutError&&<p className="form-error" role="alert">{checkoutError}</p>}
+          </a>:<button type="button" className="button primary" disabled>ไปเติมแพ็กเกจนี้บน Me Coin</button>}/>}
+      {allowCheckout&&checkoutError&&<p className="form-error" role="alert">{checkoutError}</p>}
     </div>
   </section>;
 }

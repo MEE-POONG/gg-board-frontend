@@ -48,10 +48,11 @@ function sameQuote(a: MeCoinQuote, b: MeCoinQuote) {
   return a.packageCode === b.packageCode && a.priceSatang === b.priceSatang && a.grantedCopper === b.grantedCopper;
 }
 
-export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, available, catalog, onBalanceChanged }: {
+export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, available, linked, catalog, onBalanceChanged }: {
   memberId: string;
   initialTopupId: string | null;
   available: boolean;
+  linked: boolean;
   catalog: MeCoinCatalogView;
   onBalanceChanged: () => void;
 }) {
@@ -70,7 +71,7 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, avail
   const attemptKey = `gg-me-coin-game-topup:${memberId}`;
   const currentResult = result?.order.externalReference === orderId ? result : null;
   const order = currentResult?.order;
-  const resumeUrl = order?.status === 'pending' ? readCheckoutUrl(currentResult?.checkoutUrl) : null;
+  const resumeUrl = !linked && order?.status === 'pending' ? readCheckoutUrl(currentResult?.checkoutUrl) : null;
   const waitingForOrder = checking || order?.status === 'pending';
 
   useEffect(() => () => { submitting.current = null; }, []);
@@ -183,7 +184,7 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, avail
     </section>}
     {available && <MeCoinPackages key={catalog.revision} catalog={catalog} legend="เลือกแพ็กเกจเติมเข้ากระเป๋าเกม"
       notice={<p className="muted">ชำระด้วย Stripe ในโหมดทดสอบ ยอดเข้ากระเป๋าเกมของบัญชี G&amp;G BOARD นี้</p>}
-      recipient="กระเป๋า Me Coin สำหรับเกม (Sandbox)" disabled={placing || waitingForOrder}
+      recipient="กระเป๋า G&G Coin (Sandbox)" disabled={placing || waitingForOrder}
       onSubmit={startTopup} onSelect={() => setCheckoutError('')}
       actions={selected => <button type="submit" className="button primary" disabled={!selected || placing || waitingForOrder}>
         {placing ? 'กำลังเปิดรายการ…' : 'เติมเข้ากระเป๋าเกมในโหมดทดสอบ'}

@@ -49,12 +49,12 @@ export default function PlayerRewardedAd({ economy, refresh, active }: {
   }
 
   return <section className="panel settings-panel wallet-ad">
-    <div className="panel-heading"><h2>ดูโฆษณารับ G&amp;G Coin</h2></div>
+    <div className="panel-heading"><h2>ดูโฆษณาเพิ่มยอดเกมเดิม</h2></div>
     <div className="settings-form">
-      <p>ดูจบรับ <strong>{economy.adReward} G&amp;G Coin</strong> ดูได้ 1 ครั้งทุก {(economy.adCooldownMs ?? 600_000)/60_000} นาที</p>
-      <p className="muted">ดูวิดีโอให้จบเพื่อรับรางวัล วิดีโอจะพักเมื่อไปดูกระเป๋า Me Coin หรือออกจากแท็บนี้</p>
+      <p>ดูจบรับ <strong>{economy.adReward} เหรียญเข้ายอดเกมเดิม</strong> ดูได้ 1 ครั้งทุก {(economy.adCooldownMs ?? 600_000)/60_000} นาที</p>
+      <p className="muted">ดูวิดีโอให้จบเพื่อรับรางวัล วิดีโอจะพักเมื่อออกจากหน้ายอดเกมเดิม</p>
       {error&&<p role="alert" className="error-banner">{error}</p>}
-      {receipt&&<p role="status" className="notice">ได้รับ {receipt.amount} G&amp;G Coin แล้ว</p>}
+      {receipt&&<p role="status" className="notice">ได้รับ {receipt.amount} เหรียญเข้ายอดเกมเดิมแล้ว</p>}
       {session ? <AdVideo session={session} activePanel={active} onComplete={finish} onError={message=>{setSession(null);setError(message);}}/> :
         economy.adsReady ? <button type="button" className="button primary" disabled={busy||coolingDown} onClick={()=>void start()}>
           {coolingDown?`ดูได้อีกใน ${Math.floor(secondsLeft/60)}:${String(secondsLeft%60).padStart(2,'0')} นาที`:busy?'กำลังโหลดโฆษณา…':'ดูโฆษณา'}
@@ -135,7 +135,7 @@ function AdVideo({ session, activePanel, onComplete, onError }: {
       stopPlaying();
       video.pause();
       setNeedsPlay(false);
-      setStatus('พักวิดีโอไว้ กลับมาที่กระเป๋า G&G Coin เพื่อดูต่อ');
+      setStatus('พักวิดีโอไว้ กลับมาที่ยอดเกมเดิมเพื่อดูต่อ');
     }
     function onFocusChange() {
       if (ending || video.ended) return;
@@ -151,7 +151,7 @@ function AdVideo({ session, activePanel, onComplete, onError }: {
     }
     function onEnded() {
       if (!active() || !playing) {
-        stopWithError('เปิดวิดีโอไว้จนจบเพื่อรับ G&G Coin กรุณาเริ่มดูใหม่');
+        stopWithError('เปิดวิดีโอไว้จนจบเพื่อรับเหรียญเข้ายอดเกมเดิม กรุณาเริ่มดูใหม่');
         return;
       }
       ending = true;
