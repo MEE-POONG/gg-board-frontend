@@ -20,6 +20,7 @@ import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWalletOverview, { type WalletKind } from './PlayerWalletOverview';
 import { readMeCoinOrderId } from './PlayerMeCoinWallet';
+import { readMeCoinGameTopupId } from './PlayerMeCoinGameTopups';
 import PlayerShop from './PlayerShop';
 import PlayerMissions from './PlayerMissions';
 import PlayerAchievements from './PlayerAchievements';
@@ -55,9 +56,10 @@ export default function Player(){
   const [walletRoute]=useState(()=>{
     const params = new URLSearchParams(location.search);
     const orderId = readMeCoinOrderId(params.get('mecoinOrder'));
+    const gameTopupId = readMeCoinGameTopupId(params.get('mecoinGameTopup'));
     const wallet = params.get('wallet');
-    const kind:WalletKind = orderId || wallet==='me-coin' ? 'me-coin' : 'gg-coin';
-    return {orderId,kind,open: Boolean(orderId)||wallet==='gg-coin'||wallet==='me-coin'};
+    const kind:WalletKind = orderId || gameTopupId || wallet==='me-coin' ? 'me-coin' : 'gg-coin';
+    return {orderId,gameTopupId,kind,open: Boolean(orderId||gameTopupId)||wallet==='gg-coin'||wallet==='me-coin'};
   });
   const [walletKind,setWalletKind]=useState(walletRoute.kind);
   const [walletDataError,setWalletDataError]=useState('');
@@ -720,7 +722,7 @@ export default function Player(){
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='wallet'&&<PlayerWalletOverview key={account.id} memberId={account.member_id??account.id}
-          kind={walletKind} onKind={setWalletKind} initialOrderId={walletRoute.orderId}
+          kind={walletKind} onKind={setWalletKind} initialOrderId={walletRoute.orderId} initialGameTopupId={walletRoute.gameTopupId}
           data={data?.economy?{economy:data.economy,balance:data.member.balance,ledger:data.ledger}:null}
           loadError={walletDataError} refresh={refresh}/>}
         {playing&&room?.status==='playing'&&gameControl?.roomId===room.id&&!controllingRoom&&<div className="notice" role="status">

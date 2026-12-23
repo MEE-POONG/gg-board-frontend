@@ -1,22 +1,27 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from './lib';
+import { copperFormat, type MeCoinCatalogView } from './MeCoinPackages';
+import PlayerMeCoinGameTopups from './PlayerMeCoinGameTopups';
 
-type GameWallet = { status: 'disabled' | 'not_created' } | { status: 'ready'; balanceCopper: string };
+type GameWallet = { status: 'disabled' | 'not_created' } | { status: 'ready'; balanceCopper: string; topupAvailable?: boolean };
 type WalletAction = 'load' | 'open';
 
 const walletPath = '/player/me-coin/game-wallet';
-const amountFormat = new Intl.NumberFormat('th-TH');
 
-export default function PlayerMeCoinGameWallet() {
+export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catalog }: {
+  memberId: string;
+  initialTopupId: string | null;
+  catalog: MeCoinCatalogView;
+}) {
   const [wallet, setWallet] = useState<GameWallet | null>(null);
   const [pending, setPending] = useState<WalletAction | null>('load');
   const [error, setError] = useState('');
-  const operation = useRef<symbol | null>(null);
+  const operation = useRef<{ action: WalletAction } | null>(null);
   const titleId = useId();
 
-  const requestWallet = useCallback(async (action: WalletAction) => {
-    if (operation.current) return;
-    const request = Symbol();
+  const requestWallet = useCallback(async (action: WalletAction, reloadAfterTopup = false) => {
+    if (operation.current && (!reloadAfterTopup || operation.current.action !== 'load')) return;
+    const request = { action };
     operation.current = request;
     setPending(action);
 
@@ -50,6 +55,7 @@ export default function PlayerMeCoinGameWallet() {
     void requestWallet('load');
     return () => { operation.current = null; };
   }, [requestWallet]);
+  const refreshBalance = useCallback(() => { void requestWallet('load', true); }, [requestWallet]);
 
   if (wallet?.status === 'disabled') return null;
   if (!wallet && !error) return <span className="sr-only" role="status">กำลังตรวจสอบกระเป๋า Me Coin สำหรับเกม</span>;
@@ -62,7 +68,7 @@ export default function PlayerMeCoinGameWallet() {
     <div className="settings-content me-coin-game-wallet">
       {wallet?.status === 'ready' && <dl className="me-coin-game-balance" aria-live="polite">
         <dt>ยอดกระเป๋าทดลอง</dt>
-        <dd><strong>{amountFormat.format(BigInt(wallet.balanceCopper))}</strong> Copper</dd>
+        <dd><strong>{copperFormat.format(BigInt(wallet.balanceCopper))}</strong> Copper</dd>
       </dl>}
       {wallet?.status === 'not_created' && <p>เปิดกระเป๋าทดลองด้วยบัญชี G&amp;G BOARD ที่คุณเข้าสู่ระบบอยู่</p>}
       {!wallet && pending === 'load' && <div className="wallet-skeleton" aria-hidden="true" />}
@@ -77,6 +83,8 @@ export default function PlayerMeCoinGameWallet() {
         : <button type="button" className="button secondary small" disabled={Boolean(pending)} onClick={() => void requestWallet('load')}>
           {pending ? 'กำลังโหลด…' : wallet?.status === 'ready' ? 'อัปเดตยอด' : 'โหลดใหม่'}
         </button>}
+      {wallet?.status === 'ready' && <PlayerMeCoinGameTopups memberId={memberId} initialTopupId={initialTopupId}
+        available={wallet.topupAvailable === true} catalog={catalog} onBalanceChanged={refreshBalance} />}
     </div>
   </section>;
 }

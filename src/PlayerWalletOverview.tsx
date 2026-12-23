@@ -4,16 +4,30 @@ import type { Ledger, MemberEconomy } from './types';
 import PlayerWallet from './PlayerWallet';
 import PlayerMeCoinGameWallet from './PlayerMeCoinGameWallet';
 import PlayerMeCoinWallet from './PlayerMeCoinWallet';
+import { useMeCoinCatalog } from './MeCoinPackages';
 
 export type WalletKind = 'gg-coin' | 'me-coin';
 
 type WalletData = { economy: MemberEconomy; balance: number; ledger?: Ledger[] };
 
-export default function PlayerWalletOverview({ memberId, kind, onKind, initialOrderId, data, loadError, refresh }: {
+function OpenedMeCoinWallet({ memberId, initialOrderId, initialGameTopupId }: {
+  memberId: string;
+  initialOrderId: string | null;
+  initialGameTopupId: string | null;
+}) {
+  const catalog = useMeCoinCatalog();
+  return <div className="wallet-page">
+    <PlayerMeCoinGameWallet memberId={memberId} initialTopupId={initialGameTopupId} catalog={catalog}/>
+    <PlayerMeCoinWallet memberId={memberId} initialOrderId={initialOrderId} catalog={catalog}/>
+  </div>;
+}
+
+export default function PlayerWalletOverview({ memberId, kind, onKind, initialOrderId, initialGameTopupId, data, loadError, refresh }: {
   memberId: string;
   kind: WalletKind;
   onKind: (kind: WalletKind) => void;
   initialOrderId: string | null;
+  initialGameTopupId: string | null;
   data: WalletData | null;
   loadError: string;
   refresh: () => Promise<void>;
@@ -46,10 +60,7 @@ export default function PlayerWalletOverview({ memberId, kind, onKind, initialOr
       </section>}
     </div>
     <div id="player-me-coin-wallet" hidden={kind!=='me-coin'}>
-      {openedMeCoin&&<div className="wallet-page">
-        <PlayerMeCoinGameWallet/>
-        <PlayerMeCoinWallet memberId={memberId} initialOrderId={initialOrderId}/>
-      </div>}
+      {openedMeCoin&&<OpenedMeCoinWallet memberId={memberId} initialOrderId={initialOrderId} initialGameTopupId={initialGameTopupId}/>}
     </div>
   </div>;
 }
