@@ -33,6 +33,19 @@ const paymentMessages = {
   paused: 'พักการเติม G&G Coin ชั่วคราว',
   unavailable: 'ระบบชำระผ่าน PromptPay ยังไม่พร้อมใช้งาน',
 };
+const paymentUnavailableMessages = {
+  'sandbox-disabled': 'ระบบหลังบ้าน G&G BOARD ยังไม่ได้เปิดการเติมผ่าน Sandbox',
+  'sandbox-not-configured': 'ตั้งค่า Me Coin Sandbox ในระบบหลังบ้าน G&G BOARD ยังไม่ครบ กรุณาแจ้งผู้ดูแล',
+  'wallet-api-missing': 'ระบบหลังบ้าน G&G BOARD ที่เชื่อมอยู่อาจเป็นเวอร์ชันที่ยังไม่รองรับการเติมผ่าน QR กรุณาแจ้งผู้ดูแล',
+  'wallet-required': 'เปิดกระเป๋า G&G Coin ก่อนสร้าง QR',
+  'economy-paused': paymentMessages.paused,
+  'provider-route-missing': 'Me Coin Sandbox ยังไม่เปิด API สำหรับ PromptPay ของ G&G BOARD กรุณาแจ้งผู้ดูแล',
+  'provider-not-authorized': 'Me Coin Sandbox ไม่อนุญาตการเชื่อมต่อ กรุณาแจ้งผู้ดูแลให้ตรวจสิทธิ์การเชื่อมต่อ',
+  'provider-service-mismatch': 'ข้อมูลบริการหรือสิทธิ์ใน Me Coin Sandbox ไม่ตรงกับ G&G BOARD กรุณาแจ้งผู้ดูแล',
+  'provider-not-ready': 'Me Coin Sandbox ยังไม่เปิดรับการชำระผ่าน PromptPay',
+  'provider-unreachable': 'ตรวจสอบ Me Coin Sandbox ไม่สำเร็จ กรุณาอัปเดตสถานะอีกครั้ง',
+  'linked-topups-disabled': 'Me Coin Sandbox ยังไม่เปิดการเติมผ่าน QR สำหรับกระเป๋าที่เชื่อมแล้ว',
+};
 
 export function readMeCoinGameTopupId(value: string | null) {
   return value && /^ggt_[0-9a-f]{64}$/.test(value) ? value : null;
@@ -92,10 +105,11 @@ function PromptPayCode({ payment, expiresAt }: { payment: PromptPay | null; expi
   </div>;
 }
 
-export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, paymentState, linked, catalog, onBalanceChanged }: {
+export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, paymentState, paymentUnavailableReason, linked, catalog, onBalanceChanged }: {
   memberId: string;
   initialTopupId: string | null;
   paymentState: keyof typeof paymentMessages;
+  paymentUnavailableReason?: unknown;
   linked: boolean;
   catalog: MeCoinCatalogView;
   onBalanceChanged: () => void;
@@ -120,6 +134,10 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, payme
   const order = currentResult?.order;
   const promptPay = currentResult?.promptpay ?? null;
   const available = paymentState === 'available';
+  const paymentStatusMessage = paymentState === 'unavailable' && typeof paymentUnavailableReason === 'string' &&
+    Object.hasOwn(paymentUnavailableMessages, paymentUnavailableReason)
+    ? paymentUnavailableMessages[paymentUnavailableReason as keyof typeof paymentUnavailableMessages]
+    : paymentMessages[paymentState];
   const waitingForOrder = checking || Boolean(orderId && (!order || order.status === 'creating' || order.status === 'pending'));
   const expiresAt = currentResult?.qrExpiresAt ?? order?.expiresAt ?? null;
   const busyReason = placing ? 'กำลังเปิดรายการชำระกับ Me Coin'
@@ -266,7 +284,7 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, payme
       recipient={linked ? 'ยอดร่วม G&G Coin และ Me Coin' : 'กระเป๋า G&G Coin'} disabled={placing || waitingForOrder}
       onSubmit={available ? startTopup : undefined} onSelect={() => setCheckoutError('')}
       actions={selected => {
-        const disabledReason = busyReason ?? (!available ? paymentMessages[paymentState]
+        const disabledReason = busyReason ?? (!available ? paymentStatusMessage
           : !selected ? 'เลือกแพ็กเกจก่อนสร้าง QR' : null);
         return <div className="me-coin-package-actions">
           {disabledReason && <p id={paymentNoteId} className="muted" role="status">{disabledReason}</p>}

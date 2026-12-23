@@ -5,9 +5,10 @@ import { copperFormat, type MeCoinCatalogView } from './MeCoinPackages';
 import PlayerMeCoinGameTopups from './PlayerMeCoinGameTopups';
 import PlayerMeCoinGameWalletLink, { isLinkedGameWallet, readSandboxPortalOrigin, type LinkedGameWallet } from './PlayerMeCoinGameWalletLink';
 
-type GameWallet = { status: 'disabled' | 'not_created' } | {
+type GameWallet = ({ status: 'disabled' | 'not_created' } | {
   status: 'ready'; balanceCopper: string; topupAvailable?: boolean; linkStatus?: 'unlinked' | 'linked';
-};
+}) & { topupUnavailableReason?: unknown };
+type WalletError = { message: string; topupUnavailableReason?: unknown };
 type WalletAction = 'load' | 'open';
 
 const walletPath = '/player/me-coin/game-wallet';
@@ -22,7 +23,7 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
 }) {
   const [wallet, setWallet] = useState<GameWallet | null>(null);
   const [pending, setPending] = useState<WalletAction | null>('load');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<WalletError | null>(null);
   const operation = useRef<{ action: WalletAction } | null>(null);
   const knownLinked = useRef(false);
   const titleId = useId();
@@ -47,18 +48,19 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
       const linkedNow = linked && !knownLinked.current;
       knownLinked.current = linked;
       setWallet(result);
-      setError('');
+      setError(null);
       if (linkedNow) void refreshUnifiedBalance?.();
       return result;
     } catch (err) {
       if (operation.current !== request) return;
       if (!knownLinked.current && action === 'load' && err instanceof ApiError && err.status === 404) {
-        setWallet({ status: 'disabled' });
-        setError('');
-      } else if (knownLinked.current) {
-        setError(unified ? 'อัปเดตสถานะกระเป๋า Me Coin ไม่สำเร็จ กรุณาลองอีกครั้ง' : 'อัปเดตยอดร่วมไม่สำเร็จ กำลังแสดงยอดล่าสุดที่ตรวจสอบได้');
+        setWallet({ status: 'disabled', topupUnavailableReason: 'wallet-api-missing' });
+        setError(null);
       } else {
-        setError(action === 'open' ? 'เปิดกระเป๋าทดลองไม่สำเร็จ กรุณาลองอีกครั้ง' : 'โหลดข้อมูลกระเป๋า Me Coin ไม่สำเร็จ');
+        const message = knownLinked.current
+          ? (unified ? 'อัปเดตสถานะกระเป๋า Me Coin ไม่สำเร็จ กรุณาลองอีกครั้ง' : 'อัปเดตยอดร่วมไม่สำเร็จ กำลังแสดงยอดล่าสุดที่ตรวจสอบได้')
+          : (action === 'open' ? 'เปิดกระเป๋าทดลองไม่สำเร็จ กรุณาลองอีกครั้ง' : 'โหลดข้อมูลกระเป๋า Me Coin ไม่สำเร็จ');
+        setError({ message, topupUnavailableReason: err instanceof ApiError ? err.topupUnavailableReason : undefined });
       }
     } finally {
       if (operation.current === request) {
@@ -82,7 +84,7 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
     operation.current = null;
     knownLinked.current = true;
     setWallet(next);
-    setError('');
+    setError(null);
     setPending(null);
     void refreshUnifiedBalance?.();
   }
@@ -92,6 +94,8 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
   const linked = ready && wallet.linkStatus === 'linked';
   const paymentState = !coinEnabled ? 'paused' : pending ? 'checking'
     : ready && !error && wallet.topupAvailable === true ? 'available' : 'unavailable';
+  const paymentUnavailableReason = error ? error.topupUnavailableReason
+    : wallet?.status === 'not_created' ? 'wallet-required' : wallet?.topupUnavailableReason;
   const checkoutShowsRefresh = (paymentState === 'unavailable' || paymentState === 'checking') &&
     !catalog.failed && catalog.data?.catalogStatus === 'ready' && catalog.data.packages.length > 0;
   const historyOrigin = linked ? readSandboxPortalOrigin()
@@ -113,7 +117,7 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
         target="_blank" rel="noopener noreferrer">{linked ? 'ดูประวัติบน Me Coin Sandbox' : 'ดูประวัติ Me Coin ส่วนตัว'}<ExternalLink size={16} aria-hidden="true"/></a>}
       {wallet?.status === 'not_created' && <p>{unified ? 'กำลังเตรียมกระเป๋า G&G Coin ของคุณ' : 'เปิดกระเป๋าทดลองด้วยบัญชี G&G BOARD ที่คุณเข้าสู่ระบบอยู่'}</p>}
       {!wallet && pending === 'load' && <div className="wallet-skeleton" aria-hidden="true" />}
-      {error && !pending && <p className="form-error" role="alert">{error}</p>}
+      {error && !pending && <p className="form-error" role="alert">{error.message}</p>}
       {pending && <span className="sr-only" role="status">
         {pending === 'open' ? 'กำลังเปิดกระเป๋าทดลอง' : 'กำลังโหลดข้อมูลกระเป๋าทดลอง'}
       </span>}
@@ -127,7 +131,8 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
       {ready && wallet.linkStatus === 'unlinked' && <PlayerMeCoinGameWalletLink onLinked={applyLinkedWallet}
         verifyLinked={verifyLinked} disabled={Boolean(pending)} />}
       <PlayerMeCoinGameTopups memberId={memberId} initialTopupId={initialTopupId}
-        paymentState={paymentState} linked={linked} catalog={catalog} onBalanceChanged={refreshBalance} />
+        paymentState={paymentState} paymentUnavailableReason={paymentUnavailableReason}
+        linked={linked} catalog={catalog} onBalanceChanged={refreshBalance} />
     </div>
   </section>;
 }
