@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Coins, Wallet } from 'lucide-react';
 import type { Ledger, MemberEconomy } from './types';
 import PlayerWallet from './PlayerWallet';
-import PlayerMeCoinGameWallet, { type PersonalWalletAccess } from './PlayerMeCoinGameWallet';
+import PlayerMeCoinGameWallet from './PlayerMeCoinGameWallet';
 import PlayerMeCoinWallet, { readMeCoinOrderId } from './PlayerMeCoinWallet';
 import { useMeCoinCatalog } from './MeCoinPackages';
 
@@ -19,17 +19,11 @@ function OpenedMeCoinWallet({ memberId, initialOrderId, initialGameTopupId, refr
   coinEnabled?: boolean;
 }) {
   const catalog = useMeCoinCatalog();
-  const [personalAccess, setPersonalAccess] = useState<PersonalWalletAccess>('unknown');
-  const onWalletAccessChange = useCallback((access: PersonalWalletAccess) => {
-    setPersonalAccess(current => current === 'linked' ? 'linked' : access);
-  }, []);
   const personalOrderId = readMeCoinOrderId(new URLSearchParams(location.search).get('mecoinOrder')) ?? initialOrderId;
-  const allowPersonalCheckout = !refreshUnifiedBalance && personalAccess === 'separate';
   return <div className="wallet-page">
-    <PlayerMeCoinGameWallet memberId={memberId} initialTopupId={initialGameTopupId} catalog={catalog} onWalletAccessChange={onWalletAccessChange}
+    <PlayerMeCoinGameWallet memberId={memberId} initialTopupId={initialGameTopupId} catalog={catalog}
       refreshUnifiedBalance={refreshUnifiedBalance} coinEnabled={coinEnabled}/>
-    {(allowPersonalCheckout || personalOrderId) && <PlayerMeCoinWallet memberId={memberId}
-      initialOrderId={personalOrderId} catalog={catalog} allowCheckout={allowPersonalCheckout}/>}
+    {personalOrderId && <PlayerMeCoinWallet orderId={personalOrderId}/>}
   </div>;
 }
 

@@ -9,15 +9,14 @@ type GameWallet = { status: 'disabled' | 'not_created' } | {
   status: 'ready'; balanceCopper: string; topupAvailable?: boolean; linkStatus?: 'unlinked' | 'linked';
 };
 type WalletAction = 'load' | 'open';
-export type PersonalWalletAccess = 'unknown' | 'separate' | 'linked';
 
 const walletPath = '/player/me-coin/game-wallet';
+const personalHistoryOrigin = 'https://me-coins.me-prompt-technology.com';
 
-export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catalog, onWalletAccessChange, refreshUnifiedBalance, coinEnabled = true }: {
+export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catalog, refreshUnifiedBalance, coinEnabled = true }: {
   memberId: string;
   initialTopupId: string | null;
   catalog: MeCoinCatalogView;
-  onWalletAccessChange: (access: PersonalWalletAccess) => void;
   refreshUnifiedBalance?: () => Promise<void>;
   coinEnabled?: boolean;
 }) {
@@ -49,7 +48,6 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
       knownLinked.current = linked;
       setWallet(result);
       setError('');
-      onWalletAccessChange(linked ? 'linked' : 'separate');
       if (linkedNow) void refreshUnifiedBalance?.();
       return result;
     } catch (err) {
@@ -57,11 +55,9 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
       if (!knownLinked.current && action === 'load' && err instanceof ApiError && err.status === 404) {
         setWallet({ status: 'disabled' });
         setError('');
-        onWalletAccessChange('separate');
       } else if (knownLinked.current) {
         setError(unified ? 'อัปเดตสถานะกระเป๋า Me Coin ไม่สำเร็จ กรุณาลองอีกครั้ง' : 'อัปเดตยอดร่วมไม่สำเร็จ กำลังแสดงยอดล่าสุดที่ตรวจสอบได้');
       } else {
-        if (action === 'load') onWalletAccessChange('unknown');
         setError(action === 'open' ? 'เปิดกระเป๋าทดลองไม่สำเร็จ กรุณาลองอีกครั้ง' : 'โหลดข้อมูลกระเป๋า Me Coin ไม่สำเร็จ');
       }
     } finally {
@@ -70,7 +66,7 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
         setPending(null);
       }
     }
-  }, [onWalletAccessChange, refreshUnifiedBalance, unified]);
+  }, [refreshUnifiedBalance, unified]);
 
   useEffect(() => {
     void requestWallet('load');
@@ -88,15 +84,16 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
     setWallet(next);
     setError('');
     setPending(null);
-    onWalletAccessChange('linked');
     void refreshUnifiedBalance?.();
   }
 
   const disabled = wallet?.status === 'disabled';
   const ready = wallet?.status === 'ready';
   const linked = ready && wallet.linkStatus === 'linked';
-  const canTopup = ready && !linked && coinEnabled && wallet.topupAvailable === true;
-  const sandboxPortal = linked ? readSandboxPortalOrigin() : null;
+  const paymentState = !coinEnabled ? 'paused' : pending ? 'checking'
+    : ready && !error && wallet.topupAvailable === true ? 'available' : 'unavailable';
+  const historyOrigin = linked ? readSandboxPortalOrigin()
+    : !unified && wallet && !error ? personalHistoryOrigin : null;
 
   return <section className="panel settings-panel" aria-labelledby={titleId}>
     <div className="panel-heading me-coin-game-wallet-heading">
@@ -104,16 +101,14 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
       {wallet && <span className="badge">{disabled ? 'รอเปิดใช้งาน' : 'Sandbox'}</span>}
     </div>
     <div className="settings-content me-coin-game-wallet">
-      {disabled && <p className="muted" role="status">ระบบเติม Me Coin เข้ากระเป๋าเกมกำลังเตรียมเปิดให้บริการ</p>}
       {ready && !unified && <dl className="me-coin-game-balance" aria-live="polite">
         <dt>{linked ? 'ยอดร่วมกับ Me Coin ส่วนตัว' : 'ยอดกระเป๋าเกม Me Coin'}</dt>
         <dd><strong>{copperFormat.format(BigInt(wallet.balanceCopper))}</strong> Copper</dd>
       </dl>}
-      {linked && <p className="muted" role="status">เชื่อมถาวรแล้ว หากต้องการเติมยอดร่วม ให้ใช้บัญชี Me Coin ส่วนตัวบัญชีเดียวกับที่เชื่อมไว้ในพอร์ทัลทดสอบ</p>}
+      {linked && <p className="muted" role="status">เชื่อมถาวรแล้ว G&amp;G BOARD และ Me Coin ใช้ยอดจากกระเป๋าเดียวกัน</p>}
       {unified && ready && !linked && <p className="muted">ใช้ G&amp;G Coin กับเกม ร้านค้า และรางวัลได้ด้วยบัญชี G&amp;G BOARD</p>}
-      {sandboxPortal && <a className="button secondary small" href={new URL('/wallet/me-coins', sandboxPortal).href}
-        target="_blank" rel="noopener noreferrer">เปิดกระเป๋าใน Me Coin Sandbox<ExternalLink size={16} aria-hidden="true"/></a>}
-      {ready && !linked && coinEnabled && !canTopup && <p className="muted" role="status">ระบบเติมแพ็กเกจเข้ากระเป๋า G&amp;G Coin ยังไม่พร้อมใช้งาน</p>}
+      {historyOrigin && <a className="button secondary small" href={new URL('/wallet/history', historyOrigin).href}
+        target="_blank" rel="noopener noreferrer">{linked ? 'ดูประวัติบน Me Coin Sandbox' : 'ดูประวัติ Me Coin ส่วนตัว'}<ExternalLink size={16} aria-hidden="true"/></a>}
       {wallet?.status === 'not_created' && <p>{unified ? 'กำลังเตรียมกระเป๋า G&G Coin ของคุณ' : 'เปิดกระเป๋าทดลองด้วยบัญชี G&G BOARD ที่คุณเข้าสู่ระบบอยู่'}</p>}
       {!wallet && pending === 'load' && <div className="wallet-skeleton" aria-hidden="true" />}
       {error && !pending && <p className="form-error" role="alert">{error}</p>}
@@ -124,13 +119,13 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
         ? <button type="button" className="button primary" disabled={Boolean(pending)} onClick={() => void requestWallet('open')}>
           {pending === 'open' ? 'กำลังเปิดกระเป๋า…' : 'เปิดกระเป๋าทดลอง'}
         </button>
-        : (ready || error || (unified && !disabled)) && <button type="button" className="button secondary small" disabled={Boolean(pending)} onClick={refreshBalance}>
-          {pending ? 'กำลังโหลด…' : ready ? 'อัปเดตยอด' : 'โหลดใหม่'}
+        : (wallet || error) && <button type="button" className="button secondary small" disabled={Boolean(pending)} onClick={refreshBalance}>
+          {pending ? 'กำลังโหลด…' : 'อัปเดตสถานะกระเป๋า'}
         </button>}
       {ready && wallet.linkStatus === 'unlinked' && <PlayerMeCoinGameWalletLink onLinked={applyLinkedWallet}
         verifyLinked={verifyLinked} disabled={Boolean(pending)} />}
-      {ready && <PlayerMeCoinGameTopups memberId={memberId} initialTopupId={initialTopupId}
-        available={canTopup} linked={linked} catalog={catalog} onBalanceChanged={refreshBalance} />}
+      <PlayerMeCoinGameTopups memberId={memberId} initialTopupId={initialTopupId}
+        paymentState={paymentState} linked={linked} catalog={catalog} onBalanceChanged={refreshBalance} />
     </div>
   </section>;
 }

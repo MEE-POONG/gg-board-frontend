@@ -5,8 +5,6 @@ export type MeCoinPackage = { code: string; name: string; coinCopper: string; bo
 type MeCoinCatalog = {
   catalogStatus: 'ready' | 'unavailable';
   packages: MeCoinPackage[];
-  checkoutAvailable: boolean;
-  checkoutMode: 'test' | null;
 };
 
 export type MeCoinQuote = { packageCode: string; priceSatang: string; grantedCopper: string };
@@ -59,10 +57,9 @@ export function useMeCoinCatalog() {
 
 export type MeCoinCatalogView = ReturnType<typeof useMeCoinCatalog>;
 
-export function MeCoinPackages({ catalog, legend, notice, recipient, disabled, onSubmit, onSelect, actions }: {
+export function MeCoinPackages({ catalog, legend, recipient, disabled, onSubmit, onSelect, actions }: {
   catalog: MeCoinCatalogView;
   legend: string;
-  notice?: ReactNode;
   recipient?: string;
   disabled: boolean;
   onSubmit?: (pack: MeCoinPackage) => void;
@@ -93,7 +90,6 @@ export function MeCoinPackages({ catalog, legend, notice, recipient, disabled, o
     event.preventDefault();
     if (!disabled && selected) onSubmit?.(selected);
   }}>
-    {notice}
     <fieldset className="me-coin-package-options" disabled={disabled}>
       <legend>{legend}</legend>
       <ul id={listId} className="me-coin-package-list">

@@ -6,7 +6,7 @@ const topupPath = '/player/me-coin/game-topups';
 const labels = {
   creating: 'กำลังเตรียมรายการเติมเงิน',
   pending: 'รอชำระหรือรอยืนยันผลจากผู้ให้บริการ',
-  completed: 'เติม Copper เข้ากระเป๋าเกมแล้ว',
+  completed: 'เติม G&G Coin สำเร็จ',
   failed: 'ชำระไม่สำเร็จ',
   expired: 'รายการหมดอายุ',
   cancelled: 'ยกเลิกรายการแล้ว',
@@ -20,9 +20,16 @@ type GameTopupOrder = MeCoinQuote & {
   status: keyof typeof labels;
   expiresAt: string | null;
   completedAt: string | null;
+  destination?: 'scoped' | 'linked';
 };
 type GameTopupResult = { order: GameTopupOrder; checkoutUrl?: string | null };
 type Attempt = MeCoinQuote & { requestKey: string; externalReference?: string };
+const paymentMessages = {
+  available: 'ชำระผ่าน Stripe ในโหมดทดสอบ เมื่อเสร็จแล้วระบบจะพากลับมายัง G&G BOARD เพื่อตรวจผล',
+  checking: 'กำลังตรวจสอบช่องทางชำระเงิน…',
+  paused: 'พักการเติม G&G Coin ชั่วคราว',
+  unavailable: 'ช่องทางชำระแพ็กเกจบน G&G BOARD ยังไม่พร้อมใช้งาน กรุณาอัปเดตสถานะกระเป๋าแล้วลองอีกครั้ง',
+};
 
 export function readMeCoinGameTopupId(value: string | null) {
   return value && /^ggt_[0-9a-f]{64}$/.test(value) ? value : null;
@@ -38,7 +45,8 @@ function readGameTopup(result: GameTopupResult, reference?: string) {
   const order = result?.order;
   if (!order || !readMeCoinGameTopupId(order.externalReference) || (reference && order.externalReference !== reference) ||
     !Object.hasOwn(labels, order.status) || typeof order.priceSatang !== 'string' || !/^[1-9]\d*$/.test(order.priceSatang) ||
-    typeof order.grantedCopper !== 'string' || !/^[1-9]\d*$/.test(order.grantedCopper)) {
+    typeof order.grantedCopper !== 'string' || !/^[1-9]\d*$/.test(order.grantedCopper) ||
+    (order.destination !== undefined && order.destination !== 'scoped' && order.destination !== 'linked')) {
     throw new Error('Invalid game topup response');
   }
   return result;
@@ -48,10 +56,10 @@ function sameQuote(a: MeCoinQuote, b: MeCoinQuote) {
   return a.packageCode === b.packageCode && a.priceSatang === b.priceSatang && a.grantedCopper === b.grantedCopper;
 }
 
-export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, available, linked, catalog, onBalanceChanged }: {
+export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, paymentState, linked, catalog, onBalanceChanged }: {
   memberId: string;
   initialTopupId: string | null;
-  available: boolean;
+  paymentState: keyof typeof paymentMessages;
   linked: boolean;
   catalog: MeCoinCatalogView;
   onBalanceChanged: () => void;
@@ -71,8 +79,9 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, avail
   const attemptKey = `gg-me-coin-game-topup:${memberId}`;
   const currentResult = result?.order.externalReference === orderId ? result : null;
   const order = currentResult?.order;
-  const resumeUrl = !linked && order?.status === 'pending' ? readCheckoutUrl(currentResult?.checkoutUrl) : null;
-  const waitingForOrder = checking || order?.status === 'pending';
+  const available = paymentState === 'available';
+  const resumeUrl = available && !orderError && order?.status === 'pending' ? readCheckoutUrl(currentResult?.checkoutUrl) : null;
+  const waitingForOrder = checking || order?.status === 'creating' || order?.status === 'pending';
 
   useEffect(() => () => { submitting.current = null; }, []);
 
@@ -157,6 +166,7 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, avail
       setCheckoutError(err instanceof ApiError && err.status < 500
         ? err.message : 'เปิดรายการเติมเข้ากระเป๋าเกมไม่สำเร็จ กรุณาลองอีกครั้ง');
       if (err instanceof ApiError && err.status === 409) catalog.refresh();
+      if (err instanceof ApiError && err.status >= 500) onBalanceChanged();
     } finally {
       if (submitting.current === request) {
         submitting.current = null;
@@ -171,6 +181,7 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, avail
       {order ? <div role="status">
         <strong>{labels[order.status]}</strong>
         <p>{formatMeCoinPrice(order.priceSatang)} · {copperFormat.format(BigInt(order.grantedCopper))} Copper</p>
+        {order.destination && <p className="muted"><small>{order.destination === 'linked' ? 'ยอดร่วม G&G Coin และ Me Coin' : 'กระเป๋า G&G Coin'}</small></p>}
         {order.completedAt && Number.isFinite(Date.parse(order.completedAt)) && <small>ยืนยันเมื่อ {date(order.completedAt)}</small>}
       </div> : checking && <>
         <p role="status">กำลังตรวจสอบรายการ…</p>
@@ -182,13 +193,13 @@ export default function PlayerMeCoinGameTopups({ memberId, initialTopupId, avail
         {resumeUrl && <a className="button primary small" href={resumeUrl}>ไปชำระต่อในโหมดทดสอบ</a>}
       </div>
     </section>}
-    {available && <MeCoinPackages key={catalog.revision} catalog={catalog} legend="เลือกแพ็กเกจเติมเข้ากระเป๋าเกม"
-      notice={<p className="muted">ชำระด้วย Stripe ในโหมดทดสอบ ยอดเข้ากระเป๋าเกมของบัญชี G&amp;G BOARD นี้</p>}
-      recipient="กระเป๋า G&G Coin (Sandbox)" disabled={placing || waitingForOrder}
-      onSubmit={startTopup} onSelect={() => setCheckoutError('')}
-      actions={selected => <button type="submit" className="button primary" disabled={!selected || placing || waitingForOrder}>
-        {placing ? 'กำลังเปิดรายการ…' : 'เติมเข้ากระเป๋าเกมในโหมดทดสอบ'}
-      </button>}/>}
+    <p className="muted" role="status">{paymentMessages[paymentState]}</p>
+    <MeCoinPackages key={catalog.revision} catalog={catalog} legend="เลือกแพ็กเกจเติม G&G Coin"
+      recipient={linked ? 'ยอดร่วม G&G Coin และ Me Coin' : 'กระเป๋า G&G Coin'} disabled={placing || waitingForOrder}
+      onSubmit={available ? startTopup : undefined} onSelect={() => setCheckoutError('')}
+      actions={selected => <button type="submit" className="button primary" disabled={!available || !selected || placing || waitingForOrder}>
+        {placing ? 'กำลังเปิดรายการ…' : 'ชำระผ่าน Stripe'}
+      </button>}/>
     {checkoutError && <p className="form-error" role="alert">{checkoutError}</p>}
   </>;
 }

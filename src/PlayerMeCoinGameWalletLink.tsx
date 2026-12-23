@@ -6,7 +6,7 @@ export type LinkedGameWallet = {
   status: 'ready';
   balanceCopper: string;
   linkStatus: 'linked';
-  topupAvailable: false;
+  topupAvailable?: boolean;
 };
 
 type Challenge = { href: string; token: string; expiresAt: string };
@@ -40,7 +40,8 @@ function readChallenge(value: { authorizationUrl: string; expiresAt: string }, p
 export function isLinkedGameWallet(value: unknown): value is LinkedGameWallet {
   if (!value || typeof value !== 'object') return false;
   const wallet = value as Partial<LinkedGameWallet>;
-  return wallet.status === 'ready' && wallet.linkStatus === 'linked' && wallet.topupAvailable === false &&
+  return wallet.status === 'ready' && wallet.linkStatus === 'linked' &&
+    (wallet.topupAvailable === undefined || typeof wallet.topupAvailable === 'boolean') &&
     typeof wallet.balanceCopper === 'string' && balancePattern.test(wallet.balanceCopper);
 }
 
