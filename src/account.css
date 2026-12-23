@@ -156,6 +156,19 @@
 .me-coin-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .me-coin-order { padding:12px; border:1px solid var(--line); border-radius:10px; }
 .me-coin-order p { margin:0; }
+.me-coin-payment-details,.me-coin-payment-overview,.me-coin-promptpay-code { display:grid; gap:10px; min-width:0; }
+.me-coin-payment-details.has-code { grid-template-columns:minmax(0,1fr) minmax(0,18rem); align-items:start; }
+.me-coin-payment-overview dl { display:grid; gap:7px; margin:0; }
+.me-coin-payment-overview dl>div { display:grid; grid-template-columns:minmax(0,9rem) minmax(0,1fr); gap:8px; }
+.me-coin-payment-overview dt,.me-coin-promptpay-code .muted { color:var(--muted); font-size:.84rem; }
+.me-coin-payment-overview dd { margin:0; overflow-wrap:anywhere; }
+.me-coin-payment-overview dd code { font-size:.76rem; }
+.me-coin-promptpay-code { padding:12px; border-radius:10px; border:1px solid var(--line); text-align:center; }
+.me-coin-promptpay-code .wallet-qr-image { width:min(100%,240px); }
+@media(max-width:640px) {
+  .me-coin-payment-details.has-code { grid-template-columns:minmax(0,1fr); }
+  .me-coin-payment-overview dl>div { grid-template-columns:minmax(0,7.5rem) minmax(0,1fr); }
+}
 .role-select { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
 .game-build { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
 .game-build span { flex:1; overflow-wrap:anywhere; font-size:.85rem; }
