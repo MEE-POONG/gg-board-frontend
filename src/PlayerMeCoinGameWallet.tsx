@@ -7,6 +7,8 @@ import PlayerMeCoinGameWalletLink, { isLinkedGameWallet, readSandboxPortalOrigin
 
 type GameWallet = ({ status: 'disabled' | 'not_created' } | {
   status: 'ready'; balanceCopper: string; topupAvailable?: boolean; linkStatus?: 'unlinked' | 'linked';
+  cardTopupAvailable?: boolean;
+  sandboxSimulationAvailable?: boolean;
 }) & { topupUnavailableReason?: unknown };
 type WalletError = { message: string; topupUnavailableReason?: unknown };
 type WalletAction = 'load' | 'open';
@@ -132,6 +134,8 @@ export default function PlayerMeCoinGameWallet({ memberId, initialTopupId, catal
         verifyLinked={verifyLinked} disabled={Boolean(pending)} />}
       <PlayerMeCoinGameTopups memberId={memberId} initialTopupId={initialTopupId}
         paymentState={paymentState} paymentUnavailableReason={paymentUnavailableReason}
+        cardTopupAvailable={ready && coinEnabled && !pending && !error && wallet.cardTopupAvailable === true}
+        sandboxSimulationAvailable={ready && !error && wallet.sandboxSimulationAvailable === true}
         linked={linked} catalog={catalog} onBalanceChanged={refreshBalance} />
     </div>
   </section>;
