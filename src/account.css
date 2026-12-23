@@ -52,9 +52,34 @@
 .player-wallet-balance-shortcut:hover .coin { box-shadow:inset 0 0 0 1px currentColor; }
 .wallet-history-switch { display:flex; flex-wrap:wrap; gap:8px; padding:0 20px 14px; }
 .wallet-history-switch button[aria-pressed="true"] { border-color:var(--green); color:var(--green); }
+.wallet-history-topup-switch { padding-top:12px; border-top:1px solid var(--line); }
 .wallet-history .table-scroll>table { min-width:0; }
 .wallet-history th,.wallet-history td { overflow-wrap:anywhere; }
 .wallet-history td .badge { white-space:normal; }
+.wallet-activity-list { list-style:none; padding:0; margin:0; }
+.wallet-activity-row {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);
+  gap:14px; padding:16px 20px; border-top:1px solid var(--line); overflow-wrap:anywhere;
+}
+.wallet-activity-summary,.wallet-activity-amount { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.wallet-activity-summary time,.wallet-activity-summary small,.wallet-activity-amount small { color:var(--muted); font-size:.8rem; }
+.wallet-activity-summary span { font-size:.88rem; }
+.wallet-activity-amount { text-align:right; font-variant-numeric:tabular-nums; }
+.wallet-activity-trace { display:grid; gap:4px; align-content:start; margin:0; }
+.wallet-activity-trace>div { display:grid; grid-template-columns:5rem minmax(0,1fr); gap:6px; align-items:baseline; }
+.wallet-activity-trace dt { color:var(--muted); font-size:.78rem; }
+.wallet-activity-trace dd { margin:0; }
+.wallet-activity-trace code { font-size:.76rem; }
+.wallet-activity-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:14px 20px; border-top:1px solid var(--line); }
+.wallet-activity-actions>span:not(.sr-only) { margin-inline-end:auto; }
+.wallet-activity-skeleton { display:grid; gap:10px; }
+.wallet-activity-skeleton>.wallet-skeleton { min-height:90px; }
+@media(max-width:640px) {
+  .wallet-activity-row { grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); gap:10px; padding:14px; }
+  .wallet-activity-trace { grid-column:1/-1; grid-row:2; }
+  .wallet-activity-amount { grid-column:2; grid-row:1; }
+  .wallet-activity-actions { padding:12px 14px; }
+}
 .wallet-qr-panel { border-top:1px solid var(--line); }
 .wallet-loading,.wallet-load-error { display:grid; gap:12px; }
 .wallet-load-error button { justify-self:start; }

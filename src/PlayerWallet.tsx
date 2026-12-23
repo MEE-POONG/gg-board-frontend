@@ -3,6 +3,7 @@ import { api, num } from './lib';
 import { Badge, Coin, Pager } from './ui';
 import PlayerQrTopup from './PlayerQrTopup';
 import PlayerRewardedAd from './PlayerRewardedAd';
+import PlayerMeCoinHistory from './PlayerMeCoinHistory';
 import type { Ledger, MemberEconomy } from './types';
 
 const pageSize = 8;
@@ -23,7 +24,8 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
   const [busy,setBusy] = useState(false);
   const [feedback,setFeedback] = useState('');
   const [error,setError] = useState('');
-  const [history,setHistory] = useState<'ledger'|'topups'>('ledger');
+  const [history,setHistory] = useState<'ledger'|'topups'|'legacy'>('ledger');
+  const [topupHistory,setTopupHistory] = useState<'manual'|'packages'>('manual');
   const [page,setPage] = useState(1);
   const [copyStatus,setCopyStatus] = useState('');
   const referralInput = useRef<HTMLInputElement>(null);
@@ -32,7 +34,7 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
   const coinUnit = unified ? 'Copper' : 'เหรียญเดิม';
   const coinEnabled = economy.coinEnabled !== false;
   const transactionCount = ledger?.length ?? 0;
-  const count = history==='ledger' ? transactionCount : economy.topups.length;
+  const count = history==='topups' ? economy.topups.length : transactionCount;
   const currentPage = Math.min(page, Math.max(1,Math.ceil(count/pageSize)));
   const start = (currentPage-1)*pageSize;
   const referralUrl = new URL('/play',location.origin);
@@ -51,7 +53,7 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
     try {
       await api('/player/topups',{amount:Number(data.get('amount')),reference:data.get('reference')});
       form.reset();setFeedback('ส่งคำขอแล้ว ติดตามสถานะได้ที่แท็บคำขอเติม');
-      setHistory('topups');setPage(1);
+      setHistory('topups');setTopupHistory('manual');setPage(1);
       await refresh();
     } catch(err){setError((err as Error).message)}
     finally{setBusy(false)}
@@ -65,6 +67,15 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
       setCopyStatus('เลือกลิงก์ไว้แล้ว คุณสามารถคัดลอกเองได้');
     }
   }
+  const recentHistory = <>
+    {transactionCount > 0 ? <div className="table-scroll"><table aria-label={`รายการรับเข้าและใช้ ${walletName} ล่าสุด`}>
+      <thead><tr><th>วันและเวลา</th><th>รายการ</th><th>จำนวน</th></tr></thead>
+      <tbody>{ledger?.slice(start,start+pageSize).map(row=><tr key={row.id}>
+        <td>{historyDate.format(new Date(row.created))}</td><td>{transactionLabel(row,walletName)}</td><td><Coin value={row.amount} sign/></td>
+      </tr>)}</tbody>
+    </table></div> : <p className="settings-content muted">ยังไม่มีรายการรับเข้าและใช้ {walletName}</p>}
+    {count>pageSize&&<Pager count={count} page={currentPage} size={pageSize} onPage={setPage}/>}
+  </>;
   return <section className="wallet-page" aria-labelledby="gg-wallet-title">
     <div className="wallet-total gg-wallet-balance">
       <div><h2 id="gg-wallet-title">{walletName}</h2><strong aria-live="polite">{num(balance)} <small>{coinUnit}</small></strong></div>
@@ -108,20 +119,26 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
       <div className="panel-heading"><h2 id="gg-wallet-history-title" ref={historyHeading} tabIndex={-1}>ประวัติ {walletName}</h2></div>
       <div className="wallet-history-switch" role="group" aria-label="เลือกประเภทประวัติ">
         <button type="button" className="button secondary small" aria-pressed={history==='ledger'} onClick={()=>{setHistory('ledger');setPage(1);}}>รับเข้าและใช้ไป</button>
+        {unified&&<button type="button" className="button secondary small" aria-pressed={history==='legacy'} onClick={()=>setHistory('legacy')}>ก่อนย้ายยอด</button>}
         <button type="button" className="button secondary small" aria-pressed={history==='topups'} onClick={()=>{setHistory('topups');setPage(1);}}>คำขอเติม</button>
       </div>
-      {history==='ledger' ? transactionCount>0 ? <div className="table-scroll"><table aria-label={`รายการรับเข้าและใช้ ${walletName} ล่าสุด`}>
-        <thead><tr><th>วันและเวลา</th><th>รายการ</th><th>จำนวน</th></tr></thead>
-        <tbody>{ledger?.slice(start,start+pageSize).map(row=><tr key={row.id}>
-          <td>{historyDate.format(new Date(row.created))}</td><td>{transactionLabel(row,walletName)}</td><td><Coin value={row.amount} sign/></td>
-        </tr>)}</tbody>
-      </table></div> : <p className="settings-content muted">ยังไม่มีรายการรับเข้าและใช้ {walletName}</p> : economy.topups.length ? (
+      {history==='ledger' && (unified
+        ? <PlayerMeCoinHistory key="current" balance={balance} ledgerHead={ledger?.[0]?.id} hasRecent={transactionCount>0}>{recentHistory}</PlayerMeCoinHistory>
+        : recentHistory)}
+      {history==='legacy' && unified && <PlayerMeCoinHistory key="legacy" balance={balance} ledgerHead={ledger?.[0]?.id} mode="legacy"/>}
+      {history==='topups' && unified && <div className="wallet-history-switch wallet-history-topup-switch" role="group" aria-label="เลือกวิธีเติมเงิน">
+        <button type="button" className="button secondary small" aria-pressed={topupHistory==='manual'} onClick={()=>{setTopupHistory('manual');setPage(1);}}>ส่งให้ผู้ดูแล</button>
+        <button type="button" className="button secondary small" aria-pressed={topupHistory==='packages'} onClick={()=>setTopupHistory('packages')}>ชำระผ่านแพ็กเกจ</button>
+      </div>}
+      {history==='topups' && unified && topupHistory==='packages' && <PlayerMeCoinHistory key="packages"
+        balance={balance} ledgerHead={ledger?.[0]?.id} mode="packages"/>}
+      {history==='topups' && (!unified || topupHistory==='manual') && <>{economy.topups.length ? (
         <div className="table-scroll"><table aria-label={`รายการคำขอเติมเข้า ${walletName} ล่าสุด`}><thead><tr><th>วันและเวลา</th><th>เลขอ้างอิง</th><th>จำนวน</th><th>สถานะ</th></tr></thead><tbody>
           {economy.topups.slice(start,start+pageSize).map(row=><tr key={row.id}><td>{historyDate.format(new Date(row.created))}</td><td>{row.reference}</td><td><Coin value={row.amount}/></td>
             <td><Badge active={row.status==='approved'}>{row.status==='approved'?'อนุมัติแล้ว':row.status==='pending'?'รอตรวจสอบ':row.status==='rejected'?'ปฏิเสธ':row.status}</Badge></td></tr>)}
         </tbody></table></div>
       ) : <p className="settings-content muted">ยังไม่มีคำขอเติมเข้า {walletName}</p>}
-      {count>pageSize&&<Pager count={count} page={currentPage} size={pageSize} onPage={setPage}/>}
+      {count>pageSize&&<Pager count={count} page={currentPage} size={pageSize} onPage={setPage}/>}</>}
     </section>
   </section>;
 }
