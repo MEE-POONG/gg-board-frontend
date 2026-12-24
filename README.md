@@ -44,5 +44,5 @@ docker compose -f compose.yaml -f ../gg-board-frontend/compose.frontend.yaml up 
 - Frontend ส่งคำขอบัญชีผู้เล่น การดาวน์โหลด และ Socket.IO ผ่าน origin เดียวกับหน้าเว็บไปยัง backoffice เมื่อเข้าห้องหรือเปิดหน้าตั้งค่าเกม จะโหลดหน้าจอจาก backoffice ที่ URL ในแค็ตตาล็อก
 - `GG_BACKEND_URL` คือ origin ที่เซิร์ฟเวอร์ frontend ใช้เข้าถึง backoffice ค่าเริ่มต้น `http://127.0.0.1:3005` ส่วน `GG_ADMIN_ORIGIN` คือ origin ที่เบราว์เซอร์ใช้เปิดหลังบ้าน ค่าเริ่มต้น `http://localhost:3005`
 - สำหรับ production ตั้งตัวแปรสองตัวนี้ตามระบบจริง **ก่อน** `npm run build` แล้วเปิด frontend ด้วย `npm start` ตั้ง `PLAYER_ORIGIN` ใน backoffice ให้ตรงกับ HTTPS origin ของ frontend และให้ reverse proxy รองรับ HTTP และ WebSocket หากเปิด Google Login ให้ลงทะเบียน `/api/auth/google/callback` สำหรับทั้งสอง origin
-- หน้าผู้เล่นใช้บัญชีและกระเป๋าจาก backoffice ที่ตั้งไว้ แสดงยอด ประวัติ และคำขอเติมที่ผู้ดูแลตรวจได้ ให้เว้น `ME_COIN_GAME_ECONOMY_MODE` และการตั้งค่าเชื่อม Sandbox ไว้ใน environment ของ backoffice ที่ใช้จริง
-- การชำระออนไลน์ผ่าน PromptPay และบัตรยังปิดอยู่ การเปิดรับเงินจริงต้องใช้บัญชีร้านค้า `GG_BOARD` แบบ Live และ API กับ webhook ฝั่งหลังบ้านที่รองรับ Live
+- หน้าผู้เล่นแสดงแพ็กเกจและเปิด PromptPay หรือบัตรเมื่อ Backoffice ยืนยันว่ากระเป๋าและการชำระ Production พร้อมใช้งาน Backoffice ใช้ `ME_COIN_GAME_WALLET_MODE=live`, `ME_COIN_GAME_ECONOMY_MODE=live` และคีย์ของ `GG_BOARD_LIVE`
+- `PLAYER_ORIGIN` ของ Backoffice ต้องตรงกับโดเมนที่ลงทะเบียนกับ Me Coin หน้ากระเป๋าตรวจผลจาก Me Coin ก่อนอัปเดตยอด เมื่อพักการรับชำระและทะเบียนยังเปิดอยู่ ผู้เล่นยังดูสถานะรายการเดิมได้

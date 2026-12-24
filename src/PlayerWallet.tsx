@@ -3,6 +3,7 @@ import { api, num } from './lib';
 import { Badge, Coin, Pager } from './ui';
 import PlayerRewardedAd from './PlayerRewardedAd';
 import PlayerMeCoinHistory from './PlayerMeCoinHistory';
+import PlayerMeCoinPayment from './PlayerMeCoinPayment';
 import type { Ledger, MemberEconomy } from './types';
 
 const pageSize = 8;
@@ -16,9 +17,9 @@ function transactionLabel(row:Ledger, walletName:string) {
   return row.reason;
 }
 
-export default function PlayerWallet({ economy, balance, ledger, refresh, unified, loadError }: {
+export default function PlayerWallet({ economy, balance, ledger, refresh, unified, loadError, memberId }: {
   economy: MemberEconomy; balance: number; ledger?: Ledger[]; refresh: ()=>Promise<void>;
-  unified?: boolean; loadError?: string;
+  unified?: boolean; loadError?: string; memberId: string;
 }) {
   const [busy,setBusy] = useState(false);
   const [feedback,setFeedback] = useState('');
@@ -87,7 +88,8 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, unifie
       <button type="button" className="button secondary small" onClick={()=>void refresh()}>ลองอัปเดตยอดอีกครั้ง</button>
     </section>}
     {!coinEnabled&&<p className="notice" role="status">พักการรับและใช้เหรียญชั่วคราว คุณยังดูยอดคงเหลือและประวัติได้</p>}
-    {coinEnabled&&<p className="notice">การชำระเงินออนไลน์ยังไม่เปิดให้บริการ</p>}
+    {unified ? <PlayerMeCoinPayment memberId={memberId} refreshBalance={refresh}/>
+      : coinEnabled && <p className="notice">การชำระเงินออนไลน์ยังไม่เปิดให้บริการ</p>}
     {coinEnabled&&<div className="wallet-methods">
       <section className="panel settings-panel"><div className="panel-heading"><h2>ส่งคำขอเติมเข้า {walletName}</h2></div>
         <form className="settings-form" onSubmit={topUp}>

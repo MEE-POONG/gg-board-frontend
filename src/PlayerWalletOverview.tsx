@@ -5,10 +5,11 @@ export type WalletSource = 'legacy' | 'me-coin';
 
 type WalletData = { economy: MemberEconomy; balance: number; ledger?: Ledger[]; walletSource?: WalletSource };
 
-export default function PlayerWalletOverview({ data, loadError, refresh }: {
+export default function PlayerWalletOverview({ data, loadError, refresh, memberId }: {
   data: WalletData | null;
   loadError: string;
   refresh: () => Promise<void>;
+  memberId: string;
 }) {
   if (!data) return loadError ? (
     <section className="panel settings-content wallet-load-error">
@@ -23,5 +24,5 @@ export default function PlayerWalletOverview({ data, loadError, refresh }: {
     </section>
   );
 
-  return <PlayerWallet {...data} refresh={refresh} unified={data.walletSource==='me-coin'} loadError={loadError}/>;
+  return <PlayerWallet {...data} memberId={memberId} refresh={refresh} unified={data.walletSource==='me-coin'} loadError={loadError}/>;
 }

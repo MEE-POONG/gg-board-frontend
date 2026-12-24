@@ -19,6 +19,7 @@ import { FestivalContext, useFestival } from './Festival';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
 import PlayerWalletOverview, { type WalletSource } from './PlayerWalletOverview';
+import { meCoinPaymentReference } from './PlayerMeCoinPayment';
 import PlayerShop from './PlayerShop';
 import PlayerMissions from './PlayerMissions';
 import PlayerAchievements from './PlayerAchievements';
@@ -53,8 +54,9 @@ function legacyFavorites(key:string){
 }
 export default function Player(){
   const [walletRequested]=useState(()=>{
-    const wallet=new URLSearchParams(location.search).get('wallet');
-    return wallet==='gg-coin'||wallet==='me-coin';
+    const params=new URLSearchParams(location.search);
+    const wallet=params.get('wallet');
+    return wallet==='gg-coin'||wallet==='me-coin'||Boolean(meCoinPaymentReference(params.get('mecoinGameTopup')));
   });
   const [walletDataError,setWalletDataError]=useState('');
   const [catalog,setCatalog]=useState<Catalog|null>(null);const [account,setAccount]=useState<Account|null>(null);const [checkingSession,setCheckingSession]=useState(true);const [data,setData]=useState<PlayerState|null>(null);const [rooms,setRooms]=useState<Room[]>([]);const [room,setRoom]=useState<Room|null>(null);const [tab,setTab]=useState(walletRequested?'wallet':'games');const [openGameId,setOpenGameId]=useState<string|null>(null);const [toast,setToast]=useState<{message:string;error?:boolean}|null>(null);const [launch,setLaunch]=useState('');const [connected,setConnected]=useState(false);const [busy,setBusy]=useState(false);
@@ -739,7 +741,7 @@ export default function Player(){
         {showSlideshow&&catalog&&<FeaturedSlideshow config={catalog.slideshow} games={catalog.games} disabled={busy||!connected} onSelectGame={openFeaturedGame} onNavigatePage={navigateTab}/>}
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
-        {tab==='wallet'&&<PlayerWalletOverview key={account.id}
+        {tab==='wallet'&&<PlayerWalletOverview key={account.id} memberId={account.id}
           data={data?.economy?{economy:data.economy,balance:data.member.balance,ledger:data.ledger,walletSource:data.walletSource}:null}
           loadError={walletDataError} refresh={refresh}/>}
         {playing&&room?.status==='playing'&&gameControl?.roomId===room.id&&!controllingRoom&&<div className="notice" role="status">
