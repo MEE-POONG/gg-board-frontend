@@ -26,8 +26,6 @@
 .auth-player-link { align-self:flex-start; margin-top:12px; }
 .login-form .notice { margin:0; }
 .login-form .auth-links { margin-bottom:16px; }
-.demo-entry { margin-top:20px; font-size:.86rem; color:var(--muted); }
-.demo-entry summary { cursor:pointer; }
 .login-form small, .game-build small { color:var(--muted); }
 .sidebar nav { min-height:0; overflow:auto; overscroll-behavior:contain; }
 .wallet-page { display:grid; gap:22px; }
@@ -80,7 +78,6 @@
   .wallet-activity-amount { grid-column:2; grid-row:1; }
   .wallet-activity-actions { padding:12px 14px; }
 }
-.wallet-qr-panel { border-top:1px solid var(--line); }
 .wallet-loading,.wallet-load-error { display:grid; gap:12px; }
 .wallet-load-error button { justify-self:start; }
 .wallet-referral { display:grid; gap:10px; }

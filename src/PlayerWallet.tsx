@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, num } from './lib';
 import { Badge, Coin, Pager } from './ui';
-import PlayerQrTopup from './PlayerQrTopup';
 import PlayerRewardedAd from './PlayerRewardedAd';
 import PlayerMeCoinHistory from './PlayerMeCoinHistory';
 import type { Ledger, MemberEconomy } from './types';
@@ -17,15 +16,14 @@ function transactionLabel(row:Ledger, walletName:string) {
   return row.reason;
 }
 
-export default function PlayerWallet({ economy, balance, ledger, refresh, active, unified, funding, loadError }: {
-  economy: MemberEconomy; balance: number; ledger?: Ledger[]; refresh: ()=>Promise<void>; active: boolean;
-  unified?: boolean; funding?: ReactNode; loadError?: string;
+export default function PlayerWallet({ economy, balance, ledger, refresh, unified, loadError }: {
+  economy: MemberEconomy; balance: number; ledger?: Ledger[]; refresh: ()=>Promise<void>;
+  unified?: boolean; loadError?: string;
 }) {
   const [busy,setBusy] = useState(false);
   const [feedback,setFeedback] = useState('');
   const [error,setError] = useState('');
   const [history,setHistory] = useState<'ledger'|'topups'|'legacy'>('ledger');
-  const [topupHistory,setTopupHistory] = useState<'manual'|'packages'>('manual');
   const [page,setPage] = useState(1);
   const [copyStatus,setCopyStatus] = useState('');
   const referralInput = useRef<HTMLInputElement>(null);
@@ -40,11 +38,11 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
   const referralUrl = new URL('/play',location.origin);
   referralUrl.searchParams.set('ref',economy.referralCode);
   useEffect(()=>{
-    if(!active || unified) return;
+    if(unified) return;
     function onFocus(){void refresh()}
     window.addEventListener('focus',onFocus);
     return ()=>window.removeEventListener('focus',onFocus);
-  },[active,refresh,unified]);
+  },[refresh,unified]);
   async function topUp(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form=event.currentTarget;
@@ -53,7 +51,7 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
     try {
       await api('/player/topups',{amount:Number(data.get('amount')),reference:data.get('reference')});
       form.reset();setFeedback('ส่งคำขอแล้ว ติดตามสถานะได้ที่แท็บคำขอเติม');
-      setHistory('topups');setTopupHistory('manual');setPage(1);
+      setHistory('topups');setPage(1);
       await refresh();
     } catch(err){setError((err as Error).message)}
     finally{setBusy(false)}
@@ -89,9 +87,7 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
       <button type="button" className="button secondary small" onClick={()=>void refresh()}>ลองอัปเดตยอดอีกครั้ง</button>
     </section>}
     {!coinEnabled&&<p className="notice" role="status">พักการรับและใช้เหรียญชั่วคราว คุณยังดูยอดคงเหลือและประวัติได้</p>}
-    {funding}
-    {!coinEnabled&&economy.qrTopup?.mode==='demo'&&economy.qrTopup.checkouts.length>0&&
-      <PlayerQrTopup config={economy.qrTopup} coinEnabled={coinEnabled} refresh={refresh} unified={unified}/>}
+    {coinEnabled&&<p className="notice">การชำระเงินออนไลน์ยังไม่เปิดให้บริการ</p>}
     {coinEnabled&&<div className="wallet-methods">
       <section className="panel settings-panel"><div className="panel-heading"><h2>ส่งคำขอเติมเข้า {walletName}</h2></div>
         <form className="settings-form" onSubmit={topUp}>
@@ -101,9 +97,8 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
           {feedback&&<p className="notice" role="status">{feedback}</p>}
           {error&&<p className="error-banner" role="alert">{error}</p>}
         </form>
-        {economy.qrTopup?.mode==='demo'&&<div className="settings-content wallet-qr-panel"><PlayerQrTopup config={economy.qrTopup} coinEnabled={coinEnabled} refresh={refresh} unified={unified}/></div>}
       </section>
-      <PlayerRewardedAd economy={economy} refresh={refresh} active={active} unified={unified}/>
+      <PlayerRewardedAd economy={economy} refresh={refresh} active unified={unified}/>
     </div>}
     {coinEnabled&&economy.referralCode&&<section className="panel settings-panel" aria-labelledby="wallet-referral-title">
       <div className="panel-heading"><h2 id="wallet-referral-title">{unified ? 'ชวนเพื่อนรับ G&G Coin' : 'ชวนเพื่อนเพิ่มยอดเกมเดิม'}</h2></div>
@@ -126,13 +121,7 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, active
         ? <PlayerMeCoinHistory key="current" balance={balance} ledgerHead={ledger?.[0]?.id} hasRecent={transactionCount>0}>{recentHistory}</PlayerMeCoinHistory>
         : recentHistory)}
       {history==='legacy' && unified && <PlayerMeCoinHistory key="legacy" balance={balance} ledgerHead={ledger?.[0]?.id} mode="legacy"/>}
-      {history==='topups' && unified && <div className="wallet-history-switch wallet-history-topup-switch" role="group" aria-label="เลือกวิธีเติมเงิน">
-        <button type="button" className="button secondary small" aria-pressed={topupHistory==='manual'} onClick={()=>{setTopupHistory('manual');setPage(1);}}>ส่งให้ผู้ดูแล</button>
-        <button type="button" className="button secondary small" aria-pressed={topupHistory==='packages'} onClick={()=>setTopupHistory('packages')}>ชำระผ่านแพ็กเกจ</button>
-      </div>}
-      {history==='topups' && unified && topupHistory==='packages' && <PlayerMeCoinHistory key="packages"
-        balance={balance} ledgerHead={ledger?.[0]?.id} mode="packages"/>}
-      {history==='topups' && (!unified || topupHistory==='manual') && <>{economy.topups.length ? (
+      {history==='topups' && <>{economy.topups.length ? (
         <div className="table-scroll"><table aria-label={`รายการคำขอเติมเข้า ${walletName} ล่าสุด`}><thead><tr><th>วันและเวลา</th><th>เลขอ้างอิง</th><th>จำนวน</th><th>สถานะ</th></tr></thead><tbody>
           {economy.topups.slice(start,start+pageSize).map(row=><tr key={row.id}><td>{historyDate.format(new Date(row.created))}</td><td>{row.reference}</td><td><Coin value={row.amount}/></td>
             <td><Badge active={row.status==='approved'}>{row.status==='approved'?'อนุมัติแล้ว':row.status==='pending'?'รอตรวจสอบ':row.status==='rejected'?'ปฏิเสธ':row.status}</Badge></td></tr>)}

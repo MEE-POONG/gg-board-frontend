@@ -18,9 +18,7 @@ import { LogoSource, BrandImage } from './BrandImage';
 import { FestivalContext, useFestival } from './Festival';
 import GlobalChat from './GlobalChat';
 import AuthPanel from './AuthPanel';
-import PlayerWalletOverview, { type WalletKind, type WalletSource } from './PlayerWalletOverview';
-import { readMeCoinOrderId } from './PlayerMeCoinWallet';
-import { readMeCoinGameTopupId } from './PlayerMeCoinGameTopups';
+import PlayerWalletOverview, { type WalletSource } from './PlayerWalletOverview';
 import PlayerShop from './PlayerShop';
 import PlayerMissions from './PlayerMissions';
 import PlayerAchievements from './PlayerAchievements';
@@ -31,9 +29,10 @@ import type { PlayerPreferences } from './game-client-protocol';
 import './social.css';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
 type PlayerState={economy:MemberEconomy;member:Member;walletSource?:WalletSource;ledger?:Ledger[];missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences};
-type Catalog={gameClientUrl:string;games:Game[];site:{siteName:string;coinEnabled?:boolean;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;localDemo:boolean;categories:Record<string,string>;genres:Record<string,string>};
+type Catalog={gameClientUrl:string;games:Game[];site:{siteName:string;coinEnabled?:boolean;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;categories:Record<string,string>;genres:Record<string,string>};
 type NavItem={id:string;label:string;Icon:ComponentType<{size?:number}>};
 const EMPTY_SOCIAL:SocialState={friends:[],incomingRequests:[],outgoingRequests:[],blocked:[],blockedIds:[]};
+const isDemoAccount=(account:Account)=>account.isDemo===true || account.id.startsWith('local-demo-');
 const mainNav:NavItem[]=[
   {id:'games',label:'เลือกเกม',Icon:Gamepad2},
   {id:'friends',label:'เพื่อน',Icon:Users},
@@ -53,22 +52,17 @@ function legacyFavorites(key:string){
   }catch{return [];}
 }
 export default function Player(){
-  const [walletRoute]=useState(()=>{
-    const params = new URLSearchParams(location.search);
-    const orderId = readMeCoinOrderId(params.get('mecoinOrder'));
-    const gameTopupId = readMeCoinGameTopupId(params.get('mecoinGameTopup'));
-    const wallet = params.get('wallet');
-    const kind:WalletKind = !orderId && !gameTopupId && wallet==='gg-coin' ? 'gg-coin' : 'me-coin';
-    return {orderId,gameTopupId,kind,open: Boolean(orderId||gameTopupId)||wallet==='gg-coin'||wallet==='me-coin'};
+  const [walletRequested]=useState(()=>{
+    const wallet=new URLSearchParams(location.search).get('wallet');
+    return wallet==='gg-coin'||wallet==='me-coin';
   });
-  const [walletKind,setWalletKind]=useState(walletRoute.kind);
   const [walletDataError,setWalletDataError]=useState('');
-  const [catalog,setCatalog]=useState<Catalog|null>(null);const [account,setAccount]=useState<Account|null>(null);const [checkingSession,setCheckingSession]=useState(true);const [data,setData]=useState<PlayerState|null>(null);const [rooms,setRooms]=useState<Room[]>([]);const [room,setRoom]=useState<Room|null>(null);const [tab,setTab]=useState(walletRoute.open?'wallet':'games');const [openGameId,setOpenGameId]=useState<string|null>(null);const [toast,setToast]=useState<{message:string;error?:boolean}|null>(null);const [launch,setLaunch]=useState('');const [connected,setConnected]=useState(false);const [busy,setBusy]=useState(false);
+  const [catalog,setCatalog]=useState<Catalog|null>(null);const [account,setAccount]=useState<Account|null>(null);const [checkingSession,setCheckingSession]=useState(true);const [data,setData]=useState<PlayerState|null>(null);const [rooms,setRooms]=useState<Room[]>([]);const [room,setRoom]=useState<Room|null>(null);const [tab,setTab]=useState(walletRequested?'wallet':'games');const [openGameId,setOpenGameId]=useState<string|null>(null);const [toast,setToast]=useState<{message:string;error?:boolean}|null>(null);const [launch,setLaunch]=useState('');const [connected,setConnected]=useState(false);const [busy,setBusy]=useState(false);
   const [socket,setSocket]=useState<Socket|null>(null);
   const playPage=useRef<string|null>(null);
   const [gameControl,setGameControl]=useState<{roomId:string;controlling:boolean}|null>(null);
   const [hasAdminSession,setHasAdminSession]=useState(false);
-  const [demoMembers,setDemoMembers]=useState<{id:string;name:string}[]>();
+  const [sessionUnavailable,setSessionUnavailable]=useState(false);
   const currentRoom=useRef<string|null>(null);
   // Spectator mode: the room being watched (never one we sit in).
   const [watching,setWatching]=useState<Room|null>(null);
@@ -149,8 +143,16 @@ export default function Player(){
   },[account,refresh,unifiedWallet]);
   useEffect(()=>{
     let live=true;
-    api<{account:Account|null;isAdmin?:boolean;localDemo:boolean;demoMembers:{id:string;name:string}[]}>('/player/session').then(session=>{if(live){setAccount(session.account);setHasAdminSession(Boolean(session.isAdmin||session.account?.isAdmin));setDemoMembers(session.localDemo?session.demoMembers:undefined)}})
-      .catch(e=>{if(live)setToast({message:e.message,error:true})}).finally(()=>{if(live)setCheckingSession(false)});
+    api<{account:Account|null;isAdmin?:boolean;localDemo:boolean}>('/player/session').then(session=>{
+      if(!live)return;
+      if(session?.localDemo!==false){setSessionUnavailable(true);return;}
+      if(session.account&&isDemoAccount(session.account)){
+        setToast({message:'กรุณาเข้าสู่ระบบด้วยบัญชีสมาชิก',error:true});
+        return;
+      }
+      setAccount(session.account);
+      setHasAdminSession(Boolean(session.isAdmin||session.account?.isAdmin));
+    }).catch(()=>{if(live)setSessionUnavailable(true)}).finally(()=>{if(live)setCheckingSession(false)});
     return ()=>{live=false};
   },[]);
   useEffect(()=>{
@@ -489,11 +491,10 @@ export default function Player(){
     }catch{}
   },[]);
 
-  const navigateTab=useCallback((nextTab:string,walletDestination:WalletKind='me-coin')=>{
+  const navigateTab=useCallback((nextTab:string)=>{
     const gameId=nextTab==='games'?(roomRef.current?.gameId??watchingRef.current?.gameId??openGameIdRef.current):null;
     if(nextTab==='results')void refresh();
     const destination=nextTab==='collection'?'bag':nextTab==='rewards'?'shop':nextTab;
-    if(destination==='wallet')setWalletKind(walletDestination);
     setTab(destination);
     pushNav(destination,gameId);
   },[pushNav,refresh]);
@@ -589,12 +590,12 @@ export default function Player(){
     if(!account||navInitializedRef.current)return;
     navInitializedRef.current=true;
     try {
-      const root:NavHistoryState={ggNav:true,tab:walletRoute.open?'wallet':'games',gameId:null};
-      if(walletRoute.open)setTab('wallet');
+      const root:NavHistoryState={ggNav:true,tab:walletRequested?'wallet':'games',gameId:null};
+      if(walletRequested)setTab('wallet');
       window.history.replaceState(root,'');
       navStackRef.current=[root];
     }catch{}
-  },[account,walletRoute.open]);
+  },[account,walletRequested]);
 
   useEffect(()=>{
     if(!account)return;
@@ -680,7 +681,15 @@ export default function Player(){
   }
   const {active:festival,effects,logo}=useFestival(socket,gameFullscreen||Boolean(tab==='games'&&(openGameId||watching||room?.status==='playing'||room?.status==='order_draw')));
   if(checkingSession)return <main className="loading-screen" role="status"><LogoSource value={logo}><BrandImage /></LogoSource><p>กำลังตรวจสอบบัญชี…</p></main>;
-  if(!account)return <LogoSource value={logo}>{effects}<AuthPanel player demoMembers={demoMembers} onSuccess={a=>{setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);}} failure={toast?.error?toast.message:''}/></LogoSource>;
+  if(sessionUnavailable)return <main className="loading-screen">
+    <LogoSource value={logo}><BrandImage /></LogoSource>
+    <p role="alert">ระบบบัญชีผู้เล่นยังไม่พร้อมใช้งาน กรุณาลองใหม่อีกครั้ง</p>
+    <button type="button" className="button secondary" onClick={()=>location.reload()}>ลองใหม่</button>
+  </main>;
+  if(!account)return <LogoSource value={logo}>{effects}<AuthPanel player onSuccess={a=>{
+    if(isDemoAccount(a)){setToast({message:'กรุณาเข้าสู่ระบบด้วยบัญชีสมาชิก',error:true});return;}
+    setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);
+  }} failure={toast?.error?toast.message:''}/></LogoSource>;
   const playing=tab==='games';
   const coinEnabled=data?.economy.coinEnabled??catalog?.site.coinEnabled??true;
   const gameShowsEmoji=Boolean(playing && activeRoom && catalog?.games.some(g=>g.id===activeRoom.gameId && g.embedUrl)
@@ -707,7 +716,7 @@ export default function Player(){
   const inGameView=playing&&Boolean(openGameId||room||watching);
   const showSlideshow=playing&&!room&&!watching&&!openGameId&&Boolean(catalog?.slideshow?.enabled&&catalog.slideshow.items.length);
   function openGgWallet() {
-    navigateTab('wallet','gg-coin');
+    navigateTab('wallet');
   }
   const walletLabel = unifiedWallet ? 'ยอด G&G Coin' : 'ยอดเกมเดิม';
   return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${sidebarCollapsed?' sidebar-collapsed':''}${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<button type="button" className="player-wallet-balance-shortcut" title={walletLabel} aria-label={`ดู${walletLabel} ${data.member.balance.toLocaleString('th-TH')}`} onClick={openGgWallet}><Coin value={data.member.balance}/></button>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
@@ -730,8 +739,7 @@ export default function Player(){
         {showSlideshow&&catalog&&<FeaturedSlideshow config={catalog.slideshow} games={catalog.games} disabled={busy||!connected} onSelectGame={openFeaturedGame} onNavigatePage={navigateTab}/>}
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
-        {tab==='wallet'&&<PlayerWalletOverview key={account.id} memberId={account.member_id??account.id}
-          kind={walletKind} onKind={setWalletKind} initialOrderId={walletRoute.orderId} initialGameTopupId={walletRoute.gameTopupId}
+        {tab==='wallet'&&<PlayerWalletOverview key={account.id}
           data={data?.economy?{economy:data.economy,balance:data.member.balance,ledger:data.ledger,walletSource:data.walletSource}:null}
           loadError={walletDataError} refresh={refresh}/>}
         {playing&&room?.status==='playing'&&gameControl?.roomId===room.id&&!controllingRoom&&<div className="notice" role="status">

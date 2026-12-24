@@ -581,7 +581,7 @@ export default function PlayerGames({
       )}
       <p className="under-note">
         <ShieldCheck size={15} />
-        ผลและคะแนนจริงตรวจสอบบนเซิร์ฟเวอร์ โหมดทดลองแอดมินแยกจากอันดับผู้เล่น
+        ผลและคะแนนตรวจสอบบนเซิร์ฟเวอร์
       </p>
     </>
   );

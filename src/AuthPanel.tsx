@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Mail, ShieldCheck } from 'lucide-react';
 import { api } from './lib';
 import { Logo } from './ui';
-import CustomSelect from './CustomSelect';
 import ThemeToggle from './ThemeToggle';
 import PasswordInput from './PasswordInput';
 import type { Account } from './types';
@@ -19,8 +18,8 @@ const googleFeedback = new Map([
   ['failed', 'ยืนยันบัญชี Google ไม่สำเร็จ กรุณาลองอีกครั้งหรือเข้าสู่ระบบด้วยอีเมล'],
 ]);
 
-export default function AuthPanel({ player, onSuccess, failure = '', demoMembers = undefined }: {
-  demoMembers?: {id:string;name:string}[]; player: boolean; onSuccess: (account: Account) => void; failure?: string;
+export default function AuthPanel({ player, onSuccess, failure = '' }: {
+  player: boolean; onSuccess: (account: Account) => void; failure?: string;
 }) {
   const titles: Record<Mode,string> = {
     login: player ? 'เข้าสู่ระบบผู้เล่น' : 'เข้าสู่ระบบทีมงาน',
@@ -145,17 +144,6 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
         {mode === 'login' && <button type="button" className="text-button" disabled={busy} onClick={()=>go('forgot')}>ลืมรหัสผ่าน</button>}
         {mode === 'login' ? <button type="button" className="text-button" disabled={busy} onClick={()=>go('register')}>{player ? 'ยังไม่มีบัญชี · สมัครสมาชิก' : 'ลงทะเบียนบัญชีทีมงานใหม่'}</button> : <button type="button" className="text-button" disabled={busy} onClick={()=>go('login')}>กลับไปเข้าสู่ระบบ</button>}
       </div>
-      {mode==='login' && demoMembers && (!player || demoMembers.length>0) && <details className="demo-entry" open><summary>เข้าใช้ด้วยบัญชีทดลองในเครื่องนี้</summary>
-        <form onSubmit={async event=>{
-          event.preventDefault();if(busy)return;
-          const memberId=new FormData(event.currentTarget).get('memberId');
-          setBusy(true);setError('');
-          try{const result=await api<{account:Account}>(player?'/player/demo':'/auth/demo',player?{memberId}:{});onSuccess(result.account)}
-          catch(err){setError((err as Error).message)}finally{setBusy(false)}
-        }}>
-          {player && <label>ผู้เล่นทดลอง<CustomSelect name="memberId" ariaLabel="ผู้เล่นทดลอง" defaultValue={demoMembers[0]?.id||''} options={demoMembers.map(m=>({value:m.id,label:m.name}))}/></label>}
-          <button className="button secondary" disabled={busy}>เข้าสู่{player?'คลับผู้เล่น':'หลังบ้าน'}ทดลอง</button>
-        </form></details>}
       {!player && <a href="/play" className="text-button auth-player-link">เข้าสู่ระบบผู้เล่น</a>}
     </section>
   </main>;

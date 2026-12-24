@@ -294,11 +294,7 @@ export default function ProfilePage({ account, player, onAccountUpdated, onLogou
             </div>
           </div>
 
-          {isDemo ? (
-            <div className="notice" role="status">
-              บัญชีทดลองในโหมดพัฒนาไม่สามารถเปลี่ยนรหัสผ่านได้
-            </div>
-          ) : (
+          {!isDemo && (
             <form key={passwordFormVersion} className="profile-form" onSubmit={e => void savePassword(e)}>
               <PasswordInput
                 label="รหัสผ่านปัจจุบัน"
