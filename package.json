@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 20003",
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1 --port 20003"
+    "start": "node scripts/apply-runtime-origins.mjs && next start --hostname 127.0.0.1 --port 20003"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-thai": "^5.2.7",

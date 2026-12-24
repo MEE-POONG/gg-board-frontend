@@ -5,6 +5,8 @@
 !tsconfig.json
 !public/
 !public/**
+!scripts/
+!scripts/**
 !src/
 !src/**
 **/.env*
