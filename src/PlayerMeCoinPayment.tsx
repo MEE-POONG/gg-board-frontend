@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, CircleAlert, CreditCard, QrCode } from 'lucide-react';
 import { api, date, key } from './lib';
 import { copperFormat, formatMeCoinPrice, MeCoinPackages, quoteMeCoinPackage, useMeCoinCatalog, type MeCoinPackage, type MeCoinQuote } from './MeCoinPackages';
+import PlayerMeCoinConnection from './PlayerMeCoinConnection';
 
 const paymentsPath = '/player/me-coin/payments';
+const sandboxPreviewOrigin = URL.parse(process.env.NEXT_PUBLIC_GG_PAYMENT_SANDBOX_ORIGIN ?? '');
 const orderReference = /^ggt_[a-f0-9]{64}$/;
 const paymentStatus = {
   creating: 'กำลังเตรียมรายการ', pending: 'รอชำระหรือรอยืนยันผล', completed: 'เติม G&G Coin สำเร็จ',
@@ -62,6 +65,8 @@ export default function PlayerMeCoinPayment({ memberId, refreshBalance }: { memb
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [method, setMethod] = useState<PaymentMethod>('promptpay');
+  const [simulating, setSimulating] = useState(false);
   const [clock, setClock] = useState(Date.now);
   const submitting = useRef(false);
   const orderHeading = useRef<HTMLHeadingElement>(null);
@@ -74,6 +79,13 @@ export default function PlayerMeCoinPayment({ memberId, refreshBalance }: { memb
   const expired = Number.isFinite(expiry) && expiry <= clock;
   const data = catalog.data;
   const canPay = data?.catalogStatus === 'ready' && (data.promptpay || data.card);
+  const selectedMethod = data?.[method] ? method : data?.promptpay ? 'promptpay' : 'card';
+  const sandbox = data?.mode === 'test';
+  const paymentsClosed = data?.mode === null;
+  const sandboxPreview = paymentsClosed && sandboxPreviewOrigin?.protocol === 'http:' &&
+    ['localhost','127.0.0.1'].includes(sandboxPreviewOrigin.hostname) &&
+    ['localhost','127.0.0.1'].includes(location.hostname)
+      ? new URL('/play?wallet=me-coin', sandboxPreviewOrigin.origin).href : null;
 
   useEffect(() => { refreshAction.current = refreshBalance; }, [refreshBalance]);
   useEffect(() => {
@@ -154,8 +166,20 @@ export default function PlayerMeCoinPayment({ memberId, refreshBalance }: { memb
     catalog.refresh();
   }
 
-  return <section className="panel settings-panel" aria-labelledby="mecoin-game-payment-title">
-    <div className="panel-heading"><h2 id="mecoin-game-payment-title">เติม G&G Coin ผ่าน Me Coin</h2></div>
+  async function simulate() {
+    if (!reference || !data?.simulationAvailable || !order || order.status!=='pending' || expired || submitting.current) return;
+    submitting.current=true;setSimulating(true);setError('');
+    try {
+      const result=checkPayment(await api<Payment>(`${paymentsPath}/${reference}/sandbox-simulate`,{}),reference);
+      setPayment(result);
+      setRevision(value=>value+1);
+    } catch(failure){setError((failure as Error).message);}
+    finally{submitting.current=false;setSimulating(false);}
+  }
+
+  return <div className="wallet-commerce">
+    <section id="gg-wallet-purchase" className="panel settings-panel wallet-checkout" aria-labelledby="mecoin-game-payment-title">
+    <div className="panel-heading"><h2 id="mecoin-game-payment-title">ซื้อแพ็กเกจ</h2>{sandbox && <span className="wallet-test-badge">Sandbox</span>}</div>
     <div className="settings-content me-coin-wallet-content">
       {reference ? <section className="me-coin-order" aria-labelledby="mecoin-game-payment-order">
         <h3 id="mecoin-game-payment-order" ref={orderHeading}>สถานะการชำระเงิน</h3>
@@ -167,7 +191,7 @@ export default function PlayerMeCoinPayment({ memberId, refreshBalance }: { memb
             {/* Stripe returns dynamic QR payloads through the verified game backend. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="wallet-qr-image" alt="สแกน PromptPay QR เพื่อชำระเงิน" src={payment.promptpay.qrImage} width={240} height={240}/>
-            <p>สแกนชำระผ่านแอปธนาคาร · ใช้ได้ถึง {date(payment.promptpay.expiresAt)}</p>
+            <p>{sandbox?'QR ทดสอบ · ใช้ปุ่มจำลองด้านล่าง':'สแกนชำระผ่านแอปธนาคาร'} · ใช้ได้ถึง {date(payment.promptpay.expiresAt)}</p>
           </div>}
           {!expired && payment.checkoutUrl && <div><a className="button primary" href={payment.checkoutUrl}>ไปชำระด้วยบัตร</a></div>}
           {expired && isWaiting(order) && <p role="status">ช่องทางชำระหมดเวลาแล้ว หากจ่ายไปแล้วให้ตรวจสถานะรายการนี้</p>}
@@ -176,22 +200,40 @@ export default function PlayerMeCoinPayment({ memberId, refreshBalance }: { memb
           <div className="wallet-skeleton wallet-skeleton-balance" aria-hidden="true"/>
         </div>}
         <div className="me-coin-actions">
+          {data?.simulationAvailable && order?.status==='pending' && !expired && (payment?.promptpay || order.paymentMethod==='card') &&
+            <button type="button" className="wallet-pay-button" disabled={simulating} onClick={()=>void simulate()}>{simulating?'กำลังจำลอง…':'จำลองชำระสำเร็จ'}</button>}
           <button type="button" className="button secondary" disabled={checking} onClick={() => setRevision(previous => previous + 1)}>
             {checking ? 'กำลังตรวจสอบ…' : 'ตรวจสอบสถานะ'}</button>
           {((order && !isWaiting(order)) || (!order && error)) && <button type="button" className="button secondary" onClick={clearOrder}>กลับไปเลือกแพ็กเกจ</button>}
         </div>
-      </section> : data && !data.promptpay && !data.card ? <>
-        <p role="status">การชำระเงินออนไลน์ยังไม่พร้อมใช้งาน</p>
-        <button type="button" className="button secondary small" onClick={catalog.refresh}>ตรวจสอบอีกครั้ง</button>
-      </> : <MeCoinPackages catalog={catalog} legend="เลือกแพ็กเกจ" recipient={data?.linked ? 'Me Coin ที่เชื่อมไว้' : 'G&G Coin ของคุณ'}
-        disabled={!canPay || placing} onSelect={() => setError('')} actions={selected => <div className="me-coin-actions">
-          {data?.promptpay && <button type="button" className="button primary" disabled={!selected || !canPay || placing}
-            onClick={() => selected && void start(selected, 'promptpay')}>สร้าง PromptPay QR</button>}
-          {data?.card && <button type="button" className="button secondary" disabled={!selected || !canPay || placing}
-            onClick={() => selected && void start(selected, 'card')}>ชำระด้วยบัตร</button>}
-          {placing && <span role="status">กำลังสร้างรายการ…</span>}
-        </div>}/>}
+      </section> : <>
+        {data?.catalogStatus==='ready' && !catalog.failed && !canPay && <div className="wallet-unavailable">
+          <CircleAlert aria-hidden="true" size={19}/>
+          <div role="status"><strong>{paymentsClosed?'เว็บนี้ยังไม่เปิดรับชำระผ่าน Me Coin':'การชำระเงินออนไลน์ยังไม่พร้อมใช้งาน'}</strong>
+            {sandboxPreview&&<p>ลองซื้อแพ็กเกจและเชื่อมบัญชีได้ด้วยบัญชีทดสอบ</p>}</div>
+          {sandboxPreview
+            ? <a className="button secondary small" href={sandboxPreview} target="_blank" rel="noreferrer">เปิด Sandbox <ArrowUpRight size={15}/></a>
+            : <button type="button" className="button secondary small" onClick={catalog.refresh}>ตรวจสอบอีกครั้ง</button>}
+        </div>}
+        <MeCoinPackages catalog={catalog} legend={paymentsClosed?'แพ็กเกจที่เผยแพร่':'เลือกแพ็กเกจ'} recipient={data?.linked ? 'Me Coin ที่เชื่อมไว้' : 'G&G Coin ของคุณ'}
+          disabled={!canPay || placing} onSelect={() => setError('')} onSubmit={pack=>void start(pack,selectedMethod)}
+          actions={selected => canPay && <div className="wallet-payment-actions">
+            <fieldset className="wallet-method-options" disabled={placing}>
+              <legend>วิธีชำระเงิน</legend>
+              {data?.promptpay && <label><input type="radio" name="paymentMethod" checked={selectedMethod==='promptpay'}
+                onChange={()=>setMethod('promptpay')}/><QrCode size={20}/>PromptPay</label>}
+              {data?.card && <label><input type="radio" name="paymentMethod" checked={selectedMethod==='card'}
+                onChange={()=>setMethod('card')}/><CreditCard size={20}/>บัตร</label>}
+            </fieldset>
+            <button type="submit" className="wallet-pay-button" disabled={!selected||placing}>
+              {placing?'กำลังสร้างรายการ…':selectedMethod==='promptpay'?'สร้าง PromptPay QR':'ชำระด้วยบัตร'}<ArrowRight size={19}/>
+            </button>
+          </div>}/>
+      </>}
       {error && <p className="error-banner" role="alert">{error}</p>}
     </div>
-  </section>;
+    </section>
+    <PlayerMeCoinConnection connection={data?.connection} loading={!data&&!catalog.failed} test={sandbox} serviceClosed={paymentsClosed}
+      onConnected={async()=>{catalog.refresh();await refreshBalance();}}/>
+  </div>;
 }

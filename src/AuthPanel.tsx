@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Gamepad2, Mail, ShieldCheck } from 'lucide-react';
 import { api } from './lib';
 import { Logo } from './ui';
 import ThemeToggle from './ThemeToggle';
 import PasswordInput from './PasswordInput';
+import ClubPromo from './ClubPromo';
 import type { Account } from './types';
 import './profile.css';
 
@@ -18,8 +19,9 @@ const googleFeedback = new Map([
   ['failed', 'ยืนยันบัญชี Google ไม่สำเร็จ กรุณาลองอีกครั้งหรือเข้าสู่ระบบด้วยอีเมล'],
 ]);
 
-export default function AuthPanel({ player, onSuccess, failure = '' }: {
+export default function AuthPanel({ player, onSuccess, failure = '', demoMembers = [] }: {
   player: boolean; onSuccess: (account: Account) => void; failure?: string;
+  demoMembers?: {id:string;name:string}[];
 }) {
   const titles: Record<Mode,string> = {
     login: player ? 'เข้าสู่ระบบผู้เล่น' : 'เข้าสู่ระบบทีมงาน',
@@ -40,6 +42,7 @@ export default function AuthPanel({ player, onSuccess, failure = '' }: {
   const [error,setError] = useState(() => googleFeedback.get(googleResult || '') || failure);
   const [notice,setNotice] = useState('');
   const [busy,setBusy] = useState(false);
+  const [demoMember,setDemoMember] = useState(demoMembers[0]?.id ?? '');
   const [googleOrigin,setGoogleOrigin] = useState<string | null>();
   useEffect(() => {
     const url = new URL(location.href);
@@ -106,12 +109,31 @@ export default function AuthPanel({ player, onSuccess, failure = '' }: {
     } catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   }
-  return <main className={`login-page ${player ? 'is-player' : 'is-office'}`}>
+  async function enterSandbox() {
+    if (busy || !demoMember) return;
+    setBusy(true);setError('');
+    try { onSuccess((await api<{account:Account}>('/player/demo',{memberId:demoMember})).account); }
+    catch (failure) { setError((failure as Error).message); }
+    finally { setBusy(false); }
+  }
+  return <main className={`login-page ${player ? 'is-player club-auth' : 'is-office'}`}>
+    {player && <ClubPromo className="club-auth-art">
+      <h2>มาเล่นบอร์ดเกม<br/>ด้วยกัน</h2>
+      <p>เลือกเกมที่ชอบ หรือเปิดห้องชวนเพื่อนเล่นด้วยกัน</p>
+    </ClubPromo>}
     <section className="auth-shell login-form" aria-labelledby="auth-title">
       <div className="login-theme"><ThemeToggle/></div>
       <Logo href={player ? '/play' : '/admin'}/>
       {!player && <span className="office-login-badge"><ShieldCheck size={15}/> ระบบทีมงาน</span>}
       <h1 id="auth-title">{titles[mode]}</h1><p>{description[mode]}</p>
+      {player && mode==='login' && demoMembers.length>0 && <div className="club-sandbox-entry">
+        <label>บัญชีผู้เล่น Sandbox<select value={demoMember} onChange={event=>setDemoMember(event.currentTarget.value)}>
+          {demoMembers.map(member=><option value={member.id} key={member.id}>{member.name}</option>)}
+        </select></label>
+        <button type="button" className="button primary" disabled={busy||!demoMember} onClick={()=>void enterSandbox()}>
+          <Gamepad2 size={19}/> เข้าสู่คลับผู้เล่นทดลอง <ArrowRight size={18}/>
+        </button>
+      </div>}
       {mode !== 'pending' && <form key={mode} onSubmit={submit}>
         {mode === 'register' && <label>{player ? 'ชื่อผู้เล่น' : 'ชื่อผู้ใช้งาน'}<input name="name" required maxLength={80} autoComplete="nickname"/></label>}
         {['login','register','forgot'].includes(mode) && <label>อีเมล<span className="auth-input"><Mail size={18} aria-hidden="true"/><input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={180} autoComplete="email"/></span></label>}

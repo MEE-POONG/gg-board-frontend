@@ -13,6 +13,10 @@ const sandboxRoutes = [
 
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname.toLowerCase().replace(/\/+$/, '');
+  if (process.env.NEXT_PUBLIC_GG_LOCAL_PAYMENT_SANDBOX === '1' &&
+    ['127.0.0.1','localhost'].includes(request.nextUrl.hostname) && pathname === '/api/player/demo') {
+    return NextResponse.next();
+  }
   if (pathname === '/api/player/me-coin' ||
     sandboxRoutes.some(route => pathname === route || pathname.startsWith(route + '/'))) {
     return NextResponse.json({ error: 'ไม่พบช่องทางนี้' }, { status: 404 });

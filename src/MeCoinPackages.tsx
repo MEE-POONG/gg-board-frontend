@@ -2,12 +2,16 @@ import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { api } from './lib';
 
 export type MeCoinPackage = { code: string; name: string; coinCopper: string; bonusCopper: string; priceSatang: string };
+export type WalletConnection = {state:'unavailable'|'available'|'linked'; origin?:string};
 type MeCoinCatalog = {
   catalogStatus: 'ready' | 'unavailable';
   packages: MeCoinPackage[];
   promptpay: boolean;
   card: boolean;
   linked?: boolean;
+  connection?: WalletConnection;
+  mode?: 'test' | 'live' | null;
+  simulationAvailable?: boolean;
 };
 
 export type MeCoinQuote = { packageCode: string; priceSatang: string; grantedCopper: string };
@@ -95,14 +99,17 @@ export function MeCoinPackages({ catalog, legend, recipient, disabled, onSubmit,
     <fieldset className="me-coin-package-options" disabled={disabled}>
       <legend>{legend}</legend>
       <ul id={listId} className="me-coin-package-list">
-        {packages.map(pack => {
+        {packages.map((pack, index) => {
           const bonus = BigInt(pack.bonusCopper);
           return <li key={pack.code}>
-            <label className="me-coin-package me-coin-package-choice">
+            <label className="me-coin-package me-coin-package-choice" data-tint={index%3}>
               <input type="radio" name="meCoinPackage" value={pack.code} checked={selected === pack}
                 onChange={() => { setSelectedCode(pack.code); onSelect(); }} />
-              <span><strong>{pack.name}</strong><small>{copperFormat.format(packageCopper(pack))} Copper{bonus > 0n && ` (รวมโบนัส ${copperFormat.format(bonus)} Copper)`}</small></span>
-              <strong>{formatMeCoinPrice(pack.priceSatang)}</strong>
+              <span className="wallet-package-description">
+                <strong className="wallet-package-amount">{copperFormat.format(packageCopper(pack))} <small>Copper</small></strong>
+                <span className="wallet-package-name">{pack.name}{bonus > 0n && ` · โบนัส ${copperFormat.format(bonus)} Copper`}</span>
+              </span>
+              <strong className="wallet-package-price">{formatMeCoinPrice(pack.priceSatang)}</strong>
             </label>
           </li>;
         })}

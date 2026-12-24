@@ -1,11 +1,12 @@
 import { useCallback,useEffect,useRef,useState,type ComponentType } from 'react';
 import { io,type Socket } from 'socket.io-client';
-import { ArrowLeft,ChevronLeft,ChevronRight,Eye,History,Flag,Gamepad2,LogOut,Package,ShoppingBag,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
+import { ArrowLeft,ArrowRight,ChevronLeft,ChevronRight,Eye,History,Flag,Gamepad2,LogOut,Menu,Package,ShoppingBag,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
 import { api,ApiError } from './lib';
 import type { Account,FriendItem,Game,GameInvite,GameStat,Ledger,Member,Mission,ReportDraft,Room,MatchRecord,MemberEconomy,SlideshowConfig,SocialState } from './types';
 import { Avatar,Coin,Dialog,Logo,Toast } from './ui';
 import PlayerGames from './PlayerGames';
 import FeaturedSlideshow from './FeaturedSlideshow';
+import ClubPromo from './ClubPromo';
 import Results from './Results';
 import MatchHistory from './MatchHistory';
 import FriendsPage from './FriendsPage';
@@ -28,6 +29,7 @@ import PasswordInput from './PasswordInput';
 import { rebaseRoomClock } from './games/serverClock';
 import type { PlayerPreferences } from './game-client-protocol';
 import './social.css';
+import './club-surface.css';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
 type PlayerState={economy:MemberEconomy;member:Member;walletSource?:WalletSource;ledger?:Ledger[];missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences};
 type Catalog={gameClientUrl:string;games:Game[];site:{siteName:string;coinEnabled?:boolean;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;categories:Record<string,string>;genres:Record<string,string>};
@@ -53,6 +55,7 @@ function legacyFavorites(key:string){
   }catch{return [];}
 }
 export default function Player(){
+  const sandbox=process.env.NEXT_PUBLIC_GG_LOCAL_PAYMENT_SANDBOX==='1' && ['127.0.0.1','localhost'].includes(location.hostname);
   const [walletRequested]=useState(()=>{
     const params=new URLSearchParams(location.search);
     const wallet=params.get('wallet');
@@ -65,6 +68,7 @@ export default function Player(){
   const [gameControl,setGameControl]=useState<{roomId:string;controlling:boolean}|null>(null);
   const [hasAdminSession,setHasAdminSession]=useState(false);
   const [sessionUnavailable,setSessionUnavailable]=useState(false);
+  const [demoMembers,setDemoMembers]=useState<{id:string;name:string}[]>([]);
   const currentRoom=useRef<string|null>(null);
   // Spectator mode: the room being watched (never one we sit in).
   const [watching,setWatching]=useState<Room|null>(null);
@@ -73,6 +77,7 @@ export default function Player(){
   const backHandlerRef=useRef<(()=>void)|null>(null);
   const [appEl,setAppEl]=useState<HTMLDivElement|null>(null);
   const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
+  const [mobileMenu,setMobileMenu]=useState(false);
   const [gameFullscreen,setGameFullscreen]=useState(false);
   const navInitializedRef=useRef(false);
   const navStackRef=useRef<NavHistoryState[]>([]);
@@ -145,10 +150,11 @@ export default function Player(){
   },[account,refresh,unifiedWallet]);
   useEffect(()=>{
     let live=true;
-    api<{account:Account|null;isAdmin?:boolean;localDemo:boolean}>('/player/session').then(session=>{
+    api<{account:Account|null;isAdmin?:boolean;localDemo:boolean;demoMembers?:{id:string;name:string}[]}>('/player/session').then(session=>{
       if(!live)return;
-      if(session?.localDemo!==false){setSessionUnavailable(true);return;}
-      if(session.account&&isDemoAccount(session.account)){
+      if(session?.localDemo!==sandbox){setSessionUnavailable(true);return;}
+      if(sandbox)setDemoMembers(session.demoMembers??[]);
+      if(!sandbox&&session.account&&isDemoAccount(session.account)){
         setToast({message:'กรุณาเข้าสู่ระบบด้วยบัญชีสมาชิก',error:true});
         return;
       }
@@ -156,7 +162,7 @@ export default function Player(){
       setHasAdminSession(Boolean(session.isAdmin||session.account?.isAdmin));
     }).catch(()=>{if(live)setSessionUnavailable(true)}).finally(()=>{if(live)setCheckingSession(false)});
     return ()=>{live=false};
-  },[]);
+  },[sandbox]);
   useEffect(()=>{
     if(!account)return;
     let live=true;
@@ -682,14 +688,15 @@ export default function Player(){
     }catch(err){setToast({message:(err as Error).message,error:true})}
   }
   const {active:festival,effects,logo}=useFestival(socket,gameFullscreen||Boolean(tab==='games'&&(openGameId||watching||room?.status==='playing'||room?.status==='order_draw')));
-  if(checkingSession)return <main className="loading-screen" role="status"><LogoSource value={logo}><BrandImage /></LogoSource><p>กำลังตรวจสอบบัญชี…</p></main>;
+  if(checkingSession)return <main className="loading-screen club-loading-screen"><LogoSource value={logo}><BrandImage /></LogoSource>
+    <p role="status">กำลังตรวจสอบบัญชี…</p><div className="wallet-skeleton wallet-skeleton-balance" aria-hidden="true"/></main>;
   if(sessionUnavailable)return <main className="loading-screen">
     <LogoSource value={logo}><BrandImage /></LogoSource>
     <p role="alert">ระบบบัญชีผู้เล่นยังไม่พร้อมใช้งาน กรุณาลองใหม่อีกครั้ง</p>
     <button type="button" className="button secondary" onClick={()=>location.reload()}>ลองใหม่</button>
   </main>;
-  if(!account)return <LogoSource value={logo}>{effects}<AuthPanel player onSuccess={a=>{
-    if(isDemoAccount(a)){setToast({message:'กรุณาเข้าสู่ระบบด้วยบัญชีสมาชิก',error:true});return;}
+  if(!account)return <LogoSource value={logo}>{effects}<AuthPanel player demoMembers={demoMembers} onSuccess={a=>{
+    if(!sandbox&&isDemoAccount(a)){setToast({message:'กรุณาเข้าสู่ระบบด้วยบัญชีสมาชิก',error:true});return;}
     setToast(null);setAccount(a);if(a.isAdmin)setHasAdminSession(true);
   }} failure={toast?.error?toast.message:''}/></LogoSource>;
   const playing=tab==='games';
@@ -701,7 +708,7 @@ export default function Player(){
   const roomStatus=room?.status==='playing'?'กำลังเล่นอยู่':room?.status==='finished'?'จบเกมแล้ว':room?.status==='order_draw'?'กำลังจับลำดับ':'รอผู้เล่นในห้อง';
   const blockedIds=social.blockedIds.length?social.blockedIds:(data?.blockedIds||[]);
   const friendsBadgeCount=social.incomingRequests.length+invites.length;
-  const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} aria-label={label} title={label} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={19}/><span>{label}</span>{id==='friends'&&friendsBadgeCount>0&&<span className="player-nav-count">{friendsBadgeCount}</span>}</button>;
+  const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} aria-label={label} title={label} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>{setMobileMenu(false);navigateTab(id);}}><Icon size={19}/><span>{id==='missions'?'ภารกิจ':label}</span>{id==='friends'&&friendsBadgeCount>0&&<span className="player-nav-count">{friendsBadgeCount}</span>}</button>;
   const openFeaturedGame=(game:Game)=>{
     if(busy||!connected)return;
     rememberGame(game.id);
@@ -721,9 +728,9 @@ export default function Player(){
     navigateTab('wallet');
   }
   const walletLabel = unifiedWallet ? 'ยอด G&G Coin' : 'ยอดเกมเดิม';
-  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app${sidebarCollapsed?' sidebar-collapsed':''}${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><LogoSource value={logo}><Logo/></LogoSource>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<button type="button" className="player-wallet-balance-shortcut" title={walletLabel} aria-label={`ดู${walletLabel} ${data.member.balance.toLocaleString('th-TH')}`} onClick={openGgWallet}><Coin value={data.member.balance}/></button>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
+  return <FestivalContext.Provider value={festival}><div ref={setAppEl} className={`player-app club-player${sidebarCollapsed?' sidebar-collapsed':''}${forestOpen&&room?.status==='playing'?' is-forest-playing':''}${inGameView?' is-in-game':''}${gameFullscreen?' is-game-fullscreen':''}`}>{!gameFullscreen&&effects}<header className="player-header"><div className="club-brand"><LogoSource value={logo}><Logo href="/play" onClick={()=>navigateTab('games')}/></LogoSource><span aria-hidden="true">G&amp;G BOARD</span></div>{canSeeBackoffice&&<a href="/admin" className="text-button"><ArrowLeft size={16}/>ระบบหลังบ้าน</a>}<div className="player-account"><ThemeToggle/>{coinEnabled&&data&&<button type="button" className="player-wallet-balance-shortcut" title={walletLabel} aria-label={`ดู${walletLabel} ${data.member.balance.toLocaleString('th-TH')}`} onClick={openGgWallet}><Coin value={data.member.balance}/></button>}<button type="button" className={`player-profile-trigger ${tab==='profile'?'active':''}`} aria-label="เปิดหน้าโปรไฟล์" onClick={()=>navigateTab('profile')}><Avatar name={displayName} avatarUrl={account.avatarUrl}/><span>{displayName}</span>{canSeeBackoffice&&<span className="profile-admin-badge compact"><ShieldCheck size={12}/>Admin</span>}</button>{account&&<button className="icon-button" aria-label="ออกจากระบบสมาชิก" onClick={()=>void logout()}><LogOut size={18}/></button>}</div></header>
     <div className="player-shell">
-    <aside className="player-sidebar">
+    <aside className="player-sidebar" data-mobile-open={mobileMenu}>
       <button type="button" className="sidebar-toggle" aria-controls="player-nav" aria-expanded={!sidebarCollapsed}
         aria-label={sidebarCollapsed?'ขยายแถบเมนู':'ย่อแถบเมนู'} title={sidebarCollapsed?'ขยายแถบเมนู':'ย่อแถบเมนู'}
         onClick={()=>setSidebarCollapsed(value=>!value)}>
@@ -731,19 +738,44 @@ export default function Player(){
       </button>
       <nav id="player-nav" className="player-nav" aria-label="เมนูผู้เล่น">
         {room?<button type="button" aria-label={room.gameName} title={room.gameName} className={`player-room-link ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Gamepad2 size={18}/><i className={room.status==='playing'?'live':''}/></span><span className="player-room-text"><small>{roomStatus}</small><strong>{room.name||room.gameName}</strong><em>{room.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${room.code}`}</em></span><ChevronRight size={16}/></button>:watching?<button type="button" aria-label={watching.gameName} title={watching.gameName} className={`player-room-link is-watching ${playing?'active':''}`} aria-current={playing?'page':undefined} onClick={()=>navigateTab('games')}><span className="player-room-icon"><Eye size={18}/><i className={watching.status==='playing'?'live':''}/></span><span className="player-room-text"><small>กำลังรับชม</small><strong>{watching.name||watching.gameName}</strong><em>{watching.mode==='singleplayer'?'เล่นคนเดียว':`ห้อง ${watching.code}`}</em></span><ChevronRight size={16}/></button>:null}
-        {(room||watching?mainNav.filter(item=>item.id!=='games'):mainNav).map(navButton)}
+        {mainNav.slice(0,3).filter(item=>item.id!=='games'||!(room||watching)).map(navButton)}
+        <button type="button" className="club-mobile-menu" aria-expanded={mobileMenu} aria-controls="player-nav-more"
+          onClick={()=>setMobileMenu(value=>!value)}>{mobileMenu?<X size={20}/>:<Menu size={20}/>}<span>เมนู</span></button>
+        <div id="player-nav-more" className="club-nav-more">{mainNav.slice(3).map(navButton)}</div>
       </nav>
     </aside>
     <main className="player-main">
-        {!inGameView&&<div className="player-title">
-          <div><h1>{tab==='profile'?'โปรไฟล์ของฉัน':tab==='friends'?'เพื่อน & คอมมูนิตี้':tab==='shop'?'ร้านค้า':tab==='bag'?'คลังไอเท็ม':tab==='wallet'?'กระเป๋าเหรียญ':tab==='missions'?'ภารกิจและความสำเร็จ':`สวัสดี ${displayName.split(' ')[0]||'นักเล่น'}`}<span className="title-dot">.</span></h1></div>
+        {!inGameView&&tab!=='wallet'&&<div className="player-title club-page-title">
+          <div>
+            <h1>{playing?'เล่นบอร์ดเกม':tab==='profile'?'โปรไฟล์ของฉัน':mainNav.find(item=>item.id===tab)?.label??'G&G BOARD'}</h1>
+            {playing&&<p>สวัสดี {displayName.split(' ')[0]} เลือกเกมแล้วชวนเพื่อนมาเล่นกัน</p>}
+          </div>
         </div>}
+        {!inGameView&&playing&&!catalog&&!walletDataError&&<div className="club-hero-placeholder wallet-skeleton" aria-hidden="true"/>}
+        {!inGameView&&playing&&catalog&&!showSlideshow&&<ClubPromo className="club-lobby-hero">
+          <h2>เกมที่อยากเล่น<br/>เพื่อนที่อยากชวน</h2>
+          <button type="button" className="club-lobby-action" onClick={()=>{
+            const games=document.getElementById('club-game-list');
+            games?.focus({preventScroll:true});games?.scrollIntoView({block:'start'});
+          }}>ดูเกมทั้งหมด <ArrowRight size={18}/></button>
+        </ClubPromo>}
         {showSlideshow&&catalog&&<FeaturedSlideshow config={catalog.slideshow} games={catalog.games} disabled={busy||!connected} onSelectGame={openFeaturedGame} onNavigatePage={navigateTab}/>}
         {tab==='friends'&&<FriendsPage joining={busy||!connected} onFollow={friend=>requestEntry({friend})} isInRoom={isInRoom} social={social} invites={invites} hasActiveRoom={Boolean((room||watching)&&(room||watching)?.mode!=='singleplayer')} onRefreshSocial={refreshSocial} onOpenProfile={openPlayerProfile} onWhisper={openWhisper} onInviteFriend={handleInviteFriendTrigger} onRespondInvite={respondInvite} onReport={setReportDraft} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='profile'&&<ProfilePage account={{...account,name:displayName,isAdmin:canSeeBackoffice}} player onAccountUpdated={next=>{setAccount(prev=>({...prev,...next,isAdmin:Boolean(next.isAdmin||canSeeBackoffice)}));setData(curr=>curr&&next.name?{...curr,member:{...curr.member,name:next.name}}:curr);void refresh();}} onLogout={logout} onNotify={(message,error)=>setToast({message,error})}/>}
         {tab==='wallet'&&<PlayerWalletOverview key={account.id} memberId={account.id}
           data={data?.economy?{economy:data.economy,balance:data.member.balance,ledger:data.ledger,walletSource:data.walletSource}:null}
           loadError={walletDataError} refresh={refresh}/>}
+        {playing&&!inGameView&&<div className="club-library-heading">
+          <h2 id="club-game-list" className="club-game-list-title" tabIndex={-1}>เกมทั้งหมด</h2>
+          {catalog&&<span>{catalog.games.length.toLocaleString('th-TH')} เกม</span>}
+        </div>}
+        {playing&&!inGameView&&(!catalog||!data)&&(walletDataError?<section className="panel settings-content wallet-load-error">
+          <p role="alert">โหลดรายการเกมไม่สำเร็จ</p>
+          <button type="button" className="button secondary small" onClick={()=>void refresh()}>โหลดใหม่</button>
+        </section>:<div className="club-game-loading">
+          <p role="status">กำลังโหลดรายการเกม…</p>
+          <div className="club-game-placeholder" aria-hidden="true">{Array.from({length:3},(_,i)=><span key={i} className="wallet-skeleton"/>)}</div>
+        </div>)}
         {playing&&room?.status==='playing'&&gameControl?.roomId===room.id&&!controllingRoom&&<div className="notice" role="status">
           การควบคุมเกมอยู่ที่หน้าอื่น <button className="text-button" type="button" disabled={!connected||busy} onClick={()=>void send('room:resume',{takeControl:true})}>เล่นต่อที่นี่</button>
         </div>}

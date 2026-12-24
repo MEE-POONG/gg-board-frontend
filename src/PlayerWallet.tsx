@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { History, Link2 } from 'lucide-react';
 import { api, num } from './lib';
 import { Badge, Coin, Pager } from './ui';
 import PlayerRewardedAd from './PlayerRewardedAd';
@@ -76,20 +77,46 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, unifie
     {count>pageSize&&<Pager count={count} page={currentPage} size={pageSize} onPage={setPage}/>}
   </>;
   return <section className="wallet-page" aria-labelledby="gg-wallet-title">
-    <div className="wallet-total gg-wallet-balance">
-      <div><h2 id="gg-wallet-title">{walletName}</h2><strong aria-live="polite">{num(balance)} <small>{coinUnit}</small></strong></div>
-      <button type="button" className="button secondary small" onClick={()=>{
-        historyHeading.current?.focus({preventScroll:true});
-        historyHeading.current?.scrollIntoView({block:'start'});
-      }}>ดูประวัติ {walletName}</button>
+    <div className="player-title club-page-title"><h1 id="gg-wallet-title">กระเป๋า G&G Coin</h1></div>
+    <div className="wallet-spotlight">
+      <div className="wallet-spotlight-content">
+        <p>{unified?'ยอดคงเหลือที่ใช้งานได้':'ยอดเกมเดิม'}</p>
+        <div className="wallet-spotlight-balance">
+          <strong aria-live="polite">{num(balance)} <small>{coinUnit}</small></strong></div>
+        <div className="wallet-spotlight-actions">
+          <a href="#gg-wallet-me-coin"><Link2 size={15}/>บัญชี Me Coin</a>
+          <button type="button" onClick={()=>{
+            historyHeading.current?.focus({preventScroll:true});
+            historyHeading.current?.scrollIntoView({block:'start'});
+          }}><History size={17}/>ประวัติ</button>
+        </div>
+      </div>
     </div>
     {loadError&&<section className="panel settings-content wallet-load-error">
       <p role="status">อัปเดตยอดไม่สำเร็จ กำลังแสดงยอดล่าสุดที่ตรวจสอบได้</p>
       <button type="button" className="button secondary small" onClick={()=>void refresh()}>ลองอัปเดตยอดอีกครั้ง</button>
     </section>}
     {!coinEnabled&&<p className="notice" role="status">พักการรับและใช้เหรียญชั่วคราว คุณยังดูยอดคงเหลือและประวัติได้</p>}
-    {unified ? <PlayerMeCoinPayment memberId={memberId} refreshBalance={refresh}/>
-      : coinEnabled && <p className="notice">การชำระเงินออนไลน์ยังไม่เปิดให้บริการ</p>}
+    <PlayerMeCoinPayment memberId={memberId} refreshBalance={refresh}/>
+    <section className="panel wallet-history" aria-labelledby="gg-wallet-history-title">
+      <div className="panel-heading"><h2 id="gg-wallet-history-title" ref={historyHeading} tabIndex={-1}>ประวัติ {walletName}</h2></div>
+      <div className="wallet-history-switch" role="group" aria-label="เลือกประเภทประวัติ">
+        <button type="button" className="button secondary small" aria-pressed={history==='ledger'} onClick={()=>{setHistory('ledger');setPage(1);}}>รับเข้าและใช้ไป</button>
+        {unified&&<button type="button" className="button secondary small" aria-pressed={history==='legacy'} onClick={()=>setHistory('legacy')}>ก่อนย้ายยอด</button>}
+        <button type="button" className="button secondary small" aria-pressed={history==='topups'} onClick={()=>{setHistory('topups');setPage(1);}}>คำขอเติม</button>
+      </div>
+      {history==='ledger' && (unified
+        ? <PlayerMeCoinHistory key="current" balance={balance} ledgerHead={ledger?.[0]?.id} hasRecent={transactionCount>0}>{recentHistory}</PlayerMeCoinHistory>
+        : recentHistory)}
+      {history==='legacy' && unified && <PlayerMeCoinHistory key="legacy" balance={balance} ledgerHead={ledger?.[0]?.id} mode="legacy"/>}
+      {history==='topups' && <>{economy.topups.length ? (
+        <div className="table-scroll"><table aria-label={`รายการคำขอเติมเข้า ${walletName} ล่าสุด`}><thead><tr><th>วันและเวลา</th><th>เลขอ้างอิง</th><th>จำนวน</th><th>สถานะ</th></tr></thead><tbody>
+          {economy.topups.slice(start,start+pageSize).map(row=><tr key={row.id}><td>{historyDate.format(new Date(row.created))}</td><td>{row.reference}</td><td><Coin value={row.amount}/></td>
+            <td><Badge active={row.status==='approved'}>{row.status==='approved'?'อนุมัติแล้ว':row.status==='pending'?'รอตรวจสอบ':row.status==='rejected'?'ปฏิเสธ':row.status}</Badge></td></tr>)}
+        </tbody></table></div>
+      ) : <p className="settings-content muted">ยังไม่มีคำขอเติมเข้า {walletName}</p>}
+      {count>pageSize&&<Pager count={count} page={currentPage} size={pageSize} onPage={setPage}/>}</>}
+    </section>
     {coinEnabled&&<div className="wallet-methods">
       <section className="panel settings-panel"><div className="panel-heading"><h2>ส่งคำขอเติมเข้า {walletName}</h2></div>
         <form className="settings-form" onSubmit={topUp}>
@@ -112,24 +139,5 @@ export default function PlayerWallet({ economy, balance, ledger, refresh, unifie
         {copyStatus&&<p role="status" className="muted">{copyStatus}</p>}
       </div>
     </section>}
-    <section className="panel wallet-history" aria-labelledby="gg-wallet-history-title">
-      <div className="panel-heading"><h2 id="gg-wallet-history-title" ref={historyHeading} tabIndex={-1}>ประวัติ {walletName}</h2></div>
-      <div className="wallet-history-switch" role="group" aria-label="เลือกประเภทประวัติ">
-        <button type="button" className="button secondary small" aria-pressed={history==='ledger'} onClick={()=>{setHistory('ledger');setPage(1);}}>รับเข้าและใช้ไป</button>
-        {unified&&<button type="button" className="button secondary small" aria-pressed={history==='legacy'} onClick={()=>setHistory('legacy')}>ก่อนย้ายยอด</button>}
-        <button type="button" className="button secondary small" aria-pressed={history==='topups'} onClick={()=>{setHistory('topups');setPage(1);}}>คำขอเติม</button>
-      </div>
-      {history==='ledger' && (unified
-        ? <PlayerMeCoinHistory key="current" balance={balance} ledgerHead={ledger?.[0]?.id} hasRecent={transactionCount>0}>{recentHistory}</PlayerMeCoinHistory>
-        : recentHistory)}
-      {history==='legacy' && unified && <PlayerMeCoinHistory key="legacy" balance={balance} ledgerHead={ledger?.[0]?.id} mode="legacy"/>}
-      {history==='topups' && <>{economy.topups.length ? (
-        <div className="table-scroll"><table aria-label={`รายการคำขอเติมเข้า ${walletName} ล่าสุด`}><thead><tr><th>วันและเวลา</th><th>เลขอ้างอิง</th><th>จำนวน</th><th>สถานะ</th></tr></thead><tbody>
-          {economy.topups.slice(start,start+pageSize).map(row=><tr key={row.id}><td>{historyDate.format(new Date(row.created))}</td><td>{row.reference}</td><td><Coin value={row.amount}/></td>
-            <td><Badge active={row.status==='approved'}>{row.status==='approved'?'อนุมัติแล้ว':row.status==='pending'?'รอตรวจสอบ':row.status==='rejected'?'ปฏิเสธ':row.status}</Badge></td></tr>)}
-        </tbody></table></div>
-      ) : <p className="settings-content muted">ยังไม่มีคำขอเติมเข้า {walletName}</p>}
-      {count>pageSize&&<Pager count={count} page={currentPage} size={pageSize} onPage={setPage}/>}</>}
-    </section>
   </section>;
 }

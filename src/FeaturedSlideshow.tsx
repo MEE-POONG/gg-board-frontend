@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Pause, Play, Sparkles, Users } from 'lucide-react';
 import type { Game, SlideshowConfig, SlideshowItem, SlideshowPageTarget } from './types';
 import { GameArt } from './ui';
+import { ClubArtTilt, useClubMotion } from './ClubPromo';
 
 type Props = {
   config?: SlideshowConfig | null;
@@ -43,6 +44,8 @@ export default function FeaturedSlideshow({
 }: Props) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [autoPaused, setAutoPaused] = useState(false);
+  const motion = useClubMotion();
 
   const slides = useMemo<ResolvedSlide[]>(() => {
     if (!config?.enabled) return [];
@@ -114,13 +117,13 @@ export default function FeaturedSlideshow({
   }, [count, index]);
 
   useEffect(() => {
-    if (count <= 1 || paused) return;
+    if (count <= 1 || paused || autoPaused || !motion) return;
     const ms = Math.max(3, Math.min(15, config?.autoPlaySec || 5)) * 1000;
     const id = window.setInterval(() => {
       setIndex(prev => (prev + 1) % count);
     }, ms);
     return () => window.clearInterval(id);
-  }, [count, paused, config?.autoPlaySec]);
+  }, [count, paused, autoPaused, motion, config?.autoPlaySec]);
 
   if (!count) return null;
 
@@ -171,7 +174,7 @@ export default function FeaturedSlideshow({
               <div className="gg-slideshow-scrim" aria-hidden="true" />
 
               <div className="gg-slideshow-inner">
-                <div className="gg-slideshow-media">
+                <ClubArtTilt className="gg-slideshow-media" enabled={isCurrent}>
                   {item.imageType === 'upload' && item.imageUrl ? (
                     <img className="gg-slideshow-media-img" src={item.imageUrl} alt={displayTitle} />
                   ) : sourceGame ? (
@@ -183,7 +186,7 @@ export default function FeaturedSlideshow({
                       large
                     />
                   ) : null}
-                </div>
+                </ClubArtTilt>
 
                 <div className="gg-slideshow-content">
                   <div className="gg-slideshow-badges">
@@ -299,6 +302,9 @@ export default function FeaturedSlideshow({
               />
             ))}
           </div>
+          {motion&&<button type="button" className="club-slideshow-pause"
+            aria-label={autoPaused?'เล่นสไลด์อัตโนมัติ':'หยุดสไลด์อัตโนมัติ'}
+            onClick={()=>setAutoPaused(value=>!value)}>{autoPaused?<Play size={15}/>:<Pause size={15}/>}</button>}
         </>
       )}
     </section>
