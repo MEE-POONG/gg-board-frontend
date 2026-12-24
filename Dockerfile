@@ -24,5 +24,5 @@ COPY --from=build --chown=node:node /app/public ./public
 USER node
 EXPOSE 20003
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/healthz', {signal: AbortSignal.timeout(4000)}).then(res => process.exit(res.ok ? 0 : 1), () => process.exit(1))"]
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/health', {signal: AbortSignal.timeout(4000)}).then(res => process.exit(res.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node", "server.js"]
