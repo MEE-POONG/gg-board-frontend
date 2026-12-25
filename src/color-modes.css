@@ -223,8 +223,8 @@ select option, select optgroup { color: var(--ink); background-color: var(--surf
 :root[data-theme="dark"] .nav-item:is(:hover,.active) { background: var(--nav-wash); color: var(--nav-color); }
 :root[data-theme="dark"] .nav-count { background: var(--wash-gold); color: var(--gold); }
 :root[data-theme="dark"] :is(.header-separator,.tiny-line) { background: var(--line); }
-:root[data-theme="dark"] .button.primary { background: #4f5ef2; color: #ffffff; }
-:root[data-theme="dark"] .button.primary:hover { background: #6070fa; }
+:root[data-theme="dark"] .button.primary { background: var(--sg-accent, #4f5ef2); color: #ffffff; }
+:root[data-theme="dark"] .button.primary:hover { background: var(--sg-accent-2, #6070fa); }
 :root[data-theme="dark"] :is(.secondary,.range-select,.filter-select,.search-box) { border-color: var(--line); color: var(--muted); }
 :root[data-theme="dark"] :is(.secondary,.range-select,.filter-select) { background: var(--surface); }
 :root[data-theme="dark"] :is(.secondary:hover,.icon-button:hover,.demo-player:hover,.view-toggle,.rematch-panel,.promotion-picker) { background: var(--surface-soft); color: var(--ink); }
