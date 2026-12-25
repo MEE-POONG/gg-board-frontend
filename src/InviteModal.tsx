@@ -12,6 +12,7 @@ type Props = {
   friends: FriendItem[];
   games: Game[];
   busy: boolean;
+  invitedIds?: Set<string>;
   onOpenProfile: (id: string) => void;
   onClose: () => void;
   onInviteToRoom: (friendId: string, mode: 'play' | 'spectate') => Promise<boolean>;
@@ -24,6 +25,7 @@ export default function InviteModal({
   friends,
   games,
   busy,
+  invitedIds,
   onOpenProfile,
   onClose,
   onInviteToRoom,
@@ -36,7 +38,7 @@ export default function InviteModal({
   const [sentIds, setSentIds] = useState<Set<string>>(() => new Set());
   const [sendingId, setSendingId] = useState<string | null>(null);
 
-  const canPlaySeat = Boolean(room && room.status === 'waiting' && room.players.length < room.maxPlayers);
+  const canPlaySeat = Boolean(room && room.mode !== 'singleplayer' && room.status === 'waiting' && room.players.length < room.maxPlayers);
   const canSpectate = Boolean(room && room.allowSpectators !== false);
   const inviteMode: 'play' | 'spectate' = canPlaySeat ? 'play' : 'spectate';
 
@@ -99,7 +101,7 @@ export default function InviteModal({
       title={inviteMode === 'play' ? 'เชิญเพื่อนเข้าห้องเกม' : 'เชิญเพื่อนเข้าชมเกม'}
       description={
         room
-          ? `${room.name || room.gameName} · ห้อง ${room.code}${room.hasPassword ? ' (เพื่อนที่รับคำเชิญจะเข้าห้องได้โดยไม่ต้องใส่รหัสผ่าน)' : ''}`
+          ? `${room.name || room.gameName || 'ห้องรอเล่นเกม'} · ห้อง ${room.code}${room.hasPassword ? ' (เพื่อนที่รับคำเชิญจะเข้าห้องได้โดยไม่ต้องใส่รหัสผ่าน)' : ''}`
           : ''
       }
       onClose={onClose}
@@ -119,15 +121,16 @@ export default function InviteModal({
         {filteredFriends.length ? (
           filteredFriends.map(friend => {
             const inRoom = roomMemberIds.has(friend.id) || room?.id === friend.roomId;
-            const sent = sentIds.has(friend.id);
+            const isDnd = friend.presenceStatus === 'dnd';
+            const sent = sentIds.has(friend.id) || Boolean(invitedIds?.has(friend.id));
             const isSending = sendingId === friend.id;
-            const disabled = !friend.online || inRoom || sent || isSending || (!canPlaySeat && !canSpectate);
+            const disabled = !friend.online || isDnd || inRoom || sent || isSending || (!canPlaySeat && !canSpectate);
             return (
               <div className="invite-friend-row" key={friend.id}>
                 <div className="invite-friend-row-info">
                   <div className="friend-avatar-wrap">
                     <Avatar onOpen={()=>onOpenProfile(friend.id)} name={friend.name} avatarUrl={friend.avatarUrl} />
-                    <span className={`presence-dot ${friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`} />
+                    <span className={`presence-dot ${isDnd ? 'is-dnd' : friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`} />
                   </div>
                   <div>
                     <button type="button" className="friend-name-link" onClick={()=>onOpenProfile(friend.id)}>{friend.name}</button>
@@ -136,9 +139,11 @@ export default function InviteModal({
                         ? 'อยู่ในห้องนี้แล้ว'
                         : !friend.online
                           ? 'ออฟไลน์'
-                          : friend.inGame && friend.gameName
-                            ? `กำลังเล่น ${friend.gameName}`
-                            : 'ออนไลน์'}
+                          : isDnd
+                            ? 'ห้ามรบกวน'
+                            : friend.inGame && friend.gameName
+                              ? `กำลังเล่น ${friend.gameName}`
+                              : 'ออนไลน์'}
                     </small>
                   </div>
                 </div>

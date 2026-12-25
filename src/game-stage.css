@@ -115,12 +115,13 @@
 }
 .game-stage :is(.stage-toolbar > button,summary):hover { background: #8a91aa24; }
 .game-stage :is(.stage-toolbar > button,summary,.stage-recovery,.stage-rotate button) svg { width: 17px; height: 17px; }
-.game-stage .stage-toolbar .stage-expand, .game-stage .stage-recovery button, .game-stage .stage-rotate button {
+.game-stage .stage-toolbar :is(.stage-expand, .stage-back), .game-stage .stage-recovery button, .game-stage .stage-rotate button {
   background: #086348;
   color: white;
-  padding-inline: 13px;
+  min-width: 36px;
+  padding-inline: 9px;
 }
-.game-stage .stage-toolbar .stage-expand:hover { background: #087b58; }
+.game-stage .stage-toolbar :is(.stage-expand, .stage-back):hover { background: #087b58; }
 .stage-toolbar input { width: clamp(55px, 9cqw, 104px); margin: 0 10px 0 0; accent-color: #11996b; }
 .stage-recovery { position: absolute; right: 8px; top: 8px; }
 .stage-social summary::-webkit-details-marker { display: none; }

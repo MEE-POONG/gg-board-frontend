@@ -37,6 +37,7 @@ export type PlayerPreferences = {
   chat?: {
     quickEmojiMuted?: boolean;
   };
+  presenceStatus?: 'online' | 'dnd' | 'offline';
 };
 
 export type GameClientState =

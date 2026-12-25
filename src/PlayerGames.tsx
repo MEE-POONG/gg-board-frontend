@@ -9,6 +9,7 @@ import { Avatar, Empty, GameArt } from './ui';
 import { useTheme } from './ThemeToggle';
 import RoomLobby from './RoomLobby';
 import GameClientFrame from './GameClientFrame';
+import UnifiedWaitingRoom from './UnifiedWaitingRoom';
 
 const EMPTY_ROOMS: Room[] = [];
 const GAME_DIMENSIONS = ['2D', '3D'] as const;
@@ -116,6 +117,7 @@ type Props = {
   memberId: string | null;
   memberName?: string;
   balance?: number;
+  coinEnabled?: boolean;
   preferences?: PlayerPreferences;
   openGameId: string | null;
   onOpenGameIdChange: (gameId: string | null) => void;
@@ -154,6 +156,7 @@ export default function PlayerGames({
   memberId,
   memberName = 'ผู้เล่น',
   balance,
+  coinEnabled = true,
   preferences,
   openGameId,
   onOpenGameIdChange,
@@ -186,10 +189,11 @@ export default function PlayerGames({
   const theme = useTheme();
 
   const activeRoom = room || watching;
-  const activeRoomGame = activeRoom ? games.find(g => g.id === activeRoom.gameId) ?? null : null;
+  const isHubWaiting = Boolean(activeRoom && activeRoom.hubMode && activeRoom.status === 'waiting');
+  const activeRoomGame = activeRoom && activeRoom.gameId ? games.find(g => g.id === activeRoom.gameId) ?? null : null;
   const standaloneGame =
-    (activeRoomGame?.embedUrl ? activeRoomGame : null) ??
-    (openGameId ? games.find(g => g.id === openGameId && Boolean(g.embedUrl)) ?? null : null);
+    (!isHubWaiting && activeRoomGame?.embedUrl ? activeRoomGame : null) ??
+    (view === 'games' && openGameId ? games.find(g => g.id === openGameId && Boolean(g.embedUrl)) ?? null : null);
 
   const matchedRoom = standaloneGame && activeRoom && activeRoom.gameId === standaloneGame.id ? activeRoom : null;
   const isSpectatingThis = Boolean(standaloneGame && activeRoom && (!room || !controlsRoom) && activeRoom.gameId === standaloneGame.id);
@@ -301,6 +305,31 @@ export default function PlayerGames({
     );
   };
 
+  // Unified Waiting Room for hub-created rooms while waiting to pick a game & start
+  if (isHubWaiting && activeRoom && view === 'rooms') {
+    return (
+      <UnifiedWaitingRoom
+        room={activeRoom}
+        games={games}
+        memberId={memberId}
+        isSpectator={!room || Boolean(activeRoom.selfSpectating)}
+        coinEnabled={coinEnabled}
+        busy={busy}
+        connected={connected}
+        send={send}
+        onLeave={() => {
+          if (room) {
+            void send('room:leave').then(ok => { if (ok) onLeft(); });
+          } else {
+            onStopWatching();
+          }
+        }}
+        onOpenProfile={onOpenProfile}
+        onOpenInvite={onOpenInvite}
+      />
+    );
+  }
+
   // Standalone embedded game (e.g. Block Drop under /games/block-drop): entire menu, lobby, settings, skins & gameplay live inside the game!
   if (standaloneGame && standaloneGame.embedUrl && standaloneState) {
     return (
@@ -331,7 +360,7 @@ export default function PlayerGames({
   }
 
   // Legacy room hosted inside the shared /game-client frame
-  if (activeRoom) {
+  if (activeRoom && !isHubWaiting) {
     return (
       <div id="player-room">
         {renderRoomSocialStrip(activeRoom)}

@@ -852,3 +852,51 @@ dialog.centered-modal:has(> .drawer-body > .game-picker-modal) {
     grid-template-columns: 1fr;
   }
 }
+
+.room-blank-cover {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(63, 81, 229, 0.2), rgba(16, 185, 129, 0.18));
+  color: var(--primary, #3f51e5);
+}
+.room-pending-badge,
+.room-solo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.room-pending-badge {
+  background: rgba(99, 102, 241, 0.16);
+  color: #4f46e5;
+}
+:root[data-theme="dark"] .room-pending-badge {
+  color: #a5b4fc;
+}
+.room-solo-badge {
+  background: rgba(14, 165, 233, 0.16);
+  color: #0284c7;
+}
+:root[data-theme="dark"] .room-solo-badge {
+  color: #7dd3fc;
+}
+.game-picker-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.waiting-rule-desc {
+  display: block;
+  margin: 2px 0 8px;
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.45;
+}

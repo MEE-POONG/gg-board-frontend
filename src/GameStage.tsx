@@ -56,11 +56,15 @@ export default function GameStage({
   }, [onResize]);
 
   const silent = !sound || sound.muted || sound.volume === 0;
-  const back = <button type="button" onClick={onBack} aria-label="กลับหน้ารวมเกม" title="กลับหน้ารวมเกม"><ArrowLeft /></button>;
+  const back = (
+    <button type="button" className="stage-back" onClick={onBack} aria-label="กลับหน้ารวมเกม" title="กลับหน้ารวมเกม">
+      <ArrowLeft />
+    </button>
+  );
   const expand = (
     <button type="button" className="stage-expand" aria-label={fullscreen ? 'ออกจากเต็มจอ' : 'เต็มจอ'}
       title={fullscreen ? 'ออกจากเต็มจอ' : 'เต็มจอ'} onClick={() => onFullscreen(!fullscreen)}>
-      {fullscreen ? <Minimize2 /> : <Maximize2 />}<span>{fullscreen ? 'ย่อจอ' : 'เต็มจอ'}</span>
+      {fullscreen ? <Minimize2 /> : <Maximize2 />}
     </button>
   );
 
@@ -81,7 +85,7 @@ export default function GameStage({
               </details>
             ) : <strong className="stage-title" title={title}>{title}</strong>}
             {gameId !== 'g-aquarium' && <button type="button" className="stage-cosmetics" aria-label="ของตกแต่ง Cosmetic" title="ของตกแต่ง" aria-haspopup="dialog" disabled={pending} onClick={() => showCosmetics(true)}>
-              <Palette/><span>ของตกแต่ง</span>
+              <Palette/>
             </button>}
             <button type="button" aria-label={silent ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'} disabled={!sound}
               title={silent ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'} onClick={() => onVolume('toggle')}>

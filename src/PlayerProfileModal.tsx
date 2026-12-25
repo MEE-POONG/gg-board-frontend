@@ -83,15 +83,18 @@ export default function PlayerProfileModal({
     }
   }
 
+  const isDnd = Boolean(profile && !profile.blockedMe && profile.presence.presenceStatus === 'dnd');
   const presenceText = !profile
     ? ''
     : profile.blockedMe
       ? 'ออฟไลน์'
-      : profile.presence.inGame && profile.presence.gameName
-        ? `กำลังเล่น ${profile.presence.gameName}${profile.presence.roomCode ? ` (ห้อง ${profile.presence.roomCode})` : ''}`
-        : profile.presence.online
-          ? 'ออนไลน์'
-          : 'ออฟไลน์';
+      : isDnd
+        ? 'ห้ามรบกวน'
+        : profile.presence.inGame && profile.presence.gameName
+          ? `กำลังเล่น ${profile.presence.gameName}${profile.presence.roomCode ? ` (ห้อง ${profile.presence.roomCode})` : ''}`
+          : profile.presence.online
+            ? 'ออนไลน์'
+            : 'ออฟไลน์';
 
   return (
     <Dialog
@@ -134,11 +137,13 @@ export default function PlayerProfileModal({
                 <Avatar name={profile.member.name} avatarUrl={profile.member.avatarUrl} size="lg" />
                 <span
                   className={`presence-dot ${
-                    !profile.blockedMe && profile.presence.inGame
-                      ? 'is-ingame'
-                      : !profile.blockedMe && profile.presence.online
-                        ? 'is-online'
-                        : ''
+                    isDnd
+                      ? 'is-dnd'
+                      : !profile.blockedMe && profile.presence.inGame
+                        ? 'is-ingame'
+                        : !profile.blockedMe && profile.presence.online
+                          ? 'is-online'
+                          : ''
                   }`}
                 />
               </div>
@@ -147,11 +152,13 @@ export default function PlayerProfileModal({
                 <div className="public-profile-badges">
                   <span
                     className={`friend-status-line ${
-                      !profile.blockedMe && profile.presence.inGame
-                        ? 'is-ingame'
-                        : !profile.blockedMe && profile.presence.online
-                          ? 'is-online'
-                          : ''
+                      isDnd
+                        ? 'is-dnd'
+                        : !profile.blockedMe && profile.presence.inGame
+                          ? 'is-ingame'
+                          : !profile.blockedMe && profile.presence.online
+                            ? 'is-online'
+                            : ''
                     }`}
                   >
                     {presenceText}

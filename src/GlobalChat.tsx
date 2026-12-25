@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AtSign, Ban, BellOff, DoorOpen, Eye, EyeOff, Flag, Globe, Lock, MessageCircle, RefreshCw, RotateCcw, Send, ShieldAlert, Smile, UserRound, X } from 'lucide-react';
+import { AtSign, Ban, BellOff, DoorOpen, Eye, EyeOff, Flag, Globe, Lock, MessageCircle, RefreshCw, RotateCcw, Send, ShieldAlert, Smile, UserPlus, UserRound, X } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import type { ChatSenderRole } from './game-client-protocol';
 import {
@@ -150,10 +150,14 @@ export default function GlobalChat({
   connected,
   activeRoom = null,
   gameShowsEmoji = false,
+  suppressFloating = false,
   portalTarget = null,
   blockedIds = [],
+  invitedIds,
+  isInActiveRoom,
   whisperRequest = null,
   onOpenProfile,
+  onInviteFromChat,
   onReport,
   onBlockUser,
   onUnblockUser,
@@ -163,10 +167,14 @@ export default function GlobalChat({
   connected: boolean;
   activeRoom?: Room | null;
   gameShowsEmoji?: boolean;
+  suppressFloating?: boolean;
   portalTarget?: Element | null;
   blockedIds?: string[];
+  invitedIds?: Set<string>;
+  isInActiveRoom?: (memberId: string) => boolean;
   whisperRequest?: { id: string; name: string; token: number } | null;
   onOpenProfile?: (memberId: string) => void;
+  onInviteFromChat?: (target: { id: string; name: string }) => Promise<boolean>;
   onReport?: (draft: ReportDraft) => void;
   onBlockUser?: (memberId: string, name: string) => void;
   onUnblockUser?: (memberId: string, name: string) => void;
@@ -183,6 +191,8 @@ export default function GlobalChat({
   globalHiddenRef.current = globalHidden;
   const gameShowsEmojiRef = useRef(gameShowsEmoji);
   gameShowsEmojiRef.current = gameShowsEmoji;
+  const suppressFloatingRef = useRef(suppressFloating);
+  suppressFloatingRef.current = suppressFloating;
   const openRef = useRef(open);
   openRef.current = open;
   const activeRoomId = activeRoom?.id ?? null;
@@ -243,7 +253,7 @@ export default function GlobalChat({
   const pushFloating = useCallback((message: Message) => {
     const ch: Channel = message.channel === 'room' || message.channel === 'whisper' ? message.channel : 'global';
     // The game already renders room reactions. Keep their chat history without a second toast.
-    if (openRef.current || (ch === 'room' && message.quickEmoji && gameShowsEmojiRef.current)) return;
+    if (openRef.current || suppressFloatingRef.current || (ch === 'room' && message.quickEmoji && gameShowsEmojiRef.current)) return;
     if (blockedSetRef.current.has(message.memberId)) return;
     if (ch === 'global' && globalHiddenRef.current) return;
     setFloating(prev => {
@@ -883,6 +893,25 @@ export default function GlobalChat({
                             >
                               <UserRound size={12} />
                               โปรไฟล์
+                            </button>
+                          )}
+                          {!partnerBlocked && activeRoom && onInviteFromChat && !isInActiveRoom?.(partner.id) &&
+                            ((activeRoom.mode !== 'singleplayer' && activeRoom.status === 'waiting' && activeRoom.players.length < activeRoom.maxPlayers) || activeRoom.allowSpectators !== false) && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              disabled={Boolean(invitedIds?.has(partner.id))}
+                              onClick={() => {
+                                setActiveUserMenuMsgId(null);
+                                void onInviteFromChat(partner);
+                              }}
+                            >
+                              <UserPlus size={12} />
+                              {invitedIds?.has(partner.id)
+                                ? 'ส่งคำเชิญแล้ว'
+                                : activeRoom.mode !== 'singleplayer' && activeRoom.status === 'waiting' && activeRoom.players.length < activeRoom.maxPlayers
+                                  ? 'เชิญเข้าห้อง'
+                                  : 'เชิญเข้าชม'}
                             </button>
                           )}
                           {!partnerBlocked && (

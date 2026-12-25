@@ -15,9 +15,30 @@ export type Audit = {ip?:string;method?:string;path?:string;status?:number;id:st
 export type Inventory = {id:string;member_id:string;asset_id:string;source:string;created:string;asset?:Asset};
 export type OrderDrawCard = {picked:boolean;isDealer?:boolean;memberId?:string;name?:string;rank?:number;auto?:boolean};
 export type OrderDrawState = {phase:'picking'|'revealing';dealerMode?:boolean;cardCount:number;deadline:number;durationMs:number;revealUntil:number|null;serverNow?:number;cards:OrderDrawCard[]};
+export type PresenceStatus = 'online'|'dnd'|'offline';
+export type RoomRuleOption = {value:string|number|boolean;label:string;unavailable?:string|null};
+export type RoomRuleField = {
+  key:string;
+  type:'boolean'|'select';
+  label:string;
+  description?:string;
+  value:string|number|boolean;
+  reason?:string|null;
+  note?:string|null;
+  options:RoomRuleOption[];
+};
+export type RoomRuleMeta = {
+  fields:RoomRuleField[];
+  activeTags:string[];
+  startReason:string|null;
+  coinWagerAvailable:boolean;
+  coinWagerError:string|null;
+};
 export type Room = {
+  hubMode?:boolean;
+  ruleMeta?:RoomRuleMeta|null;
   cosmetics?: Record<string,string>[];
-  coinWager?:{minimum:number;amounts:Record<string,number>;version:number;error?:string};allowFriendJoin?:boolean;allowSpectators?:boolean;paused?:boolean;resumeUntil?:number|null;spectatorCount?:number;hostInSpectators?:boolean;selfSpectating?:boolean;spectators?:{id:string;name:string;online?:boolean;joinedAt?:number}[];entryFee:number;id:string;code:string;name:string;createdAt:string;serverNow?:number;gameId:string;gameName:string;minPlayers:number;maxPlayers:number;mode:'singleplayer'|'multiplayer';runtime:string;requireReady?:boolean;hasPassword?:boolean;boardConfig?:unknown;turnSeconds?:number|null;rules?:Record<string,string|number|boolean>;orderDraw?:OrderDrawState|null;hostId:string;status:string;players:{id:string;name:string;avatarUrl?:string|null;online:boolean;joinedAt?:number}[];ready:string[];matchId:string|null;matchPlayerIds?:string[];matchPlayerNames?:string[];board:(string|null)[];turn:number;winner:string|null;winnerIds:string[];state:GameState|null};
+  coinWager?:{minimum:number;amounts:Record<string,number>;version:number;error?:string};allowFriendJoin?:boolean;allowSpectators?:boolean;paused?:boolean;resumeUntil?:number|null;spectatorCount?:number;hostInSpectators?:boolean;selfSpectating?:boolean;spectators?:{id:string;name:string;online?:boolean;joinedAt?:number}[];entryFee:number;id:string;code:string;name:string;createdAt:string;serverNow?:number;gameId:string;gameName:string;minPlayers:number;maxPlayers:number;mode:'singleplayer'|'multiplayer';runtime:string;requireReady?:boolean;hasPassword?:boolean;boardConfig?:unknown;turnSeconds?:number|null;rules?:Record<string,string|number|boolean>;orderDraw?:OrderDrawState|null;hostId:string;status:string;players:{id:string;name:string;avatarUrl?:string|null;online:boolean;joinedAt?:number;volleyDragon?:number}[];ready:string[];matchId:string|null;matchPlayerIds?:string[];matchPlayerNames?:string[];board:(string|null)[];turn:number;winner:string|null;winnerIds:string[];state:GameState|null};
 export type SlideshowLinkType = 'game'|'page'|'url'|'none';
 export type SlideshowPageTarget = 'missions'|'shop'|'wallet'|'bag'|'results'|'history'|'profile';
 export type SlideshowItem = {
@@ -46,7 +67,7 @@ export type MemberEconomy = EconomySettings & {coinEnabled?:boolean;adAvailableA
 export type Section = 'overview'|'games'|'results'|'members'|'wallet'|'topups'|'achievements'|'missions'|'rewards'|'settings'|'audit'|'accounts'|'economy';
 export type SocialUser = {
   id:string;name:string;avatarUrl?:string|null;played:number;wins:number;
-  online:boolean;inGame:boolean;roomId:string|null;roomCode:string|null;roomStatus:string|null;
+  online:boolean;presenceStatus?:PresenceStatus;inGame:boolean;roomId:string|null;roomCode:string|null;roomStatus:string|null;
   gameId:string|null;gameName:string|null;canSpectate:boolean;
 };
 export type FriendItem = SocialUser & {followMode?: "play"|"spectate"|null;hasPassword?: boolean;friendshipId:string;since:string};
@@ -67,7 +88,7 @@ export type PlayerSearchResult = SocialUser & {
 };
 export type PublicPlayerProfile = {
   member:{id:string;name:string;avatarUrl?:string|null;created:string;played:number;wins:number;winRate:number};
-  presence:{online:boolean;inGame:boolean;roomId:string|null;roomCode:string|null;roomStatus:string|null;gameId:string|null;gameName:string|null;canSpectate:boolean};
+  presence:{online:boolean;presenceStatus?:PresenceStatus;inGame:boolean;roomId:string|null;roomCode:string|null;roomStatus:string|null;gameId:string|null;gameName:string|null;canSpectate:boolean};
   relationship:'self'|'friend'|'pending_out'|'pending_in'|'none';
   requestId:string|null;
   blockedByMe:boolean;
@@ -79,7 +100,32 @@ export type PublicPlayerProfile = {
 export type GameInvite = {
   id:string;roomId:string;roomCode:string;roomName:string;gameId:string;gameName:string;
   fromMemberId:string;fromName:string;fromAvatarUrl?:string|null;toMemberId:string;
+  fromChat?:boolean;
   mode:'play'|'spectate';createdAt:number;expiresAt:number;
+};
+export type FeedbackStatus = 'open'|'in_progress'|'resolved'|'closed';
+export type PlayerFeedbackItem = {
+  id:string;
+  memberId:string|null;
+  authorName:string;
+  title:string;
+  message:string;
+  status:FeedbackStatus;
+  adminReply:string;
+  repliedBy:string;
+  repliedAt:string|null;
+  created:string;
+  updated:string;
+};
+export type PlayerNotification = {
+  id:string;
+  memberId:string;
+  kind:'system'|'feedback'|'topup'|'referral'|string;
+  title:string;
+  body:string;
+  meta:Record<string,unknown>;
+  readAt:string|null;
+  createdAt:string;
 };
 export type ReportCategory = 'harassment'|'spam'|'hate_speech'|'inappropriate_name'|'cheating'|'other';
 export type ReportDraft = {

@@ -27,6 +27,7 @@ type Props = {
   social: SocialState;
   invites: GameInvite[];
   hasActiveRoom: boolean;
+  invitedIds?: Set<string>;
   isInRoom: (id: string) => boolean;
   onFollow: (friend: FriendItem) => void;
   joining: boolean;
@@ -43,6 +44,7 @@ export default function FriendsPage({
   social,
   invites,
   hasActiveRoom,
+  invitedIds,
   isInRoom, onFollow, joining,
   onRefreshSocial,
   onOpenProfile,
@@ -198,23 +200,29 @@ export default function FriendsPage({
             <div className="friends-grid">
               {filteredFriends.map(friend => {
                 const sameRoom = isInRoom(friend.id);
-                const statusLabel = sameRoom ? 'อยู่ในห้องเดียวกัน' : friend.inGame && friend.gameName
-                  ? `กำลังเล่น ${friend.gameName}`
-                  : friend.online
-                    ? 'ออนไลน์'
-                    : 'ออฟไลน์';
+                const isDnd = friend.presenceStatus === 'dnd';
+                const alreadyInvited = Boolean(invitedIds?.has(friend.id));
+                const statusLabel = sameRoom
+                  ? 'อยู่ในห้องเดียวกัน'
+                  : isDnd
+                    ? 'ห้ามรบกวน'
+                    : friend.inGame && friend.gameName
+                      ? `กำลังเล่น ${friend.gameName}`
+                      : friend.online
+                        ? 'ออนไลน์'
+                        : 'ออฟไลน์';
                 return (
                   <article className="friend-card friend-contact" key={friend.id}>
                     <div className="friend-card-head">
                       <div className="friend-avatar-wrap">
                         <Avatar onOpen={()=>onOpenProfile(friend.id)} name={friend.name} avatarUrl={friend.avatarUrl} />
-                        <span className={`presence-dot ${friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`} />
+                        <span className={`presence-dot ${isDnd ? 'is-dnd' : friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`} />
                       </div>
                       <div className="friend-identity">
                         <button type="button" className="friend-name-link" onClick={() => onOpenProfile(friend.id)}>
                           {friend.name}
                         </button>
-                        <span className={`friend-status-line ${friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`}>
+                        <span className={`friend-status-line ${isDnd ? 'is-dnd' : friend.inGame ? 'is-ingame' : friend.online ? 'is-online' : ''}`}>
                           {statusLabel}
                         </span>
                         <span className="friend-stats-mini">
@@ -234,18 +242,24 @@ export default function FriendsPage({
                       <button
                         type="button"
                         className={friend.followMode ? 'button secondary small' : 'button primary small'}
-                        disabled={joining || !friend.online || sameRoom || Boolean(busyId)}
+                        disabled={joining || !friend.online || isDnd || sameRoom || alreadyInvited || Boolean(busyId)}
                         title={
-                          sameRoom ? 'อยู่ในห้องเดียวกันแล้ว' : !friend.online
-                            ? 'เชิญได้เมื่อเพื่อนออนไลน์อยู่'
-                            : hasActiveRoom
-                              ? 'เชิญเพื่อนเข้าห้องปัจจุบัน'
-                              : 'เลือกเกมสร้างห้องและเชิญเพื่อน'
+                          sameRoom
+                            ? 'อยู่ในห้องเดียวกันแล้ว'
+                            : isDnd
+                              ? 'เพื่อนอยู่ในโหมดห้ามรบกวน'
+                              : alreadyInvited
+                                ? 'ส่งคำเชิญไปแล้ว'
+                                : !friend.online
+                                  ? 'เชิญได้เมื่อเพื่อนออนไลน์อยู่'
+                                  : hasActiveRoom
+                                    ? 'เชิญเพื่อนเข้าห้องปัจจุบัน'
+                                    : 'เลือกเกมสร้างห้องและเชิญเพื่อน'
                         }
                         onClick={() => onInviteFriend(friend)}
                       >
                         <Send size={13} />
-                        {sameRoom ? 'อยู่ในห้องแล้ว' : 'เชิญเข้าเกม'}
+                        {sameRoom ? 'อยู่ในห้องแล้ว' : alreadyInvited ? 'ส่งคำเชิญแล้ว' : 'เชิญเข้าเกม'}
                       </button>
 
                       <button
