@@ -405,6 +405,7 @@ export default function UnifiedWaitingRoom({
               </div>
               <form
                 className="waiting-password-form"
+                autoComplete="off"
                 onSubmit={async e => {
                   e.preventDefault();
                   if (!passwordDraft.trim()) return;
@@ -415,6 +416,8 @@ export default function UnifiedWaitingRoom({
                   key={room.id}
                   className="waiting-password-field"
                   label="รหัสผ่านห้อง"
+                  name="room-waiting-passcode-no-autofill"
+                  preventAutofill
                   maxLength={24}
                   value={passwordDraft}
                   onChange={e => setPasswordDraft(e.target.value)}

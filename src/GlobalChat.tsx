@@ -51,10 +51,12 @@ type Change =
   | { type: 'history'; channel: Channel; messages: Message[] }
   | { type: 'clear-room' }
   | { type: 'delete-message'; id: string }
+  | { type: 'prune-expired'; nowMs: number }
   | { type: 'message'; message: Message; mine: boolean; globalHidden: boolean; blocked: boolean };
 
 const maxLength = 280;
 const historySize = 100;
+const MESSAGE_TTL_MS = 24 * 60 * 60 * 1000;
 const FLOAT_HOLD_MS = 5000;
 const FLOAT_FADE_MS = 450;
 const FLOAT_MAX_ITEMS = 5;
@@ -81,9 +83,15 @@ const initialChat: ChatState = {
   whisper: [],
 };
 
-function mergeHistory(existing: Message[], incoming: Message[]) {
-  const known = new Map(incoming.map(m => [m.id, m]));
-  for (const m of existing) if (!known.has(m.id)) known.set(m.id, m);
+function isMessageFresh(message: Message, nowMs = Date.now()) {
+  const ts = Date.parse(message.createdAt);
+  return Number.isFinite(ts) && ts >= nowMs - MESSAGE_TTL_MS;
+}
+
+function mergeHistory(existing: Message[], incoming: Message[], nowMs = Date.now()) {
+  const known = new Map<string, Message>();
+  for (const m of incoming) if (isMessageFresh(m, nowMs)) known.set(m.id, m);
+  for (const m of existing) if (isMessageFresh(m, nowMs) && !known.has(m.id)) known.set(m.id, m);
   return Array.from(known.values()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-historySize);
 }
 
@@ -126,6 +134,12 @@ function updateChat(state: ChatState, change: Change): ChatState {
         room: state.room.filter(m => m.id !== change.id),
         whisper: state.whisper.filter(m => m.id !== change.id),
       };
+    case 'prune-expired': {
+      const nextGlobal = state.global.filter(m => isMessageFresh(m, change.nowMs));
+      const nextWhisper = state.whisper.filter(m => isMessageFresh(m, change.nowMs));
+      if (nextGlobal.length === state.global.length && nextWhisper.length === state.whisper.length) return state;
+      return { ...state, global: nextGlobal, whisper: nextWhisper };
+    }
     case 'message': {
       const ch: Channel = change.message.channel === 'room' || change.message.channel === 'whisper' ? change.message.channel : 'global';
       const list = state[ch];
@@ -342,6 +356,14 @@ export default function GlobalChat({
       socket.off('connect', load);
     };
   }, [socket, connected, memberId, retry, pushFloating]);
+
+  // Periodically remove global/whisper messages once they reach 24 hours old while tab stays open.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      dispatch({ type: 'prune-expired', nowMs: Date.now() });
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Auto-retry loading history when opening the panel if initial fetch had not succeeded yet.
   useEffect(() => {

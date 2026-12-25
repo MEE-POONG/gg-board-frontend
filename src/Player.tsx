@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useMemo,useRef,useState,type ComponentType } from 'react';
 import { io,type Socket } from 'socket.io-client';
-import { ArrowLeft,ArrowRight,Bell,ChevronDown,ChevronLeft,ChevronRight,DoorOpen,Eye,History,Flag,Gamepad2,LogOut,Menu,MessageSquareText,Package,ShoppingBag,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
+import { ArrowLeft,ArrowRight,Bell,CheckCheck,ChevronDown,ChevronLeft,ChevronRight,DoorOpen,Eye,History,Flag,Gamepad2,LogOut,Menu,MessageSquareText,Package,ShoppingBag,ShieldCheck,Trophy,UserRound,Users,Wallet,X } from 'lucide-react';
 import { api,ApiError } from './lib';
 import type { Account,FriendItem,Game,GameInvite,GameStat,Ledger,Member,Mission,PlayerNotification,PresenceStatus,ReportDraft,Room,MatchRecord,MemberEconomy,SlideshowConfig,SocialState } from './types';
 import { Avatar,Coin,Dialog,Logo,Toast } from './ui';
@@ -33,7 +33,7 @@ import type { PlayerPreferences } from './game-client-protocol';
 import './social.css';
 import './club-surface.css';
 type NavHistoryState = { ggNav: true; tab: string; gameId: string | null };
-type PlayerState={economy:MemberEconomy;member:Member;walletSource?:WalletSource;ledger?:Ledger[];missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences;presenceStatus?:PresenceStatus;unreadNotificationsCount?:number;claimableRewardsCount?:number};
+type PlayerState={economy:MemberEconomy;member:Member;walletSource?:WalletSource;ledger?:Ledger[];missions:Mission[];weeklyMissionRerollCost?:number;missionResetAt?:string;matches:MatchRecord[];gameStats?:GameStat[];favoriteGameIds:string[];blockedIds?:string[];preferences?:PlayerPreferences;presenceStatus?:PresenceStatus;unreadNotificationsCount?:number;claimableRewardsCount?:number;claimableRewardsCoins?:number};
 type Catalog={gameClientUrl:string;games:Game[];site:{siteName:string;coinEnabled?:boolean;theme?:string;themeUpdatedAt?:string|null};slideshow?:SlideshowConfig;theme?:SiteThemePayload;categories:Record<string,string>;genres:Record<string,string>};
 type NavItem={id:string;label:string;Icon:ComponentType<{size?:number}>};
 const EMPTY_SOCIAL:SocialState={friends:[],incomingRequests:[],outgoingRequests:[],blocked:[],blockedIds:[]};
@@ -839,6 +839,20 @@ export default function Player(){
   const friendsBadgeCount=social.incomingRequests.length;
   const notificationsBadgeCount=unreadNotificationsCount+invites.length;
   const claimableRewardsCount=coinEnabled?(data?.claimableRewardsCount??0):0;
+  const claimableRewardsCoins=coinEnabled?(data?.claimableRewardsCoins??0):0;
+  async function claimAllRewards(){
+    if(busy||!coinEnabled||claimableRewardsCount<=0)return;
+    setBusy(true);
+    try{
+      const res=await api<{claimedCount:number;totalCoins:number}>('/player/missions/claim-all',{});
+      await refresh();
+      setToast({message:res.claimedCount>0?`รับรางวัลทั้งหมด ${res.claimedCount} รายการแล้ว (+${res.totalCoins.toLocaleString('th-TH')} G&G Coin)`:'ไม่มีรางวัลที่พร้อมรับแล้ว'});
+    }catch(e){
+      setToast({message:(e as Error).message,error:true});
+    }finally{
+      setBusy(false);
+    }
+  }
   const isHubWaitingActive=Boolean(activeRoom&&activeRoom.hubMode&&activeRoom.status==='waiting');
   const activeRoomTargetTab=isHubWaitingActive?'rooms':'games';
   const navButton=({id,label,Icon}:NavItem)=><button key={id} type="button" className={`player-nav-item ${tab===id?'active':''}`} aria-label={label} title={label} data-nav={id} aria-current={tab===id?'page':undefined} onClick={()=>{setMobileMenu(false);navigateTab(id);}}><Icon size={19}/><span>{id==='missions'?'ภารกิจ':label}</span>{id==='friends'&&friendsBadgeCount>0&&<span className="player-nav-count">{friendsBadgeCount}</span>}{id==='notifications'&&notificationsBadgeCount>0&&<span className="player-nav-count is-blue">{notificationsBadgeCount}</span>}{id==='missions'&&claimableRewardsCount>0&&<span className="player-nav-count is-orange" title={`${claimableRewardsCount} รางวัลพร้อมกดรับ`}>{claimableRewardsCount}</span>}</button>;
@@ -965,6 +979,16 @@ export default function Player(){
         {tab==='results'&&catalog&&<Results socket={socket} refreshPlayer={refresh} games={catalog.games} matches={data?.matches||[]} gameStats={data?.gameStats||[]} memberId={account.member_id} memberName={displayName} memberAvatarUrl={account.avatarUrl??data?.member.avatarUrl??null} initialGameId={room?.gameId||resultGameId} initialVariant={resultVariant} onOpenProfile={openPlayerProfile}/>}
         {tab==='history'&&catalog&&<MatchHistory games={catalog.games} matches={data?.matches||[]} memberId={account.member_id} initialGameId={resultGameId||undefined} onOpenProfile={openPlayerProfile}/>}
         {tab==='missions'&&<>
+          {coinEnabled&&<div className="panel missions-claim-all-bar">
+            <div className="missions-claim-all-info">
+              <strong>{claimableRewardsCount>0?`มี ${claimableRewardsCount.toLocaleString('th-TH')} รางวัลที่ทำสำเร็จแล้ว`:'ยังไม่มีรางวัลที่พร้อมรับในขณะนี้'}</strong>
+              <small>{claimableRewardsCount>0?`กดปุ่มด้านขวาเพื่อรับทั้ง Daily/Weekly Mission และ Achievement รวม +${claimableRewardsCoins.toLocaleString('th-TH')} G&G Coin ในครั้งเดียว`:'ทำภารกิจรายวัน รายสัปดาห์ หรือ Achievement ของเกมให้ครบเพื่อปลดล็อกรางวัล'}</small>
+            </div>
+            <button type="button" className="button primary" disabled={busy||claimableRewardsCount<=0} onClick={()=>void claimAllRewards()}>
+              <CheckCheck size={17}/>
+              {claimableRewardsCount>0?`รับรางวัลทั้งหมด (${claimableRewardsCount})`:'รับรางวัลทั้งหมด'}
+            </button>
+          </div>}
           <PlayerMissions missions={data?.missions} rerollCost={data?.weeklyMissionRerollCost}
             balance={data?.member.balance??0} coinEnabled={coinEnabled} busy={busy} action={action}/>
           <PlayerAchievements games={catalog?.games} coinEnabled={coinEnabled} busy={busy} refreshKey={data} action={action}/>
@@ -976,13 +1000,13 @@ export default function Player(){
     {account&&<GlobalChat key={account.id} gameShowsEmoji={gameShowsEmoji} suppressFloating={presenceStatus==='dnd'} socket={socket} connected={connected} memberId={account.member_id} activeRoom={room||watching} portalTarget={appEl} blockedIds={blockedIds} invitedIds={invitedIdsForRoom} isInActiveRoom={isInRoom} whisperRequest={whisperRequest} onOpenProfile={openPlayerProfile} onInviteFromChat={inviteFromChat} onReport={setReportDraft} onBlockUser={(id,name)=>void blockUserDirect(id,name)} onUnblockUser={(id,name)=>void unblockUserDirect(id,name)}/>}
     {entry&&<Dialog centered title={(entry.friend?.followMode||entry.invite?.mode)==='spectate'?'เข้าชมเกม':'เข้าร่วมห้อง'}
       description={entry.friend?.gameName||entry.invite?.gameName||''} onClose={()=>{if(!busy)setEntry(null)}}>
-      <form className="editor-form" onSubmit={e=>{
+      <form className="editor-form" autoComplete="off" onSubmit={e=>{
         e.preventDefault();
         const password=String(new FormData(e.currentTarget).get('password')||'').trim();
         void enterRoom(entry,password||undefined);
       }}>
         {entry.from&&<p>ยืนยันออกจากห้องเดิมเพื่อเข้าห้องนี้หรือไม่{room?.status==='playing'?' การออกระหว่างเล่นอาจทำให้แพ้ในรอบนี้':''}</p>}
-        {entry.friend?.hasPassword&&<PasswordInput label="รหัสผ่านห้อง" name="password" maxLength={24} required autoFocus autoComplete="off"/>}
+        {entry.friend?.hasPassword&&<PasswordInput label="รหัสผ่านห้อง" name="password" preventAutofill maxLength={24} required autoFocus autoComplete="off"/>}
         {entryError&&<p role="alert" className="form-error">{entryError}</p>}
         <div className="form-actions">
           <button type="button" className="button secondary" disabled={busy} onClick={()=>setEntry(null)}>ยกเลิก</button>

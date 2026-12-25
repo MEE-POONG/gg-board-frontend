@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Gamepad2, Trophy } from 'lucide-react';
-import CustomSelect from './CustomSelect';
+import { Check, Trophy } from 'lucide-react';
+import GamePickerButton from './GamePickerButton';
 import { api, num } from './lib';
 import type { Game } from './types';
-import { Coin, Empty, GameArt } from './ui';
+import { Coin, Empty } from './ui';
 
 type GameAchievement = {
   id: string;
@@ -62,38 +62,52 @@ export default function PlayerAchievements({ games, coinEnabled, busy, refreshKe
   const selectedGame = achievementGames.has(game) ? game : '';
   const visible = selectedGame ? groups.filter(([id]) => id === selectedGame) : groups;
   const catalog = new Map(games?.map(item => [item.id, item]));
-  const options = [
-    { value: '', label: 'ทุกเกม', icon: <span className="game-achievement-cover"><Gamepad2 size={18}/></span> },
-    ...groups.map(([id, group]) => {
-      const item = catalog.get(id);
-      return {
-        value: id,
-        label: group.name,
-        icon: <span className="game-achievement-cover">
-          <GameArt name={group.name} color={item?.color} coverUrl={item?.coverUrl}/>
-        </span>,
-      };
+  const pickerGames: Game[] = groups.map(([id, group]) => {
+    const existing = catalog.get(id);
+    if (existing) return existing;
+    return {
+      id,
+      name: group.name,
+      description: '',
+      engine: 'HTML5',
+      minPlayers: 1,
+      maxPlayers: 1,
+      active: true,
+      entryUrl: '/play',
+      color: 'mint',
+      genre: 'strategy',
+      category: 'board',
+      mode: 'singleplayer',
+      runtime: 'external',
+      dimensions: ['2D'],
+      releaseStatus: 'available',
+      license: '',
+      sourceUrl: '',
+      licenseUrl: '',
+    };
+  });
+  const pickerNotes = Object.fromEntries(
+    groups.map(([id, group]) => {
+      const completed = group.rows.filter(r => r.progress >= r.target).length;
+      return [id, `สำเร็จ ${completed}/${group.rows.length} รายการ`];
     }),
-  ];
+  );
   return (
     <section className="player-missions game-achievements" aria-labelledby="game-achievements-heading">
       <div className="game-achievement-header">
         <h2 id="game-achievements-heading"><Trophy size={20} aria-hidden="true"/> Achievement</h2>
-        <CustomSelect
-          className="game-achievement-filter"
-          variant="rich"
-          label="เลือกเกม"
-          ariaLabel="เลือกเกมสำหรับ Achievement"
-          value={selectedGame}
-          options={options}
-          icon={options.find(option => option.value === selectedGame)?.icon}
-          onChange={setGame}
-          filterActiveValue=""
-          align="right"
-          matchTriggerWidth
-          searchable
-          disabled={!groups.length}
-        />
+        {pickerGames.length > 0 && (
+          <GamePickerButton
+            label="เลือกเกม"
+            title="เลือกเกมดู Achievement"
+            description="เลือกเกมจากหน้าปกด้านล่างเพื่อกรองรายการ Achievement"
+            games={pickerGames}
+            value={selectedGame}
+            onChange={setGame}
+            allOption={{ id: '', label: 'ทุกเกม', description: `ดู Achievement ทั้งหมด (${groups.length} เกม)` }}
+            notes={pickerNotes}
+          />
+        )}
       </div>
       {error && <p className="notice" role="alert">{error} <button type="button" className="text-button" onClick={() => setRetry(value => value + 1)}>ลองอีกครั้ง</button></p>}
       {!achievements && !error && <p className="muted" role="status">กำลังโหลด Achievement…</p>}

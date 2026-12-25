@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Check, DoorOpen, Eye, EyeOff, Gamepad2, KeyRound, Loader2, Lock, Plus, Search, Shuffle, User, Users } from 'lucide-react';
 import type { Game, Room } from './types';
 import { Badge, Dialog, Empty, GameArt, Switch } from './ui';
-import CustomSelect from './CustomSelect';
+import GamePickerButton from './GamePickerButton';
 import PasswordInput from './PasswordInput';
 
 type GamePickerProps = {
@@ -401,18 +401,14 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
               onChange={event => setQuery(event.target.value)}
             />
           </label>
-          <CustomSelect
-            variant="rich"
+          <GamePickerButton
             label="เกม"
-            ariaLabel="กรองห้องตามเกม"
+            title="เลือกเกมกรองห้อง"
+            description="เลือกเกมที่ต้องการดูห้องหรือใช้สำหรับสุ่มเข้าห้อง"
+            games={games}
             value={gameId}
-            filterActiveValue=""
-            icon={<Gamepad2 size={16} />}
             onChange={setGameId}
-            options={[
-              { value: '', label: 'ทุกเกม', count: games.length },
-              ...games.map(game => ({ value: game.id, label: game.name })),
-            ]}
+            allOption={{ id: '', label: 'ทุกเกม', description: `ดูห้องทั้งหมด (${games.length} เกม)` }}
           />
           <label className="room-available-filter">
             <input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)} />
@@ -558,11 +554,19 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
           initialFocus={roomNameInput}
           onClose={() => { if (!busy) setCreateOpen(false); }}
         >
-          <form className="editor-form" onSubmit={e => void handleCreateBlankRoom(e)}>
+          <form className="editor-form" autoComplete="off" onSubmit={e => void handleCreateBlankRoom(e)}>
             <label>
               ชื่อห้อง (ไม่บังคับ)
               <input
                 ref={roomNameInput}
+                name="room-title-no-autofill"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                data-form-type="other"
                 value={newRoomName}
                 onChange={e => setNewRoomName(e.target.value)}
                 maxLength={60}
@@ -572,6 +576,8 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
             </label>
             <PasswordInput
               label="รหัสผ่านห้อง (ไม่บังคับ)"
+              name="room-passcode-no-autofill"
+              preventAutofill
               value={newRoomPassword}
               onChange={e => setNewRoomPassword(e.target.value)}
               maxLength={24}
@@ -627,6 +633,7 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
         >
           <form
             className="editor-form"
+            autoComplete="off"
             onSubmit={async event => {
               event.preventDefault();
               if (!joinPassword.trim() || busy) return;
@@ -642,6 +649,8 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
           >
             <PasswordInput
               label="รหัสผ่านห้อง"
+              name="room-join-passcode-no-autofill"
+              preventAutofill
               ref={passwordInput}
               value={joinPassword}
               onChange={e => setJoinPassword(e.target.value)}

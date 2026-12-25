@@ -90,7 +90,7 @@
 .public-profile-meta h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--ink); }
 .public-profile-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .76rem; }
 .public-profile-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.public-profile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.public-profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .public-profile-stat {
   padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface, #fff);
   display: flex; flex-direction: column; gap: 2px;

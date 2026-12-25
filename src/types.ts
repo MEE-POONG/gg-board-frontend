@@ -93,9 +93,6 @@ export type PublicPlayerProfile = {
   requestId:string|null;
   blockedByMe:boolean;
   blockedMe:boolean;
-  favoriteGames:{id:string;name:string;color:string;coverUrl?:string}[];
-  gameStats:GameStat[];
-  recentMatches:MatchRecord[];
 };
 export type GameInvite = {
   id:string;roomId:string;roomCode:string;roomName:string;gameId:string;gameName:string;

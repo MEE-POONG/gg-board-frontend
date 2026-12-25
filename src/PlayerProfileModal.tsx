@@ -4,19 +4,15 @@ import {
   Check,
   Clock,
   Flag,
-  Gamepad2,
-  History,
   MessageCircle,
   RotateCcw,
   Send,
-  Star,
   UserMinus,
   UserPlus,
   X,
 } from 'lucide-react';
 import { api, date, num } from './lib';
 import { Avatar, Badge, Dialog, Empty } from './ui';
-import { RESULT_LABEL, STATUS, resultOf } from './matchResults';
 import type { PublicPlayerProfile, ReportDraft } from './types';
 
 type Props = {
@@ -25,7 +21,7 @@ type Props = {
   hasActiveRoom: boolean;
   sameRoom: boolean;
   onClose: () => void;
-  onOpenProfile: (memberId: string) => void;
+  onOpenProfile?: (memberId: string) => void;
   onSocialChanged: () => void;
   onWhisper: (member: { id: string; name: string }) => void;
   onInviteFriend: (friend: { id: string; name: string; avatarUrl?: string | null; online: boolean; inGame: boolean }) => void;
@@ -39,7 +35,6 @@ export default function PlayerProfileModal({
   hasActiveRoom,
   sameRoom,
   onClose,
-  onOpenProfile,
   onSocialChanged,
   onWhisper,
   onInviteFriend,
@@ -347,105 +342,6 @@ export default function PlayerProfileModal({
               <small>อัตราชนะ</small>
               <strong>{profile.member.winRate}%</strong>
             </div>
-          </div>
-
-          {profile.favoriteGames.length > 0 && (
-            <div className="public-profile-section">
-              <h4>
-                <Star size={16} />
-                เกมที่ชอบ ({profile.favoriteGames.length})
-              </h4>
-              <div className="public-profile-favs">
-                {profile.favoriteGames.map(game => (
-                  <span className="public-profile-fav-chip" key={game.id}>
-                    {game.coverUrl && <img src={game.coverUrl} alt="" />}
-                    <span>{game.name}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {profile.gameStats.length > 0 && (
-            <div className="public-profile-section">
-              <h4>
-                <Gamepad2 size={16} />
-                สถิติรายเกม
-              </h4>
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>เกม</th>
-                      <th>เล่นจบ</th>
-                      <th>ชนะ / เสมอ / แพ้</th>
-                      <th>อันดับ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {profile.gameStats.slice(0, 8).map(stat => (
-                      <tr key={stat.gameId}>
-                        <td><strong>{stat.gameName}</strong></td>
-                        <td>{num(stat.played)}</td>
-                        <td>
-                          {stat.mode === 'singleplayer'
-                            ? `${num(stat.bestScore)} คะแนนสูงสุด`
-                            : `${stat.wins} / ${stat.draws} / ${stat.losses}`}
-                        </td>
-                        <td>{stat.rank ? `#${stat.rank}` : '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          <div className="public-profile-section">
-            <h4>
-              <History size={16} />
-              ประวัติการเล่นล่าสุด
-            </h4>
-            {profile.recentMatches.length > 0 ? (
-              <div className="public-profile-matches">
-                {profile.recentMatches.map(match => {
-                  const kind = resultOf(match, profile.member.id);
-                  return (
-                    <div className="public-profile-match-row" key={match.id}>
-                      <div>
-                        <strong>{match.game_name}</strong>{' '}
-                        <small className="muted">· {date(match.started)}</small>
-                        <div className="muted" style={{ fontSize: '.76rem', marginTop: 2 }}>
-                          {match.participants.map((p, idx) => (
-                            <span key={p.id}>
-                              {idx > 0 ? ' vs ' : ''}
-                              {p.id === profile.member.id ? (
-                                <span>{p.name}</span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="player-inline-link"
-                                  onClick={() => onOpenProfile(p.id)}
-                                >
-                                  {p.name}
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <span className={`result-pill result-${kind}`}>
-                        {kind === 'unfinished' ? STATUS[match.status] || 'ไม่จบ' : RESULT_LABEL[kind]}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="muted" style={{ fontSize: '.84rem' }}>
-                ยังไม่มีประวัติการเล่น
-              </p>
-            )}
           </div>
         </div>
       )}
