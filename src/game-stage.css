@@ -209,16 +209,13 @@
   }
   .player-app:has(.game-stage) .player-sidebar { display: none; }
   .player-app .game-stage { --bar-height: 38px; }
-  .player-app:has(.game-stage):not(.is-game-fullscreen) .world-chat {
+  .player-app:has(.game-stage):not(.is-game-fullscreen) .world-chat:not(.is-open) {
     bottom: max(10px, env(safe-area-inset-bottom, 0px));
     left: max(10px, env(safe-area-inset-left, 0px));
   }
-  .player-app:has(.game-stage):not(.is-game-fullscreen) .world-chat .world-chat-toggle {
+  .player-app:has(.game-stage):not(.is-game-fullscreen) .world-chat:not(.is-open) .world-chat-toggle {
     width: 38px;
     height: 38px;
-  }
-  .player-app:has(.game-stage):not(.is-game-fullscreen) .world-chat-panel {
-    max-height: calc(100dvh - 68px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 }
 

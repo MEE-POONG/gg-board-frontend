@@ -144,7 +144,9 @@
   width: min(375px, calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right))));
   height: 30rem;
   max-height: calc(100dvh - max(16px, env(safe-area-inset-bottom)) - 70px);
+  min-height: 0;
   overflow: hidden;
+  overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -152,12 +154,22 @@
   box-shadow: var(--shadow);
 }
 .world-chat-header {
+  flex-shrink: 0;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 11px 14px;
   border-bottom: 1px solid var(--line);
+}
+.world-chat-header > div {
+  min-width: 0;
+}
+.world-chat-header h2,
+.world-chat-header p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .world-chat-head-actions {
   display: flex;
@@ -183,6 +195,7 @@
 
 /* Channel tabs */
 .world-chat-tabs {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
@@ -240,6 +253,7 @@
 }
 
 .world-chat-banner {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -255,6 +269,7 @@
 }
 
 .world-chat-whisper-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -272,6 +287,10 @@
   font-weight: 700;
   color: var(--muted);
 }
+.world-chat-whisper-pick .gg-dropdown {
+  flex: 1;
+  min-width: 0;
+}
 .world-chat-whisper-pick select {
   flex: 1;
   min-width: 0;
@@ -286,11 +305,13 @@
 
 .world-chat-log {
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
+  min-height: 0;
   flex-direction: column;
   gap: 11px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 13px;
 }
 .world-chat-log:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
@@ -382,10 +403,16 @@
   color: var(--muted);
 }
 .world-chat-empty { margin: auto; color: var(--muted); font-size: .81rem; text-align: center; padding: 0 10px; }
-.world-chat-compose { position: relative; padding: 10px 13px; border-top: 1px solid var(--line); }
+.world-chat-compose {
+  flex-shrink: 0;
+  position: relative;
+  padding: 10px 13px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
 .world-chat-compose-row { position: relative; display: flex; align-items: stretch; gap: 7px; }
 .world-chat-compose input { flex: 1; min-width: 0; }
-.world-chat-compose .button { padding: 0 11px; min-width: 42px; }
+.world-chat-compose .button { flex-shrink: 0; padding: 0 11px; min-width: 42px; }
 
 /* Quick Emoji Trigger & Popover inside GlobalChat */
 .world-chat-quick-trigger {
@@ -433,8 +460,10 @@
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
-  max-height: 270px;
+  max-height: min(270px, calc(var(--wc-vv-height, 100dvh) - 180px));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   animation: wc-slide-in 0.15s ease-out;
 }
 :root[data-theme="dark"] .world-chat-quick-popover {
@@ -608,7 +637,208 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media(max-width: 760px) {
-  .world-chat-compose input { font-size: 16px; }
-  .world-chat-feed { width: min(300px, calc(100vw - 32px)); }
+@media (max-width: 760px), (max-width: 960px) and (max-height: 520px) {
+  .world-chat-compose input {
+    font-size: 16px;
+    min-height: 40px;
+  }
+  .world-chat-feed {
+    width: min(300px, calc(100vw - 32px));
+  }
+
+  /* Full visual-viewport mobile sheet so the compose bar never drops off screen or behind the virtual keyboard */
+  .world-chat.is-open {
+    position: fixed;
+    top: var(--wc-vv-top, 0px);
+    left: var(--wc-vv-left, 0px);
+    right: auto;
+    bottom: auto;
+    width: var(--wc-vv-width, 100vw);
+    height: var(--wc-vv-height, 100dvh);
+    max-height: var(--wc-vv-height, 100dvh);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 0;
+    padding: 0;
+    z-index: 2150;
+    pointer-events: auto;
+    background: var(--surface);
+  }
+  .world-chat.is-open .world-chat-toggle {
+    display: none;
+  }
+  .world-chat.is-open .world-chat-panel {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .world-chat.is-open .world-chat-header {
+    padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  }
+  .world-chat.is-open .world-chat-header .icon-button {
+    width: 38px;
+    height: 38px;
+  }
+  .world-chat.is-open .world-chat-tabs {
+    padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px));
+  }
+  .world-chat.is-open .world-chat-tab {
+    min-height: 34px;
+  }
+  .world-chat.is-open .world-chat-banner,
+  .world-chat.is-open .world-chat-whisper-bar {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  .world-chat.is-open .world-chat-log {
+    padding: 10px max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  }
+  .world-chat.is-open .world-chat-compose {
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  }
+  .world-chat.is-open .world-chat-quick-popover {
+    max-height: min(260px, calc(var(--wc-vv-height, 100dvh) - 165px));
+  }
+
+  /* Compact chrome while the virtual keyboard is open to maximize chat log & input visibility */
+  .world-chat.is-open[data-kb-open="true"] .world-chat-header {
+    padding-top: max(6px, env(safe-area-inset-top, 0px));
+    padding-bottom: 6px;
+    gap: 8px;
+  }
+  .world-chat.is-open[data-kb-open="true"] .world-chat-header p {
+    display: none;
+  }
+  .world-chat.is-open[data-kb-open="true"] .world-chat-symbol {
+    width: 30px;
+    height: 30px;
+  }
+  .world-chat.is-open[data-kb-open="true"] .world-chat-tabs {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .world-chat.is-open[data-kb-open="true"] .world-chat-tab {
+    min-height: 30px;
+    padding: 4px 6px;
+  }
+  .world-chat.is-open[data-kb-open="true"] .world-chat-compose {
+    padding-bottom: 8px;
+  }
+}
+
+/* Extra-compact sheet in mobile landscape (short viewport height) */
+@media (max-width: 960px) and (max-height: 520px) {
+  .world-chat.is-open .world-chat-header {
+    padding-top: max(6px, env(safe-area-inset-top, 0px));
+    padding-bottom: 6px;
+    gap: 8px;
+  }
+  .world-chat.is-open .world-chat-header p {
+    display: none;
+  }
+  .world-chat.is-open .world-chat-symbol {
+    width: 28px;
+    height: 28px;
+  }
+  .world-chat.is-open .world-chat-header h2 {
+    font-size: .9rem;
+  }
+  .world-chat.is-open .world-chat-header .icon-button {
+    width: 34px;
+    height: 34px;
+  }
+  .world-chat.is-open .world-chat-tabs {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .world-chat.is-open .world-chat-tab {
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: .72rem;
+  }
+  .world-chat.is-open .world-chat-whisper-bar {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .world-chat.is-open .world-chat-log {
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .world-chat.is-open .world-chat-compose {
+    padding-top: 6px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  }
+  .world-chat.is-open[data-kb-open="true"] .world-chat-compose {
+    padding-bottom: 6px;
+  }
+  .world-chat.is-open .world-chat-compose input {
+    min-height: 36px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .world-chat.is-open .world-chat-compose .button {
+    min-height: 36px;
+  }
+  .world-chat.is-open .world-chat-quick-popover {
+    max-height: min(195px, calc(var(--wc-vv-height, 100dvh) - 115px));
+    padding: 8px;
+  }
+  .world-chat.is-open .world-chat-quick-emoji-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Also ensure phones detected via data-device="phone" always use the mobile sheet even on high-CSS-px devices */
+:root[data-device="phone"] .world-chat.is-open {
+  position: fixed;
+  top: var(--wc-vv-top, 0px);
+  left: var(--wc-vv-left, 0px);
+  right: auto;
+  bottom: auto;
+  width: var(--wc-vv-width, 100vw);
+  height: var(--wc-vv-height, 100dvh);
+  max-height: var(--wc-vv-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0;
+  padding: 0;
+  z-index: 2150;
+  pointer-events: auto;
+  background: var(--surface);
+}
+:root[data-device="phone"] .world-chat.is-open .world-chat-toggle {
+  display: none;
+}
+:root[data-device="phone"] .world-chat.is-open .world-chat-panel {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-device="phone"] .world-chat-compose input {
+  font-size: 16px;
+}
+
+/* Tablets with touch keyboard open: lift the floating panel cleanly above the virtual keyboard */
+:root[data-input="touch"]:not([data-device="phone"]) .world-chat.is-open[data-kb-open="true"] {
+  bottom: auto;
+  top: max(10px, calc(var(--wc-vv-top, 0px) + var(--wc-vv-height, 100dvh) - min(30rem, calc(var(--wc-vv-height, 100dvh) - 20px)) - 10px));
+}
+:root[data-input="touch"]:not([data-device="phone"]) .world-chat.is-open[data-kb-open="true"] .world-chat-toggle {
+  display: none;
+}
+:root[data-input="touch"]:not([data-device="phone"]) .world-chat.is-open[data-kb-open="true"] .world-chat-panel {
+  max-height: calc(var(--wc-vv-height, 100dvh) - 20px);
 }

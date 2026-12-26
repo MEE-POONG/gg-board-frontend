@@ -233,6 +233,7 @@ export default function GlobalChat({
   const [quickCooldownUntil, setQuickCooldownUntil] = useState(0);
   const [quickCooldownNow, setQuickCooldownNow] = useState(Date.now());
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -241,6 +242,54 @@ export default function GlobalChat({
   const floatTimers = useRef<Map<string, { fade: number; drop: number }>>(new Map());
   const panelId = useId();
   const headingId = useId();
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  // Sync live visualViewport metrics onto `.world-chat` so mobile sheets never drop behind the virtual keyboard.
+  const syncVisualViewport = useCallback(() => {
+    const el = rootRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const vv = window.visualViewport;
+    const vvTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+    const vvLeft = vv ? Math.max(0, Math.round(vv.offsetLeft)) : 0;
+    const vvHeight = Math.max(160, Math.round(vv ? vv.height : window.innerHeight));
+    const vvWidth = Math.max(240, Math.round(vv ? vv.width : window.innerWidth));
+    el.style.setProperty('--wc-vv-top', `${vvTop}px`);
+    el.style.setProperty('--wc-vv-left', `${vvLeft}px`);
+    el.style.setProperty('--wc-vv-height', `${vvHeight}px`);
+    el.style.setProperty('--wc-vv-width', `${vvWidth}px`);
+    const isKb = window.innerHeight - vvHeight > 100;
+    setKeyboardOpen(prev => (prev === isKb ? prev : isKb));
+    if (followTail.current && log.current) {
+      log.current.scrollTop = log.current.scrollHeight;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setKeyboardOpen(false);
+      const el = rootRef.current;
+      if (el) {
+        el.style.removeProperty('--wc-vv-top');
+        el.style.removeProperty('--wc-vv-left');
+        el.style.removeProperty('--wc-vv-height');
+        el.style.removeProperty('--wc-vv-width');
+      }
+      return;
+    }
+    syncVisualViewport();
+    const vv = window.visualViewport;
+    const onViewportChange = () => syncVisualViewport();
+    vv?.addEventListener('resize', onViewportChange);
+    vv?.addEventListener('scroll', onViewportChange);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', onViewportChange);
+    return () => {
+      vv?.removeEventListener('resize', onViewportChange);
+      vv?.removeEventListener('scroll', onViewportChange);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('orientationchange', onViewportChange);
+    };
+  }, [open, syncVisualViewport]);
 
   const toggleGlobalHidden = useCallback(() => {
     setGlobalHidden(prev => {
@@ -635,7 +684,9 @@ export default function GlobalChat({
 
   return createPortal(
     <div
-      className="world-chat"
+      ref={rootRef}
+      className={`world-chat${open ? ' is-open' : ''}${quickOpen ? ' is-quick-open' : ''}`}
+      data-kb-open={keyboardOpen ? 'true' : undefined}
       onKeyDown={event => {
         if (open && event.key === 'Escape' && !event.nativeEvent.isComposing) {
           event.preventDefault();
@@ -1158,7 +1209,15 @@ export default function GlobalChat({
                 aria-label="ส่ง Quick Emoji หรือข้อความด่วน"
                 title={quickCooldownLabel ? `รอ ${quickCooldownLabel}` : 'Quick Emoji / ข้อความด่วน'}
                 disabled={!connected}
-                onClick={() => setQuickOpen(prev => !prev)}
+                onClick={() => {
+                  setQuickOpen(prev => {
+                    const next = !prev;
+                    if (next && matchMedia('(pointer: coarse)').matches) {
+                      input.current?.blur();
+                    }
+                    return next;
+                  });
+                }}
               >
                 {quickCooldownLabel ? (
                   <span className="world-chat-cd">{quickCooldownLabel}</span>
@@ -1169,6 +1228,7 @@ export default function GlobalChat({
               <input
                 ref={input}
                 aria-label="ข้อความแชท"
+                enterKeyHint="send"
                 placeholder={
                   tab === 'room'
                     ? 'พิมพ์ถึงทุกคนในห้อง…'
@@ -1181,6 +1241,16 @@ export default function GlobalChat({
                 autoComplete="off"
                 value={draft}
                 maxLength={maxLength}
+                onFocus={() => {
+                  setQuickOpen(false);
+                  followTail.current = true;
+                  syncVisualViewport();
+                  window.setTimeout(syncVisualViewport, 120);
+                  window.setTimeout(syncVisualViewport, 320);
+                }}
+                onBlur={() => {
+                  window.setTimeout(syncVisualViewport, 120);
+                }}
                 onChange={event => setDraft(event.target.value)}
               />
               <button

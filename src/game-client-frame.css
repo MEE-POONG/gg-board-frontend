@@ -78,7 +78,7 @@ html:has(.player-app.is-game-fullscreen) {
 .player-app.is-game-fullscreen .toast {
   z-index: 2100;
 }
-.player-app.is-game-fullscreen .world-chat {
+.player-app.is-game-fullscreen .world-chat:not(.is-open) {
   left: max(12px, env(safe-area-inset-left));
   bottom: max(8px, env(safe-area-inset-bottom));
 }
@@ -87,7 +87,7 @@ html:has(.player-app.is-game-fullscreen) {
   height: 40px;
 }
 @media (max-width: 760px) {
-  .player-app.is-game-fullscreen .world-chat {
+  .player-app.is-game-fullscreen .world-chat:not(.is-open) {
     left: max(8px, env(safe-area-inset-left));
     bottom: max(9px, env(safe-area-inset-bottom));
   }
@@ -101,7 +101,7 @@ html:has(.player-app.is-game-fullscreen) {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .player-app.is-game-fullscreen .world-chat {
+  .player-app.is-game-fullscreen .world-chat:not(.is-open) {
     left: max(8px, env(safe-area-inset-left));
     bottom: max(5px, env(safe-area-inset-bottom));
   }
@@ -149,7 +149,7 @@ html:has(.player-app.is-game-fullscreen) {
 }
 
 /* Keep chat available above the Forest HUD and touch joystick. */
-.player-app.is-game-fullscreen.is-forest-playing .world-chat .world-chat-toggle {
+.player-app.is-game-fullscreen.is-forest-playing .world-chat:not(.is-open) .world-chat-toggle {
   position: fixed;
   top: max(5px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));

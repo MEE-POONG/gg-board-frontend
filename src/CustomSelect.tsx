@@ -92,11 +92,14 @@ export function CustomSelect({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    const vvTop = vv ? vv.offsetTop : 0;
+    const vvLeft = vv ? vv.offsetLeft : 0;
     const estHeight = Math.min(320, options.length * 40 + (showSearch ? 52 : 16));
-    const spaceBelow = vh - rect.bottom - 10;
-    const spaceAbove = rect.top - 10;
+    const spaceBelow = vvTop + vh - rect.bottom - 10;
+    const spaceAbove = rect.top - vvTop - 10;
     const flipTop = spaceBelow < estHeight && spaceAbove > spaceBelow;
     const minW = Math.max(rect.width, variant === 'compact' ? 156 : 196);
     const maxW = Math.min(340, vw - 20);
@@ -105,8 +108,9 @@ export function CustomSelect({
     const placementWidth = width ?? minW;
     const left =
       align === 'right'
-        ? Math.max(10, Math.min(vw - 10 - placementWidth, rect.right - placementWidth))
-        : Math.max(10, Math.min(vw - 10 - placementWidth, rect.left));
+        ? Math.max(vvLeft + 10, Math.min(vvLeft + vw - 10 - placementWidth, rect.right - placementWidth))
+        : Math.max(vvLeft + 10, Math.min(vvLeft + vw - 10 - placementWidth, rect.left));
+    const availH = Math.max(120, Math.floor((flipTop ? spaceAbove : spaceBelow) - 8));
 
     setPlacement(flipTop ? 'top' : 'bottom');
     setMenuStyle(
@@ -114,18 +118,20 @@ export function CustomSelect({
         ? {
             position: 'fixed',
             left,
-            bottom: Math.max(10, vh - rect.top + 6),
+            bottom: Math.max(10, window.innerHeight - rect.top + 6),
             width,
             minWidth,
             maxWidth: maxW,
+            maxHeight: Math.min(340, availH),
           }
         : {
             position: 'fixed',
             left,
-            top: Math.min(vh - 60, rect.bottom + 6),
+            top: Math.max(vvTop + 10, Math.min(vvTop + vh - 60, rect.bottom + 6)),
             width,
             minWidth,
             maxWidth: maxW,
+            maxHeight: Math.min(340, availH),
           },
     );
   }, [align, matchTriggerWidth, options.length, showSearch, variant]);
@@ -156,15 +162,20 @@ export function CustomSelect({
       if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
       updatePosition();
     };
+    const vv = window.visualViewport;
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('scroll', onScrollOrResize, true);
+    vv?.addEventListener('resize', onScrollOrResize);
+    vv?.addEventListener('scroll', onScrollOrResize);
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', onScrollOrResize);
       window.removeEventListener('scroll', onScrollOrResize, true);
+      vv?.removeEventListener('resize', onScrollOrResize);
+      vv?.removeEventListener('scroll', onScrollOrResize);
     };
   }, [open, updatePosition]);
 
