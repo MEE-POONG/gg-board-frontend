@@ -8,20 +8,20 @@ export type MobileBadgeMeta = {
   mobileReady: boolean;
 };
 
-const LANDSCAPE_RUNTIMES = new Set(['duckhunt', 'airhockey', 'forest']);
+const LANDSCAPE_RUNTIMES = new Set(['dragonvolley', 'forest', 'duckhunt', 'airhockey']);
 const DESKTOP_RUNTIMES = new Set(['racing', 'starfighter', 'skysiege', 'tank', 'bomber']);
 
 export const MOBILE_BADGE_META: Record<MobileSupport, MobileBadgeMeta> = {
   portrait: {
     tier: 'portrait',
-    label: 'มือถือแนวนอน',
+    label: 'เหมาะกับมือถือ',
     compactLabel: 'มือถือ',
-    title: 'หมุนมือถือเป็นแนวนอนเพื่อเล่นด้วยระบบสัมผัส',
+    title: 'เหมาะกับมือถือ — เล่นด้วยนิ้วสัมผัสได้เต็มที่ทั้งแนวตั้งและแนวนอน',
     mobileReady: true,
   },
   landscape: {
     tier: 'landscape',
-    label: 'มือถือแนวนอน',
+    label: 'แนะนำจอนอน',
     compactLabel: 'จอนอน',
     title: 'เล่นด้วยนิ้วสัมผัสได้ดีมากบนมือถือ — แนะนำหมุนจอแนวนอน',
     mobileReady: true,
@@ -30,7 +30,7 @@ export const MOBILE_BADGE_META: Record<MobileSupport, MobileBadgeMeta> = {
     tier: 'desktop',
     label: 'แนะนำจอนอน / PC',
     compactLabel: 'PC / จอนอน',
-    title: 'เกมหลายปุ่ม เล่นบนมือถือแนวนอนหรือคอมพิวเตอร์',
+    title: 'เกม Action หลายปุ่ม — เล่นบนมือถือแนวนอนหรือคอมพิวเตอร์',
     mobileReady: false,
   },
 };

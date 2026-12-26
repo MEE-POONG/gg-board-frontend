@@ -3,6 +3,7 @@ import GameStage, { STAGE_WIDTH, STAGE_HEIGHT } from './GameStage';
 import { useCallback, type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { gameClientChannel, frameEvents, type GameClientState, type GameMessage, type HostMessage, type PlayerPreferences } from './game-client-protocol';
+import { useDeviceContext } from './device';
 import { useTheme } from './ThemeToggle';
 import { getSiteTheme, subscribeSiteTheme } from './theme';
 import './game-client-frame.css';
@@ -47,6 +48,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const fitted = state.kind === 'standalone';
+  const device = useDeviceContext();
+  const responsiveStage = fitted && device.formFactor === 'phone';
   const [sound, setSound] = useState<{ muted: boolean; volume: number } | null>(null);
   const [height, setHeight] = useState(280);
   const stageSize = useRef({ width: STAGE_WIDTH, height: STAGE_HEIGHT });
@@ -78,13 +81,20 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const postViewport = useCallback((target = iframe.current?.contentWindow) => {
     if (!target || typeof window === 'undefined') return;
     if (fitted) {
-      post({ type: 'viewport', ...stageSize.current, fixedStage: true }, target);
+      post({
+        type: 'viewport',
+        width: responsiveStage ? Math.round(stageSize.current.width) : STAGE_WIDTH,
+        height: responsiveStage ? Math.round(stageSize.current.height) : STAGE_HEIGHT,
+        fixedStage: true,
+        responsiveStage,
+        device,
+      }, target);
       return;
     }
     const width = Math.round(window.visualViewport?.width || window.innerWidth);
     const vh = Math.round(window.visualViewport?.height || window.innerHeight);
-    if (width > 0 && vh > 0) post({ type: 'viewport', width, height: vh }, target);
-  }, [fitted]);
+    if (width > 0 && vh > 0) post({ type: 'viewport', width, height: vh, device }, target);
+  }, [fitted, responsiveStage, device]);
 
   const resizeStage = useCallback((width: number, height: number) => {
     if (!width || !height) return;
@@ -262,14 +272,14 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       title={state.kind === 'room' ? state.room.gameName : state.kind === 'standalone' ? state.game.name : 'สร้างห้องเล่น'}
       allow="fullscreen; autoplay"
       className={`game-client-frame${ready ? '' : ' game-client-pending'}`}
-      style={fitted ? { width: STAGE_WIDTH, height: STAGE_HEIGHT } : modal ? undefined : { height }}
+      style={fitted ? (responsiveStage ? undefined : { width: STAGE_WIDTH, height: STAGE_HEIGHT }) : modal ? undefined : { height }}
       onError={() => setFailed(true)}
     />}
   </>;
 
   if (fitted) {
     return (
-      <GameStage gameId={state.gameId} memberId={state.memberId} room={state.room}
+      <GameStage gameId={state.gameId} runtime={state.game.runtime} device={device} responsive={responsiveStage} memberId={state.memberId} room={state.room}
         onOverlay={open => post({ type: 'cosmetic-overlay', open })} title={state.game.name} social={social} fullscreen={gameFullscreen}
         onFullscreen={active => onFullscreenChange?.(active)}
         onBack={() => ready ? post({ type: 'request-back' }) : onLeft()}

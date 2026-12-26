@@ -1,5 +1,8 @@
 import type { Game, Room } from './types';
 import type { QuickEmojiPreset } from './quickEmojis';
+import type { DeviceContext } from './device';
+
+export type { DeviceContext, DeviceFormFactor, InputMode, ViewportOrientation } from './device';
 
 export const gameClientChannel = 'gg-board/game-client/v1';
 export const frameEvents = ['tank:frame', 'rt:frame', 'pool:aim', 'chat:message'] as const;
@@ -72,7 +75,7 @@ export type HostMessage =
   | { type: 'request-back' }
   | { type: 'fullscreen'; active: boolean }
   | { type: 'master-volume'; volume: number | 'toggle' }
-  | { type: 'viewport'; width: number; height: number; fixedStage?: boolean };
+  | { type: 'viewport'; width: number; height: number; fixedStage?: boolean; responsiveStage?: boolean; device?: DeviceContext };
 
 export type GameMessage =
   | { type: 'ready' }

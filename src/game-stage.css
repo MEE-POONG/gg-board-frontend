@@ -73,6 +73,80 @@
   color: white;
   background: #101721;
 }
+.stage-rotate {
+  padding: 20px;
+}
+.stage-rotate strong {
+  max-width: 28ch;
+  line-height: 1.5;
+}
+.stage-rotate-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.game-stage .stage-rotate .stage-rotate-continue {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #f8fafc;
+  padding-inline: 14px;
+}
+.game-stage .stage-rotate .stage-rotate-continue:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Native 1:1 responsive mobile stage for phones (no 1280x720 transform:scale shrink) */
+.game-stage.is-responsive {
+  --bar-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.game-stage.is-responsive .stage-player {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.game-stage.is-responsive .stage-screen {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  aspect-ratio: auto;
+}
+.player-app .game-stage.is-responsive .stage-screen .game-client-frame {
+  position: static;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+.game-stage.is-responsive .stage-toolbar {
+  flex: none;
+  border-radius: 0;
+  border-inline: 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(var(--bar-height) + env(safe-area-inset-bottom, 0px));
+}
+.player-app:has(.game-stage.is-responsive) .player-sidebar {
+  display: none;
+}
+.player-app:has(.game-stage.is-responsive):not(.is-game-fullscreen) .player-shell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
+}
+.player-app:has(.game-stage.is-responsive):not(.is-game-fullscreen) .player-title {
+  display: none;
+}
+.player-app:has(.game-stage.is-responsive) .stage-rotate {
+  z-index: 20;
+}
 .stage-rotate > div { display: flex; align-items: center; gap: 8px; color: #71e4bd; }
 .stage-rotate svg { width: 32px; height: 32px; }
 .stage-toolbar {
@@ -155,7 +229,9 @@
     padding-block: 2px max(2px,env(safe-area-inset-bottom));
   }
   .player-app:has(.game-stage) .player-sidebar { display: none; }
-  .player-app:has(.game-stage) .world-chat { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .player-app:has(.game-stage.is-responsive):not(.is-game-fullscreen) .player-header {
+    height: calc(44px + env(safe-area-inset-top, 0px));
+  }
   .player-app .game-stage { --bar-height: 38px; }
 }
 

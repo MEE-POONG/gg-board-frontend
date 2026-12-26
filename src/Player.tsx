@@ -16,6 +16,7 @@ import PlayerProfileModal from './PlayerProfileModal';
 import InviteModal from './InviteModal';
 import ReportModal from './ReportModal';
 import ThemeToggle from './ThemeToggle';
+import { useDeviceContext } from './device';
 import { applySiteTheme, type SiteThemePayload } from './theme';
 import { LogoSource, BrandImage } from './BrandImage';
 import { FestivalContext, useFestival } from './Festival';
@@ -159,6 +160,7 @@ function initialPlayIntents():{
   return {view:'hero',mode:'login',notice:'',pendingGameId,pendingRoom};
 }
 export default function Player(){
+  useDeviceContext();
   const sandbox=process.env.NEXT_PUBLIC_GG_LOCAL_PAYMENT_SANDBOX==='1' && ['127.0.0.1','localhost'].includes(location.hostname);
   const [walletRequested]=useState(()=>{
     const params=new URLSearchParams(location.search);
