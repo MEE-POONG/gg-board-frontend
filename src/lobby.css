@@ -900,3 +900,41 @@ dialog.centered-modal:has(> .drawer-body > .game-picker-modal) {
   color: var(--muted);
   line-height: 1.45;
 }
+.waiting-share-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  width: 100%;
+}
+.room-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.room-link-copy-btn {
+  color: var(--muted);
+}
+.room-link-copy-btn:hover {
+  color: var(--primary, #3f51e5);
+}
+.invite-share-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft, #eef1f8);
+}
+.room-social-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

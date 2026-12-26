@@ -1,9 +1,11 @@
+'use client';
+
 import { useSyncExternalStore } from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { getTheme, setTheme, subscribeTheme } from './theme';
+import { getServerTheme, getTheme, setTheme, subscribeTheme } from './theme';
 
 export function useTheme() {
-  return useSyncExternalStore(subscribeTheme, getTheme);
+  return useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
 }
 
 export default function ThemeToggle() {

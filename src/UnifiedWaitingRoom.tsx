@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   Gamepad2,
+  Link2,
   Loader2,
   Lock,
   LockOpen,
@@ -21,10 +22,11 @@ import {
   UserX,
 } from 'lucide-react';
 import type { Game, Room, RoomRuleField } from './types';
+import type { PlayerPreferences } from './game-client-protocol';
 import { Avatar, Badge, Dialog, GameArt, Switch } from './ui';
 import PasswordInput from './PasswordInput';
 import { GamePickerModal } from './RoomLobby';
-import { num } from './lib';
+import { buildRoomLink, copyText, num } from './lib';
 
 type Send = (event: string, payload?: object) => Promise<boolean>;
 
@@ -40,6 +42,8 @@ type Props = {
   onLeave: () => void;
   onOpenProfile?: (memberId: string) => void;
   onOpenInvite?: () => void;
+  onPreferencesChange?: (patch: PlayerPreferences) => void;
+  onNotify?: (message: string, error?: boolean) => void;
 };
 
 const DRAGON_NAMES = ['มังกรไฟ', 'มังกรน้ำ', 'มังกรสายฟ้า', 'มังกรลม'];
@@ -122,6 +126,8 @@ export default function UnifiedWaitingRoom({
   onLeave,
   onOpenProfile,
   onOpenInvite,
+  onPreferencesChange,
+  onNotify,
 }: Props) {
   const [copied, setCopied] = useState('');
   const [copyError, setCopyError] = useState(false);
@@ -183,12 +189,27 @@ export default function UnifiedWaitingRoom({
   const boardConfig = room.boardConfig as { name?: string; themeLabel?: string; theme?: string } | null;
 
   async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(room.code);
+    const ok = await copyText(room.code);
+    if (ok) {
       setCopied(room.code);
       setCopyError(false);
-    } catch {
+      onNotify?.(`คัดลอกรหัสห้อง ${room.code} แล้ว`);
+    } else {
       setCopyError(true);
+    }
+  }
+
+  async function copyRoomLink(action: 'join' | 'watch') {
+    const ok = await copyText(buildRoomLink(room.id, action));
+    if (ok) {
+      const key = `${action}:${room.id}`;
+      setCopied(key);
+      setCopyError(false);
+      window.setTimeout(() => setCopied(curr => (curr === key ? '' : curr)), 2200);
+      onNotify?.(action === 'watch' ? 'คัดลอกลิงก์ชมสดแล้ว ส่งให้เพื่อนเปิดดูได้เลย' : 'คัดลอกลิงก์เชิญเข้าห้องแล้ว ส่งให้เพื่อนได้เลย');
+    } else {
+      setCopyError(true);
+      onNotify?.('คัดลอกลิงก์ไม่สำเร็จ กรุณาลองอีกครั้ง', true);
     }
   }
 
@@ -300,12 +321,38 @@ export default function UnifiedWaitingRoom({
               {copied === room.code ? <Check size={19} /> : <Copy size={19} />}
             </button>
           </div>
+          <div className="waiting-share-links">
+            {!solo && (
+              <button
+                type="button"
+                className="button secondary small"
+                onClick={() => void copyRoomLink('join')}
+              >
+                {copied === `join:${room.id}` ? <Check size={14} /> : <Link2 size={14} />}
+                {copied === `join:${room.id}` ? 'คัดลอกลิงก์เชิญแล้ว' : 'คัดลอกลิงก์เชิญ'}
+              </button>
+            )}
+            {allowSpectators && (
+              <button
+                type="button"
+                className="button secondary small"
+                onClick={() => void copyRoomLink('watch')}
+              >
+                {copied === `watch:${room.id}` ? <Check size={14} /> : <Eye size={14} />}
+                {copied === `watch:${room.id}` ? 'คัดลอกลิงก์ชมสดแล้ว' : 'คัดลอกลิงก์ชมสด'}
+              </button>
+            )}
+          </div>
           <small role="status">
             {copyError
               ? 'คัดลอกไม่ได้ เลือกรหัสด้านบนแล้วส่งให้เพื่อนได้เลย'
               : copied === room.code
                 ? 'คัดลอกรหัสแล้ว ส่งให้เพื่อนได้เลย'
-                : 'เพื่อนเข้าห้องได้จากเมนูห้อง หรือกรอกรหัส 6 หลักนี้'}
+                : copied === `join:${room.id}`
+                  ? 'คัดลอกลิงก์เชิญแล้ว ส่งให้เพื่อนกดเข้าห้องได้ทันที'
+                  : copied === `watch:${room.id}`
+                    ? 'คัดลอกลิงก์ชมสดแล้ว ส่งให้เพื่อนกดเข้าชมได้ทันที'
+                    : 'เพื่อนเข้าห้องได้จากลิงก์เชิญ หรือกรอกรหัส 6 หลักนี้'}
           </small>
 
           {/* Game Selector Box */}
@@ -461,7 +508,11 @@ export default function UnifiedWaitingRoom({
                 label="อนุญาตให้มีผู้เข้าชม"
                 checked={allowSpectators}
                 disabled={busy || !connected || (hostInSpectators && allowSpectators)}
-                onChange={() => void send('room:set-spectators', { allowSpectators: !allowSpectators })}
+                onChange={() => {
+                  const next = !allowSpectators;
+                  onPreferencesChange?.({ spectators: { allowSpectators: next } });
+                  void send('room:set-spectators', { allowSpectators: next });
+                }}
               />
             ) : (
               <Badge active={allowSpectators}>{allowSpectators ? 'เปิดรับผู้ชม' : 'ปิดผู้ชม'}</Badge>

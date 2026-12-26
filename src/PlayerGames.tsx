@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
-import { Box, Check, ChevronDown, Eye, Gamepad2, LayoutGrid, MonitorSmartphone, RotateCcw, Search, ShieldCheck, Smartphone, Star, User, Users, X } from 'lucide-react';
-import { num } from './lib';
+import { Box, Check, ChevronDown, Eye, Gamepad2, LayoutGrid, Link2, MonitorSmartphone, RotateCcw, Search, ShieldCheck, Smartphone, Star, User, Users, X } from 'lucide-react';
+import { buildRoomLink, copyText, num } from './lib';
 import { getGameMobileBadge, isMobileReadyGame } from './mobileSupport';
 import type { Game, Room } from './types';
 import type { PlayerPreferences } from './game-client-protocol';
@@ -139,6 +139,7 @@ type Props = {
   blockedIds?: string[];
   onOpenProfile?: (memberId: string) => void;
   onOpenInvite?: () => void;
+  onNotify?: (message: string, error?: boolean) => void;
 };
 
 export default function PlayerGames({
@@ -177,6 +178,7 @@ export default function PlayerGames({
   blockedIds = [],
   onOpenProfile,
   onOpenInvite,
+  onNotify,
 }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -290,17 +292,34 @@ export default function PlayerGames({
             <span className="muted" style={{ fontSize: '.78rem' }}>รอเพื่อนเข้าร่วมห้อง…</span>
           )}
         </div>
-        {canInvite && (
+        <div className="room-social-actions">
           <button
             type="button"
-            className="button primary small"
-            disabled={!connected}
-            onClick={onOpenInvite}
+            className="button secondary small"
+            onClick={() => {
+              void copyText(buildRoomLink(targetRoom.id, 'watch')).then(ok => {
+                onNotify?.(
+                  ok ? 'คัดลอกลิงก์ชมสดแล้ว ส่งให้เพื่อนเปิดดูได้เลย' : 'คัดลอกลิงก์ไม่สำเร็จ กรุณาลองอีกครั้ง',
+                  !ok,
+                );
+              });
+            }}
           >
-            <Eye size={14} />
-            เชิญเพื่อนเข้าชม
+            <Link2 size={14} />
+            คัดลอกลิงก์ชมสด
           </button>
-        )}
+          {canInvite && (
+            <button
+              type="button"
+              className="button primary small"
+              disabled={!connected}
+              onClick={onOpenInvite}
+            >
+              <Eye size={14} />
+              เชิญเพื่อนเข้าชม
+            </button>
+          )}
+        </div>
       </div>
     );
   };
@@ -326,6 +345,8 @@ export default function PlayerGames({
         }}
         onOpenProfile={onOpenProfile}
         onOpenInvite={onOpenInvite}
+        onPreferencesChange={onPreferencesChange}
+        onNotify={onNotify}
       />
     );
   }
@@ -404,11 +425,14 @@ export default function PlayerGames({
           games={games}
           rooms={rooms}
           memberId={memberId}
+          defaultAllowSpectators={preferences?.spectators?.allowSpectators}
           busy={busy}
           connected={connected}
           send={send}
           onWatch={onWatch}
           onCreate={() => setRoomCreation({})}
+          onPreferencesChange={onPreferencesChange}
+          onNotify={onNotify}
         />
       ) : (
         <>

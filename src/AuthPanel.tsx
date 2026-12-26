@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Gamepad2, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Gamepad2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { api } from './lib';
 import { Logo } from './ui';
 import ThemeToggle from './ThemeToggle';
@@ -7,6 +7,7 @@ import PasswordInput from './PasswordInput';
 import ClubPromo from './ClubPromo';
 import type { Account } from './types';
 import './profile.css';
+import './hero-landing.css';
 
 type Mode = 'login' | 'register' | 'forgot' | 'verify-email' | 'verify-reset' | 'change-password' | 'pending';
 type Challenge = { step: 'verify-email' | 'verify-reset' | 'change-password'; challengeId: string; email: string; reference?: string };
@@ -19,9 +20,22 @@ const googleFeedback = new Map([
   ['failed', 'ยืนยันบัญชี Google ไม่สำเร็จ กรุณาลองอีกครั้งหรือเข้าสู่ระบบด้วยอีเมล'],
 ]);
 
-export default function AuthPanel({ player, onSuccess, failure = '', demoMembers = [] }: {
-  player: boolean; onSuccess: (account: Account) => void; failure?: string;
-  demoMembers?: {id:string;name:string}[];
+export default function AuthPanel({
+  player,
+  onSuccess,
+  failure = '',
+  demoMembers = [],
+  initialMode,
+  gateNotice = '',
+  onBack,
+}: {
+  player: boolean;
+  onSuccess: (account: Account) => void;
+  failure?: string;
+  demoMembers?: { id: string; name: string }[];
+  initialMode?: 'login' | 'register';
+  gateNotice?: string;
+  onBack?: () => void;
 }) {
   const titles: Record<Mode,string> = {
     login: player ? 'เข้าสู่ระบบผู้เล่น' : 'เข้าสู่ระบบทีมงาน',
@@ -34,7 +48,11 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
   };
   const referral = player ? new URLSearchParams(location.search).get('ref') || '' : '';
   const googleResult = new URLSearchParams(location.search).get('google');
-  const [mode,setMode] = useState<Mode>(referral && !googleResult ? 'register' : 'login');
+  const [mode,setMode] = useState<Mode>(() => {
+    if (googleResult) return 'login';
+    if (initialMode) return initialMode;
+    return referral ? 'register' : 'login';
+  });
   const [email,setEmail] = useState('');
   const [rememberMe,setRememberMe] = useState(true);
   const [challengeId,setChallengeId] = useState('');
@@ -44,6 +62,9 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
   const [busy,setBusy] = useState(false);
   const [demoMember,setDemoMember] = useState(demoMembers[0]?.id ?? '');
   const [googleOrigin,setGoogleOrigin] = useState<string | null>();
+  useEffect(() => {
+    if (failure) setError(failure);
+  }, [failure]);
   useEffect(() => {
     const url = new URL(location.href);
     if (url.searchParams.has('google')) {
@@ -122,10 +143,24 @@ export default function AuthPanel({ player, onSuccess, failure = '', demoMembers
       <p>เลือกเกมที่ชอบ หรือเปิดห้องชวนเพื่อนเล่นด้วยกัน</p>
     </ClubPromo>}
     <section className="auth-shell login-form" aria-labelledby="auth-title">
-      <div className="login-theme"><ThemeToggle/></div>
-      <Logo href={player ? '/play' : '/admin'}/>
+      <div className={`auth-top-bar ${onBack ? '' : 'is-end'}`}>
+        {onBack && (
+          <button type="button" className="auth-back-button" onClick={onBack}>
+            <ArrowLeft size={16} aria-hidden="true"/>
+            <span>กลับหน้าแรก</span>
+          </button>
+        )}
+        <ThemeToggle/>
+      </div>
+      <Logo href={player ? '/play' : '/admin'} onClick={onBack}/>
       {!player && <span className="office-login-badge"><ShieldCheck size={15}/> ระบบทีมงาน</span>}
       <h1 id="auth-title">{titles[mode]}</h1><p>{description[mode]}</p>
+      {gateNotice && (mode === 'login' || mode === 'register') && (
+        <div className="auth-gate-notice" role="status">
+          <Lock size={16} aria-hidden="true"/>
+          <span>{gateNotice}</span>
+        </div>
+      )}
       {player && mode==='login' && demoMembers.length>0 && <div className="club-sandbox-entry">
         <label>บัญชีผู้เล่น Sandbox<select value={demoMember} onChange={event=>setDemoMember(event.currentTarget.value)}>
           {demoMembers.map(member=><option value={member.id} key={member.id}>{member.name}</option>)}

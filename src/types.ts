@@ -135,3 +135,20 @@ export type ReportDraft = {
   messageText?:string;
   messageCreatedAt?:string;
 };
+export type PublicHighlights = {
+  stats: {
+    totalGames: number;
+    totalMembers: number;
+    totalMatches: number;
+    onlinePlayers: number;
+    activeRooms: number;
+    playingRooms: number;
+  };
+  topPlayers: Array<{ rank: number; name: string; wins: number; matches: number }>;
+  popularGames: Array<{ id: string; name: string; playCount: number; activeRooms: number }>;
+};
+export type MaintenanceState = {
+  enabled: boolean;
+  message: string;
+  enabledAt: string | null;
+};

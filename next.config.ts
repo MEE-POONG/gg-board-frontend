@@ -24,7 +24,6 @@ const config: NextConfig = {
   ...(process.env.GG_LAN_HOSTS ? { allowedDevOrigins: process.env.GG_LAN_HOSTS.split(',') } : {}),
   async redirects() {
     return [
-      { source: '/', destination: '/play', permanent: false },
       { source: '/admin/:path*', destination: `${admin}/admin/:path*`, permanent: false },
     ];
   },

@@ -21,6 +21,35 @@ export const key=()=>{
   return Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
 };
 export const assetTypes:Record<string,string>={drawing:'ภาพวาด',model3d:'โมเดล 3D',clothing:'เสื้อผ้าดิจิทัล',image:'ไฟล์ภาพ',audio:'ไฟล์เสียง',gif:'ภาพ GIF'};
+export function buildRoomLink(roomId: string, action: 'join' | 'watch'): string {
+  const param = action === 'watch' ? 'watch' : 'join';
+  return `${location.origin}/play?${param}=${encodeURIComponent(roomId)}`;
+}
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* Fallback below for non-HTTPS origins. */
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    textarea.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
 export function exportCSV(rows:Record<string,unknown>[],filename:string) {
   if(!rows.length)return;
   const columns=Object.keys(rows[0]);

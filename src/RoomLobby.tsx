@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Check, DoorOpen, Eye, EyeOff, Gamepad2, KeyRound, Loader2, Lock, Plus, Search, Shuffle, User, Users } from 'lucide-react';
+import { Check, DoorOpen, Eye, EyeOff, Gamepad2, KeyRound, Link2, Loader2, Lock, Plus, Search, Shuffle, User, Users } from 'lucide-react';
 import type { Game, Room } from './types';
+import type { PlayerPreferences } from './game-client-protocol';
+import { buildRoomLink, copyText } from './lib';
 import { Badge, Dialog, Empty, GameArt, Switch } from './ui';
 import GamePickerButton from './GamePickerButton';
 import PasswordInput from './PasswordInput';
@@ -143,20 +145,35 @@ type LobbyProps = {
   games: Game[];
   rooms: Room[];
   memberId?: string | null;
+  defaultAllowSpectators?: boolean;
   busy: boolean;
   connected: boolean;
   send: Send;
   onWatch?: (room: Room, password?: string) => Promise<boolean>;
   onCreate?: () => void;
+  onPreferencesChange?: (patch: PlayerPreferences) => void;
+  onNotify?: (message: string, error?: boolean) => void;
 };
 const LIVE_STATUS: Record<string, string> = { order_draw: 'กำลังจับลำดับ', playing: 'กำลังแข่งขัน', finished: 'จบเกมแล้ว' };
 
-export default function RoomLobby({ games, rooms, memberId, busy, connected, send, onWatch }: LobbyProps) {
+export default function RoomLobby({
+  games,
+  rooms,
+  memberId,
+  defaultAllowSpectators,
+  busy,
+  connected,
+  send,
+  onWatch,
+  onPreferencesChange,
+  onNotify,
+}: LobbyProps) {
   const [query, setQuery] = useState('');
   const [gameId, setGameId] = useState('');
   const [code, setCode] = useState('');
   const [availableOnly, setAvailableOnly] = useState(true);
   const [joining, setJoining] = useState('');
+  const [copiedKey, setCopiedKey] = useState('');
   const [passwordPrompt, setPasswordPrompt] = useState<Room | null>(null);
   const [promptMode, setPromptMode] = useState<'join' | 'watch'>('join');
   const [joinPassword, setJoinPassword] = useState('');
@@ -165,9 +182,21 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
   const [createOpen, setCreateOpen] = useState(false);
   const [newRoomName, setNewRoomName] = useState('');
   const [newRoomPassword, setNewRoomPassword] = useState('');
-  const [newAllowSpectators, setNewAllowSpectators] = useState(true);
+  const [newAllowSpectators, setNewAllowSpectators] = useState(defaultAllowSpectators ?? true);
   const [newAllowFriendJoin, setNewAllowFriendJoin] = useState<boolean>();
   const roomNameInput = useRef<HTMLInputElement>(null);
+
+  async function copyRoomShareLink(target: Room, action: 'join' | 'watch') {
+    const ok = await copyText(buildRoomLink(target.id, action));
+    if (ok) {
+      const key = `${action}:${target.id}`;
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(curr => (curr === key ? '' : curr)), 2000);
+      onNotify?.(action === 'watch' ? 'คัดลอกลิงก์ชมสดแล้ว ส่งให้เพื่อนเปิดดูได้เลย' : 'คัดลอกลิงก์เชิญเข้าห้องแล้ว ส่งให้เพื่อนได้เลย');
+    } else {
+      onNotify?.('คัดลอกลิงก์ไม่สำเร็จ กรุณาลองอีกครั้ง', true);
+    }
+  }
 
   // Waiting rooms visible in lobby:
   // - Blank hub rooms (not yet assigned a game)
@@ -266,10 +295,11 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
       maxEntryFee: 0,
     });
     if (ok) {
+      onPreferencesChange?.({ spectators: { allowSpectators: newAllowSpectators } });
       setCreateOpen(false);
       setNewRoomName('');
       setNewRoomPassword('');
-      setNewAllowSpectators(true);
+      setNewAllowSpectators(defaultAllowSpectators ?? newAllowSpectators);
       setNewAllowFriendJoin(undefined);
     }
   }
@@ -286,7 +316,10 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
           className="button primary"
           aria-haspopup="dialog"
           disabled={busy || !connected}
-          onClick={() => setCreateOpen(true)}
+          onClick={() => {
+            setNewAllowSpectators(defaultAllowSpectators ?? true);
+            setCreateOpen(true);
+          }}
         >
           <Plus size={18} />
           สร้างห้อง
@@ -455,31 +488,55 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
                     <strong>{room.players.length}/{room.maxPlayers}</strong>
                     <small>{isSolo ? 'เปิดรับผู้ชม' : full ? 'ห้องเต็ม' : 'รอผู้เล่น'}</small>
                   </div>
-                  {onWatch && allowWatch && !room.players.some(player => player.id === memberId) && (
-                    <button
-                      type="button"
-                      className={isSolo ? 'button primary' : 'icon-button watch-room-button'}
-                      title={room.hasPassword ? 'กรอกรหัสผ่านเพื่อเข้าชมห้องนี้' : 'เข้าชมห้องนี้'}
-                      aria-label={`เข้าชมห้อง ${room.name || labelGame} ${room.code}`}
-                      disabled={busy || !connected}
-                      onClick={() => requestWatch(room)}
-                    >
-                      {joining === `watch:${room.id}` ? <Loader2 className="spin" size={16} /> : <Eye size={17} />}
-                      {isSolo && 'เข้าชม'}
-                    </button>
-                  )}
-                  {!isSolo && (
-                    <button
-                      type="button"
-                      className="button secondary"
-                      aria-label={`เข้าร่วมห้อง ${room.name || labelGame} ${room.code}`}
-                      disabled={busy || !connected || full}
-                      onClick={() => requestJoinRoom(room)}
-                    >
-                      {joining === room.id ? <Loader2 className="spin" size={16} /> : room.hasPassword ? <Lock size={15} /> : <DoorOpen size={16} />}
-                      เข้าร่วม
-                    </button>
-                  )}
+                  <div className="room-row-actions">
+                    {!isSolo && (
+                      <button
+                        type="button"
+                        className="icon-button room-link-copy-btn"
+                        title="คัดลอกลิงก์เชิญ"
+                        aria-label={`คัดลอกลิงก์เชิญห้อง ${room.name || labelGame}`}
+                        onClick={() => void copyRoomShareLink(room, 'join')}
+                      >
+                        {copiedKey === `join:${room.id}` ? <Check size={16} /> : <Link2 size={16} />}
+                      </button>
+                    )}
+                    {allowWatch && isSolo && (
+                      <button
+                        type="button"
+                        className="icon-button room-link-copy-btn"
+                        title="คัดลอกลิงก์ชมสด"
+                        aria-label={`คัดลอกลิงก์ชมสดห้อง ${room.name || labelGame}`}
+                        onClick={() => void copyRoomShareLink(room, 'watch')}
+                      >
+                        {copiedKey === `watch:${room.id}` ? <Check size={16} /> : <Link2 size={16} />}
+                      </button>
+                    )}
+                    {onWatch && allowWatch && !room.players.some(player => player.id === memberId) && (
+                      <button
+                        type="button"
+                        className={isSolo ? 'button primary' : 'icon-button watch-room-button'}
+                        title={room.hasPassword ? 'กรอกรหัสผ่านเพื่อเข้าชมห้องนี้' : 'เข้าชมห้องนี้'}
+                        aria-label={`เข้าชมห้อง ${room.name || labelGame} ${room.code}`}
+                        disabled={busy || !connected}
+                        onClick={() => requestWatch(room)}
+                      >
+                        {joining === `watch:${room.id}` ? <Loader2 className="spin" size={16} /> : <Eye size={17} />}
+                        {isSolo && 'เข้าชม'}
+                      </button>
+                    )}
+                    {!isSolo && (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        aria-label={`เข้าร่วมห้อง ${room.name || labelGame} ${room.code}`}
+                        disabled={busy || !connected || full}
+                        onClick={() => requestJoinRoom(room)}
+                      >
+                        {joining === room.id ? <Loader2 className="spin" size={16} /> : room.hasPassword ? <Lock size={15} /> : <DoorOpen size={16} />}
+                        เข้าร่วม
+                      </button>
+                    )}
+                  </div>
                 </article>
               );
             })}
@@ -526,16 +583,29 @@ export default function RoomLobby({ games, rooms, memberId, busy, connected, sen
                       <strong>{watchers}</strong>
                       <small>ผู้ชม</small>
                     </div>
-                    <button
-                      type="button"
-                      className="button primary"
-                      aria-label={`เข้าชมห้อง ${room.name || room.gameName} ${room.code}`}
-                      disabled={busy || !connected}
-                      onClick={() => requestWatch(room)}
-                    >
-                      {joining === `watch:${room.id}` ? <Loader2 className="spin" size={16} /> : room.hasPassword ? <Lock size={15} /> : <Eye size={16} />}
-                      เข้าชม
-                    </button>
+                    <div className="room-row-actions">
+                      {room.allowSpectators !== false && (
+                        <button
+                          type="button"
+                          className="icon-button room-link-copy-btn"
+                          title="คัดลอกลิงก์ชมสด"
+                          aria-label={`คัดลอกลิงก์ชมสดห้อง ${room.name || room.gameName}`}
+                          onClick={() => void copyRoomShareLink(room, 'watch')}
+                        >
+                          {copiedKey === `watch:${room.id}` ? <Check size={16} /> : <Link2 size={16} />}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="button primary"
+                        aria-label={`เข้าชมห้อง ${room.name || room.gameName} ${room.code}`}
+                        disabled={busy || !connected}
+                        onClick={() => requestWatch(room)}
+                      >
+                        {joining === `watch:${room.id}` ? <Loader2 className="spin" size={16} /> : room.hasPassword ? <Lock size={15} /> : <Eye size={16} />}
+                        เข้าชม
+                      </button>
+                    </div>
                   </article>
                 );
               })}

@@ -19,36 +19,44 @@ const siteThemeKey = 'gg-board-site-theme';
 const themeLinkId = 'gg-site-theme-css';
 const defaultMeta: SiteThemeMeta = { light: '#f5f7fb', dark: '#0d111a', primary: '#3f51e5' };
 
-const system = window.matchMedia('(prefers-color-scheme: dark)');
+const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
+const system = isBrowser && typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-color-scheme: dark)')
+  : null;
 const validTheme = (value: string | null): Theme | null => (value === 'light' || value === 'dark' ? value : null);
 let preference: Theme | null = null;
-try {
-  preference = validTheme(localStorage.getItem(storageKey));
-} catch {
-  /* Keep themes usable when storage is blocked. */
+if (isBrowser) {
+  try {
+    preference = validTheme(localStorage.getItem(storageKey));
+  } catch {
+    /* Keep themes usable when storage is blocked. */
+  }
 }
-let theme: Theme = preference || (system.matches ? 'dark' : 'light');
+let theme: Theme = preference || (system?.matches ? 'dark' : 'light');
 
 let siteThemeId = 'slate-indigo';
 let siteThemeVersion = '';
 let siteThemeMeta: SiteThemeMeta = defaultMeta;
-try {
-  const cached = JSON.parse(localStorage.getItem(siteThemeKey) || 'null');
-  if (cached && typeof cached.id === 'string') {
-    siteThemeId = cached.id;
-    if (typeof cached.updatedAt === 'string') siteThemeVersion = cached.updatedAt;
-    if (cached.meta && typeof cached.meta.light === 'string' && typeof cached.meta.dark === 'string') {
-      siteThemeMeta = cached.meta;
+if (isBrowser) {
+  try {
+    const cached = JSON.parse(localStorage.getItem(siteThemeKey) || 'null');
+    if (cached && typeof cached.id === 'string') {
+      siteThemeId = cached.id;
+      if (typeof cached.updatedAt === 'string') siteThemeVersion = cached.updatedAt;
+      if (cached.meta && typeof cached.meta.light === 'string' && typeof cached.meta.dark === 'string') {
+        siteThemeMeta = cached.meta;
+      }
     }
+  } catch {
+    /* Ignore malformed cache. */
   }
-} catch {
-  /* Ignore malformed cache. */
 }
 
 const listeners = new Set<() => void>();
 const siteThemeListeners = new Set<() => void>();
 
 function applyTheme() {
+  if (!isBrowser) return;
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.siteTheme = siteThemeId;
   document.documentElement.style.colorScheme = theme;
@@ -57,7 +65,7 @@ function applyTheme() {
 }
 
 function update() {
-  theme = preference || (system.matches ? 'dark' : 'light');
+  theme = preference || (system?.matches ? 'dark' : 'light');
   applyTheme();
   listeners.forEach(listener => listener());
 }
@@ -83,10 +91,14 @@ function storageChanged(event: StorageEvent) {
   update();
 }
 
-applyTheme();
+if (isBrowser) applyTheme();
 
 export function getTheme() {
   return theme;
+}
+
+export function getServerTheme(): Theme {
+  return 'light';
 }
 
 export function getSiteTheme() {
@@ -95,6 +107,7 @@ export function getSiteTheme() {
 
 let transitionTimer: number | null = null;
 function triggerThemeTransition() {
+  if (!isBrowser) return;
   const cl = document.documentElement.classList;
   if (!cl) return;
   cl.add('theme-transitioning');
@@ -107,18 +120,21 @@ function triggerThemeTransition() {
 
 export function setTheme(next: Theme) {
   preference = next;
-  try {
-    localStorage.setItem(storageKey, next);
-  } catch {
-    /* The selection still applies for this visit. */
+  if (isBrowser) {
+    try {
+      localStorage.setItem(storageKey, next);
+    } catch {
+      /* The selection still applies for this visit. */
+    }
   }
   triggerThemeTransition();
   update();
 }
 
 export function subscribeTheme(listener: () => void) {
+  if (!isBrowser) return () => {};
   if (!listeners.size) {
-    system.addEventListener('change', systemChanged);
+    system?.addEventListener('change', systemChanged);
     window.addEventListener('storage', storageChanged);
     update();
   }
@@ -126,13 +142,14 @@ export function subscribeTheme(listener: () => void) {
   return () => {
     listeners.delete(listener);
     if (!listeners.size && !siteThemeListeners.size) {
-      system.removeEventListener('change', systemChanged);
+      system?.removeEventListener('change', systemChanged);
       window.removeEventListener('storage', storageChanged);
     }
   };
 }
 
 function refreshThemeStylesheet(versionToken: string) {
+  if (!isBrowser) return;
   const href = `/api/public/theme.css?t=${encodeURIComponent(versionToken)}`;
   let link = document.getElementById(themeLinkId) as HTMLLinkElement | null;
   if (!link) {
@@ -195,6 +212,7 @@ export function applySiteTheme(
 }
 
 export function subscribeSiteTheme(listener: () => void) {
+  if (!isBrowser) return () => {};
   if (!listeners.size && !siteThemeListeners.size) {
     window.addEventListener('storage', storageChanged);
   }
@@ -202,7 +220,7 @@ export function subscribeSiteTheme(listener: () => void) {
   return () => {
     siteThemeListeners.delete(listener);
     if (!listeners.size && !siteThemeListeners.size) {
-      system.removeEventListener('change', systemChanged);
+      system?.removeEventListener('change', systemChanged);
       window.removeEventListener('storage', storageChanged);
     }
   };
@@ -210,6 +228,7 @@ export function subscribeSiteTheme(listener: () => void) {
 
 let bootLoaded = false;
 export async function loadSiteTheme(force = false): Promise<SiteThemePayload | null> {
+  if (!isBrowser) return null;
   if (bootLoaded && !force) return null;
   bootLoaded = true;
   try {
@@ -223,4 +242,6 @@ export async function loadSiteTheme(force = false): Promise<SiteThemePayload | n
   }
 }
 
-void loadSiteTheme();
+if (isBrowser) {
+  void loadSiteTheme();
+}

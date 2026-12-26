@@ -19,9 +19,46 @@ import '../animations.css';
 import '../account.css';
 import '../logo.css';
 
+function resolveMetadataBase(): URL {
+  const candidate = process.env.NEXT_PUBLIC_SITE_URL || process.env.GG_PUBLIC_ORIGIN || 'http://127.0.0.1:20003';
+  try {
+    return new URL(candidate);
+  } catch {
+    return new URL('http://127.0.0.1:20003');
+  }
+}
+
 export const metadata: Metadata = {
-  title: 'G&G BOARD Club · เล่นเกมกับเพื่อน',
-  description: 'G&G BOARD Club · เลือกเกมและเล่นกับเพื่อน',
+  metadataBase: resolveMetadataBase(),
+  title: {
+    default: 'G&G BOARD Club · คลับบอร์ดเกมและมินิเกมออนไลน์',
+    template: '%s · G&G BOARD',
+  },
+  description: 'G&G BOARD คลับบอร์ดเกม เกมไพ่ ปาร์ตี้ พัซเซิล และมินิเกมออนไลน์ เล่นฟรีบนเบราว์เซอร์ เปิดห้องชวนเพื่อน ชมเพื่อนเล่นสด และไต่อันดับได้ทันที',
+  keywords: [
+    'G&G BOARD',
+    'บอร์ดเกมออนไลน์',
+    'เกมกระดานออนไลน์',
+    'เกมไพ่ออนไลน์',
+    'เล่นเกมกับเพื่อน',
+    'มินิเกมบนเบราว์เซอร์',
+    'หมากรุกไทยออนไลน์',
+    'เกมเศรษฐีออนไลน์',
+  ],
+  openGraph: {
+    type: 'website',
+    locale: 'th_TH',
+    siteName: 'G&G BOARD',
+    title: 'G&G BOARD Club · คลับบอร์ดเกมและมินิเกมออนไลน์',
+    description: 'รวมบอร์ดเกม เกมไพ่ ปาร์ตี้ และมินิเกมออนไลน์ เล่นฟรีบนเบราว์เซอร์ ชวนเพื่อนเปิดห้องและชมสดได้ทุกที่',
+    images: [{ url: '/images/club-lobby-hero.webp', width: 1200, height: 630, alt: 'G&G BOARD คลับบอร์ดเกมออนไลน์' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'G&G BOARD Club · คลับบอร์ดเกมและมินิเกมออนไลน์',
+    description: 'รวมบอร์ดเกม เกมไพ่ ปาร์ตี้ และมินิเกมออนไลน์ เล่นฟรีบนเบราว์เซอร์ ชวนเพื่อนเปิดห้องได้ทันที',
+    images: ['/images/club-lobby-hero.webp'],
+  },
   icons: { icon: '/images/gg-board-logo.png' },
 };
 

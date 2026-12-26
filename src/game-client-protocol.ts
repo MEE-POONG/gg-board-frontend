@@ -37,6 +37,9 @@ export type PlayerPreferences = {
   chat?: {
     quickEmojiMuted?: boolean;
   };
+  spectators?: {
+    allowSpectators?: boolean;
+  };
   presenceStatus?: 'online' | 'dnd' | 'offline';
 };
 

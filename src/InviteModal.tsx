@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Check, Eye, Search, Send } from 'lucide-react';
+import { Check, Eye, Link2, Search, Send } from 'lucide-react';
 import { Avatar, Dialog, Empty, Switch } from './ui';
 import { GamePickerModal } from './RoomLobby';
+import { buildRoomLink, copyText } from './lib';
 import type { FriendItem, Game, Room } from './types';
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
   onClose: () => void;
   onInviteToRoom: (friendId: string, mode: 'play' | 'spectate') => Promise<boolean>;
   onCreateAndInvite: (game: Game, friend: FriendItem, allowFriendJoin?: boolean, coinWagerMin?: number) => Promise<void>;
+  onNotify?: (message: string, error?: boolean) => void;
 };
 
 export default function InviteModal({
@@ -30,6 +32,7 @@ export default function InviteModal({
   onClose,
   onInviteToRoom,
   onCreateAndInvite,
+  onNotify,
 }: Props) {
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [wagerMinimum, setWagerMinimum] = useState('');
@@ -37,6 +40,19 @@ export default function InviteModal({
   const [query, setQuery] = useState('');
   const [sentIds, setSentIds] = useState<Set<string>>(() => new Set());
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [copiedAction, setCopiedAction] = useState<'join' | 'watch' | null>(null);
+
+  async function copyShareLink(action: 'join' | 'watch') {
+    if (!room) return;
+    const ok = await copyText(buildRoomLink(room.id, action));
+    if (ok) {
+      setCopiedAction(action);
+      window.setTimeout(() => setCopiedAction(curr => (curr === action ? null : curr)), 2000);
+      onNotify?.(action === 'watch' ? 'คัดลอกลิงก์ชมสดแล้ว ส่งให้เพื่อนเปิดดูได้เลย' : 'คัดลอกลิงก์เชิญเข้าห้องแล้ว ส่งให้เพื่อนได้เลย');
+    } else {
+      onNotify?.('คัดลอกลิงก์ไม่สำเร็จ กรุณาลองอีกครั้ง', true);
+    }
+  }
 
   const canPlaySeat = Boolean(room && room.mode !== 'singleplayer' && room.status === 'waiting' && room.players.length < room.maxPlayers);
   const canSpectate = Boolean(room && room.allowSpectators !== false);
@@ -106,6 +122,31 @@ export default function InviteModal({
       }
       onClose={onClose}
     >
+      {room && (canPlaySeat || canSpectate) && (
+        <div className="invite-share-strip">
+          {canPlaySeat && (
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => void copyShareLink('join')}
+            >
+              {copiedAction === 'join' ? <Check size={14} /> : <Link2 size={14} />}
+              {copiedAction === 'join' ? 'คัดลอกลิงก์เชิญแล้ว' : 'คัดลอกลิงก์เชิญ'}
+            </button>
+          )}
+          {canSpectate && (
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => void copyShareLink('watch')}
+            >
+              {copiedAction === 'watch' ? <Check size={14} /> : <Eye size={14} />}
+              {copiedAction === 'watch' ? 'คัดลอกลิงก์ชมสดแล้ว' : 'คัดลอกลิงก์ชมสด'}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="gg-search-field">
         <Search size={16} className="gg-search-icon" />
         <input
