@@ -1,16 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import CosmeticDialog from './CosmeticDialog';
 import type { Room } from './types';
-import type { DeviceContext } from './device';
-import { getGameMobileSupport } from './mobileSupport';
-import { Palette, ArrowLeft, Maximize2, Minimize2, RotateCw, Smartphone, Users, Volume2, VolumeX } from 'lucide-react';
+import { Palette, ArrowLeft, Maximize2, Minimize2, Users, Volume2, VolumeX } from 'lucide-react';
 
 type Props = {
   children: ReactNode;
   title: string;
-  runtime?: string;
-  device: DeviceContext;
-  responsive: boolean;
   social?: ReactNode;
   fullscreen: boolean;
   onFullscreen: (active: boolean) => void;
@@ -25,43 +20,37 @@ type Props = {
   onOverlay: (open: boolean) => void;
 };
 
-// Desktop/tablet keeps a 1280×720 layout stage; phones use a native 1:1 responsive stage
-// so game media queries, touch hit targets, and portrait layouts work at full clarity.
+// Keep a consistent 1280×720 (16:9) scaled stage across desktop, tablet, and phone
+// so mobile portrait displays the complete game screen immediately while users can rotate freely.
 export const STAGE_WIDTH = 1280;
 export const STAGE_HEIGHT = 720;
 
 export default function GameStage({
-  children, title, runtime, device, responsive, social, fullscreen, onFullscreen, onBack, sound, onVolume, onResize, pending, gameId, memberId, room, onOverlay,
+  children, title, social, fullscreen, onFullscreen, onBack, sound, onVolume, onResize, pending, gameId, memberId, room, onOverlay,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [bypassRotate, setBypassRotate] = useState(false);
   function showCosmetics(value: boolean) {
     setOpen(value);
     onOverlay(value);
   }
   const screen = useRef<HTMLDivElement>(null);
-  const mobileTier = getGameMobileSupport(runtime);
-  const needsLandscapePrompt = device.formFactor === 'phone' && device.orientation === 'portrait' && mobileTier !== 'portrait';
-  const rotate = needsLandscapePrompt && !bypassRotate;
-
-  useEffect(() => {
-    setBypassRotate(false);
-  }, [gameId]);
-
-  useEffect(() => {
-    if (device.orientation === 'landscape' && bypassRotate) setBypassRotate(false);
-  }, [device.orientation, bypassRotate]);
 
   useLayoutEffect(() => {
     const element = screen.current!;
+    const sync = (width: number, height: number) => {
+      if (width <= 0) return;
+      element.style.setProperty('--game-scale', String(width / STAGE_WIDTH));
+      onResize(width, height);
+    };
+    const rect = element.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) sync(rect.width, rect.height);
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      element.style.setProperty('--game-scale', responsive ? '1' : String(width / STAGE_WIDTH));
-      onResize(width, height);
+      sync(width, height);
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [onResize, responsive]);
+  }, [onResize]);
 
   const silent = !sound || sound.muted || sound.volume === 0;
   const back = (
@@ -77,8 +66,8 @@ export default function GameStage({
   );
 
   return (
-    <section className={`game-stage${responsive ? ' is-responsive' : ''}`} aria-label={title}>
-      <div className="stage-player" inert={rotate}>
+    <section className="game-stage" aria-label={title}>
+      <div className="stage-player">
         <div className="stage-screen" ref={screen}>{children}</div>
           <div className="stage-toolbar" role="group" aria-label="แถบควบคุมเกม">
             {back}
@@ -105,22 +94,6 @@ export default function GameStage({
           </div>
         {gameId !== 'g-aquarium' && open && <CosmeticDialog key={gameId} gameId={gameId} title={title} memberId={memberId} room={room} onClose={() => showCosmetics(false)}/>}
       </div>
-      {rotate && (
-        <div className="stage-rotate" role="status">
-          <div><Smartphone /><RotateCw /></div>
-          <strong>
-            {mobileTier === 'desktop'
-              ? 'เกมนี้แนะนำหมุนจอนอน หรือเล่นบน PC เพื่อความคล่องตัว'
-              : 'แนะนำหมุนอุปกรณ์เป็นแนวนอนเพื่อพื้นที่เล่นกว้างขึ้น'}
-          </strong>
-          <div className="stage-rotate-actions">
-            <button type="button" className="stage-rotate-continue" onClick={() => setBypassRotate(true)}>
-              เล่นแนวตั้งต่อ
-            </button>
-            {fullscreen ? expand : back}
-          </div>
-        </div>
-      )}
     </section>
   );
 }

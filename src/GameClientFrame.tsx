@@ -49,7 +49,9 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const [attempt, setAttempt] = useState(0);
   const fitted = state.kind === 'standalone';
   const device = useDeviceContext();
-  const responsiveStage = fitted && device.formFactor === 'phone';
+  // Keep standalone games on the fixed 16:9 stage (1280×720 scaled) across all devices
+  // so mobile portrait displays the game immediately without rotate overlays.
+  const responsiveStage = false;
   const [sound, setSound] = useState<{ muted: boolean; volume: number } | null>(null);
   const [height, setHeight] = useState(280);
   const stageSize = useRef({ width: STAGE_WIDTH, height: STAGE_HEIGHT });
@@ -279,7 +281,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
 
   if (fitted) {
     return (
-      <GameStage gameId={state.gameId} runtime={state.game.runtime} device={device} responsive={responsiveStage} memberId={state.memberId} room={state.room}
+      <GameStage gameId={state.gameId} memberId={state.memberId} room={state.room}
         onOverlay={open => post({ type: 'cosmetic-overlay', open })} title={state.game.name} social={social} fullscreen={gameFullscreen}
         onFullscreen={active => onFullscreenChange?.(active)}
         onBack={() => ready ? post({ type: 'request-back' }) : onLeft()}

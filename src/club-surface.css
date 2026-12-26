@@ -596,7 +596,24 @@
     margin-left: auto;
   }
   .club-player:not(.is-game-fullscreen) .world-chat {
+    top: auto;
+    right: auto;
+    left: max(12px, env(safe-area-inset-left, 0px));
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+  .club-player:not(.is-game-fullscreen) .world-chat-panel {
+    width: min(375px, calc(100vw - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px))));
+    max-height: min(30rem, calc(100dvh - 136px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  }
+  .club-player:not(.is-game-fullscreen) .world-chat-feed {
+    width: min(300px, calc(100vw - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px))));
+  }
+  .club-player:has(.player-sidebar[data-mobile-open="true"]) .world-chat:not(:has(.world-chat-panel)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .club-player:has(.player-sidebar[data-mobile-open="true"]) .world-chat:not(:has(.world-chat-panel)) > * {
+    pointer-events: none;
   }
   .club-player:not(.is-game-fullscreen) .invite-toast-stack {
     bottom: calc(128px + env(safe-area-inset-bottom, 0px));
