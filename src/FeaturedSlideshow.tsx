@@ -10,6 +10,8 @@ type Props = {
   disabled?: boolean;
   onSelectGame: (game: Game) => void;
   onNavigatePage: (page: SlideshowPageTarget) => void;
+  onExternalLink?: (title: string, url: string) => void;
+  onStaticClick?: (title: string) => void;
 };
 
 const PAGE_CTA_LABELS: Record<SlideshowPageTarget, string> = {
@@ -41,6 +43,8 @@ export default function FeaturedSlideshow({
   disabled = false,
   onSelectGame,
   onNavigatePage,
+  onExternalLink,
+  onStaticClick,
 }: Props) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -222,6 +226,20 @@ export default function FeaturedSlideshow({
           );
 
           if (isExternalUrl && item.linkUrl) {
+            if (onExternalLink) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="gg-slideshow-slide is-interactive"
+                  tabIndex={isCurrent ? 0 : -1}
+                  aria-label={`${ctaLabel || 'ดูรายละเอียด'}: ${displayTitle}`}
+                  onClick={() => onExternalLink(displayTitle, item.linkUrl!)}
+                >
+                  {inner}
+                </button>
+              );
+            }
             return (
               <a
                 key={item.id}
@@ -248,6 +266,21 @@ export default function FeaturedSlideshow({
                 tabIndex={isCurrent ? 0 : -1}
                 aria-label={`${ctaLabel || 'เปิด'}: ${displayTitle}`}
                 onClick={() => activateSlide(slide)}
+              >
+                {inner}
+              </button>
+            );
+          }
+
+          if (onStaticClick) {
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="gg-slideshow-slide is-interactive"
+                tabIndex={isCurrent ? 0 : -1}
+                aria-label={displayTitle}
+                onClick={() => onStaticClick(displayTitle)}
               >
                 {inner}
               </button>

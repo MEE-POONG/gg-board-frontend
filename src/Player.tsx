@@ -123,6 +123,7 @@ function initialPlayIntents():{
   const nextGame=params.get('nextGame')?.trim()||'';
   const nextGameName=params.get('nextGameName')?.trim()||'';
   const authParam=params.get('auth');
+  const noticeParam=params.get('notice')?.trim().slice(0,220)||'';
 
   let pendingRoom:PendingRoomIntent|null=null;
   if(joinId){
@@ -152,8 +153,8 @@ function initialPlayIntents():{
       : 'ต้องสมัครสมาชิกหรือเข้าสู่ระบบก่อนเริ่มเล่นเกมที่เลือก';
     return {view:'auth',mode:authParam==='login'?'login':'register',notice,pendingGameId,pendingRoom};
   }
-  if(authParam==='register')return {view:'auth',mode:'register',notice:'',pendingGameId,pendingRoom};
-  if(authParam==='login')return {view:'auth',mode:'login',notice:'',pendingGameId,pendingRoom};
+  if(authParam==='register')return {view:'auth',mode:'register',notice:noticeParam,pendingGameId,pendingRoom};
+  if(authParam==='login')return {view:'auth',mode:'login',notice:noticeParam,pendingGameId,pendingRoom};
   if(params.get('ref'))return {view:'auth',mode:'register',notice:'',pendingGameId,pendingRoom};
   return {view:'hero',mode:'login',notice:'',pendingGameId,pendingRoom};
 }
@@ -344,7 +345,7 @@ export default function Player(){
     setPendingRoom(null);
     savePendingGameToStorage(null);
     savePendingRoomToStorage(null);
-    cleanPlayUrlParams(['auth','nextGame','nextGameName','join','watch']);
+    cleanPlayUrlParams(['auth','notice','nextGame','nextGameName','join','watch']);
     setToast(current=>current?.error?null:current);
     window.scrollTo({top:0,behavior:'auto'});
   },[]);
@@ -1109,7 +1110,7 @@ export default function Player(){
       return <LogoSource value={logo}>{effects}<HeroLanding
         catalog={catalog}
         highlights={highlights}
-        onOpenAuth={mode=>openGuestAuth(mode)}
+        onOpenAuth={(mode,notice)=>openGuestAuth(mode,notice||'')}
         onSelectGame={game=>{
           savePendingGameToStorage(game.id);
           setPendingGameId(game.id);

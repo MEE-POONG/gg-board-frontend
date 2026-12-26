@@ -33,8 +33,13 @@ export default function HomeLandingClient({
     router.push('/play');
   };
 
-  const handleOpenAuth = (mode: 'login' | 'register') => {
-    router.push(`/play?auth=${mode}`);
+  const handleOpenAuth = (mode: 'login' | 'register', gateNotice?: string) => {
+    const params = new URLSearchParams();
+    params.set('auth', mode);
+    if (gateNotice) {
+      params.set('notice', gateNotice);
+    }
+    router.push(`/play?${params.toString()}`);
   };
 
   const handleSelectGame = (game: { id: string; name: string }) => {
