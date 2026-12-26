@@ -22,7 +22,7 @@ export type DeviceProbe = {
   lastPointerType?: 'touch' | 'mouse' | 'pen' | null;
 };
 
-const PHONE_SHORT_EDGE_MAX = 520;
+const PHONE_SHORT_EDGE_MAX = 600;
 const MOBILE_UA_RE = /Android.+Mobile|iPhone|iPod|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i;
 
 export function classifyDevice(probe: DeviceProbe): DeviceContext {
@@ -32,10 +32,13 @@ export function classifyDevice(probe: DeviceProbe): DeviceContext {
   const orientation: ViewportOrientation = hostHeight > hostWidth ? 'portrait' : 'landscape';
 
   const isTouchPrimary = probe.coarsePrimary && probe.noHover;
-  const isQuirkyMobileWebView = Boolean(probe.mobileUA) && probe.maxTouchPoints > 0 && shortEdge > 0 && shortEdge <= PHONE_SHORT_EDGE_MAX;
+  const isPhoneTouch =
+    shortEdge > 0 &&
+    shortEdge <= PHONE_SHORT_EDGE_MAX &&
+    (probe.coarsePrimary || Boolean(probe.mobileUA));
 
   let formFactor: DeviceFormFactor = 'desktop';
-  if ((isTouchPrimary || isQuirkyMobileWebView) && shortEdge > 0 && shortEdge <= PHONE_SHORT_EDGE_MAX) {
+  if (isPhoneTouch) {
     formFactor = 'phone';
   } else if (isTouchPrimary && shortEdge > PHONE_SHORT_EDGE_MAX) {
     formFactor = 'tablet';
@@ -47,7 +50,7 @@ export function classifyDevice(probe: DeviceProbe): DeviceContext {
   } else if (probe.lastPointerType === 'mouse') {
     input = 'mouse';
   } else {
-    input = isTouchPrimary || isQuirkyMobileWebView ? 'touch' : 'mouse';
+    input = isTouchPrimary || isPhoneTouch ? 'touch' : 'mouse';
   }
 
   return { formFactor, input, orientation, hostWidth, hostHeight };
@@ -116,20 +119,36 @@ export function useDeviceContext(): DeviceContext {
       }
     };
 
+    let syncTimer: number | null = null;
+    const syncDelayed = () => {
+      sync();
+      if (syncTimer !== null) window.clearTimeout(syncTimer);
+      syncTimer = window.setTimeout(() => {
+        syncTimer = null;
+        sync();
+      }, 120);
+    };
+
     sync();
     const mqCoarse = window.matchMedia?.('(pointer: coarse)');
     const mqHover = window.matchMedia?.('(hover: none)');
+    const screenOrient = window.screen?.orientation;
     window.addEventListener('resize', sync);
-    window.addEventListener('orientationchange', sync);
+    window.addEventListener('orientationchange', syncDelayed);
     window.visualViewport?.addEventListener('resize', sync);
+    document.addEventListener('fullscreenchange', syncDelayed);
+    screenOrient?.addEventListener?.('change', syncDelayed);
     window.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
     mqCoarse?.addEventListener?.('change', sync);
     mqHover?.addEventListener?.('change', sync);
 
     return () => {
+      if (syncTimer !== null) window.clearTimeout(syncTimer);
       window.removeEventListener('resize', sync);
-      window.removeEventListener('orientationchange', sync);
+      window.removeEventListener('orientationchange', syncDelayed);
       window.visualViewport?.removeEventListener('resize', sync);
+      document.removeEventListener('fullscreenchange', syncDelayed);
+      screenOrient?.removeEventListener?.('change', syncDelayed);
       window.removeEventListener('pointerdown', onPointerDown, true);
       mqCoarse?.removeEventListener?.('change', sync);
       mqHover?.removeEventListener?.('change', sync);

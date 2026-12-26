@@ -160,7 +160,9 @@ function initialPlayIntents():{
   return {view:'hero',mode:'login',notice:'',pendingGameId,pendingRoom};
 }
 export default function Player(){
-  useDeviceContext();
+  const device=useDeviceContext();
+  const deviceRef=useRef(device);
+  deviceRef.current=device;
   const sandbox=process.env.NEXT_PUBLIC_GG_LOCAL_PAYMENT_SANDBOX==='1' && ['127.0.0.1','localhost'].includes(location.hostname);
   const [walletRequested]=useState(()=>{
     const params=new URLSearchParams(location.search);
@@ -819,9 +821,36 @@ export default function Player(){
     backHandlerRef.current=fn;
   },[]);
   const forestOpen=tab==='games' && (room?.gameId??watching?.gameId??openGameId)==='g-forest';
+  const lockLandscapeOnPhone=useCallback(()=>{
+    if(deviceRef.current.formFactor!=='phone')return;
+    const setMode=(mode:'pending'|'native'|'css')=>{
+      document.documentElement.dataset.fsRotate=mode;
+    };
+    try {
+      const orient=window.screen?.orientation as (ScreenOrientation & { lock?: (mode:string)=>Promise<void> }) | undefined;
+      if(typeof orient?.lock==='function'){
+        setMode('pending');
+        void orient.lock('landscape').then(()=>{
+          setMode('native');
+        }).catch(()=>{
+          setMode('css');
+        });
+        return;
+      }
+    }catch{}
+    setMode('css');
+  },[]);
+  const unlockPhoneOrientation=useCallback(()=>{
+    delete document.documentElement.dataset.fsRotate;
+    try {
+      const orient=window.screen?.orientation as (ScreenOrientation & { unlock?: ()=>void }) | undefined;
+      if(typeof orient?.unlock==='function')orient.unlock();
+    }catch{}
+  },[]);
   const handleGameFullscreenChange=useCallback((active:boolean)=>{
     if(!active){
       setGameFullscreen(false);
+      unlockPhoneOrientation();
       if(appEl && document.fullscreenElement===appEl)void document.exitFullscreen().catch(()=>{});
       return;
     }
@@ -830,18 +859,38 @@ export default function Player(){
     const failed=()=>{
       if(forestOpen)setToast({message:'เปิดเต็มหน้าจอไม่ได้ กรุณาตรวจสิทธิ์เต็มหน้าจอของเบราว์เซอร์',error:true});
     };
-    if(!appEl || !appEl.requestFullscreen || !document.fullscreenEnabled){failed();return;}
-    if(document.fullscreenElement!==appEl)void appEl.requestFullscreen({navigationUI:'hide'}).catch(failed);
-  },[appEl,forestOpen]);
+    if(!appEl || !appEl.requestFullscreen || !document.fullscreenEnabled){
+      if(deviceRef.current.formFactor==='phone')document.documentElement.dataset.fsRotate='css';
+      failed();
+      return;
+    }
+    if(document.fullscreenElement===appEl){
+      lockLandscapeOnPhone();
+      return;
+    }
+    if(deviceRef.current.formFactor==='phone')document.documentElement.dataset.fsRotate='pending';
+    void appEl.requestFullscreen({navigationUI:'hide'}).then(()=>{
+      lockLandscapeOnPhone();
+    }).catch(()=>{
+      if(deviceRef.current.formFactor==='phone')document.documentElement.dataset.fsRotate='css';
+      failed();
+    });
+  },[appEl,forestOpen,lockLandscapeOnPhone,unlockPhoneOrientation]);
 
   useEffect(()=>{
     const onFsChange=()=>{
-      if(!document.fullscreenElement)setGameFullscreen(false);
-      else if(forestOpen && document.fullscreenElement===appEl)setGameFullscreen(true);
+      if(!document.fullscreenElement){
+        setGameFullscreen(false);
+        unlockPhoneOrientation();
+      }else if(document.fullscreenElement===appEl){
+        lockLandscapeOnPhone();
+        if(forestOpen)setGameFullscreen(true);
+      }
     };
     const onKeyDown=(event:KeyboardEvent)=>{
       if(!forestOpen&&event.key==='Escape'&&gameFullscreen&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){
         setGameFullscreen(false);
+        unlockPhoneOrientation();
       }
     };
     document.addEventListener('fullscreenchange',onFsChange);
@@ -850,7 +899,7 @@ export default function Player(){
       document.removeEventListener('fullscreenchange',onFsChange);
       window.removeEventListener('keydown',onKeyDown);
     };
-  },[gameFullscreen,forestOpen,appEl]);
+  },[gameFullscreen,forestOpen,appEl,lockLandscapeOnPhone,unlockPhoneOrientation]);
 
   useEffect(()=>{
     if(gameFullscreen&&(tab!=='games'||(!openGameId&&!room&&!watching))){

@@ -54,6 +54,7 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
   const responsiveStage = false;
   const [sound, setSound] = useState<{ muted: boolean; volume: number } | null>(null);
   const [height, setHeight] = useState(280);
+  const [frameSize, setFrameSize] = useState({ width: STAGE_WIDTH, height: STAGE_HEIGHT });
   const stageSize = useRef({ width: STAGE_WIDTH, height: STAGE_HEIGHT });
   const lastPostedJson = useRef<string>('');
   const activeRoomId = state.kind === 'room' ? state.room.id : state.kind === 'standalone' ? (state.room?.id ?? null) : null;
@@ -85,8 +86,8 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
     if (fitted) {
       post({
         type: 'viewport',
-        width: responsiveStage ? Math.round(stageSize.current.width) : STAGE_WIDTH,
-        height: responsiveStage ? Math.round(stageSize.current.height) : STAGE_HEIGHT,
+        width: Math.round(stageSize.current.width),
+        height: Math.round(stageSize.current.height),
         fixedStage: true,
         responsiveStage,
         device,
@@ -97,6 +98,11 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
     const vh = Math.round(window.visualViewport?.height || window.innerHeight);
     if (width > 0 && vh > 0) post({ type: 'viewport', width, height: vh, device }, target);
   }, [fitted, responsiveStage, device]);
+
+  const handleFrameSizeChange = useCallback((width: number, height: number) => {
+    if (!width || !height) return;
+    setFrameSize(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }, []);
 
   const resizeStage = useCallback((width: number, height: number) => {
     if (!width || !height) return;
@@ -274,19 +280,19 @@ export default function GameClientFrame({ url, state, socket, send, onLeft, onRe
       title={state.kind === 'room' ? state.room.gameName : state.kind === 'standalone' ? state.game.name : 'สร้างห้องเล่น'}
       allow="fullscreen; autoplay"
       className={`game-client-frame${ready ? '' : ' game-client-pending'}`}
-      style={fitted ? (responsiveStage ? undefined : { width: STAGE_WIDTH, height: STAGE_HEIGHT }) : modal ? undefined : { height }}
+      style={fitted ? (responsiveStage ? undefined : { width: frameSize.width, height: frameSize.height }) : modal ? undefined : { height }}
       onError={() => setFailed(true)}
     />}
   </>;
 
   if (fitted) {
     return (
-      <GameStage gameId={state.gameId} memberId={state.memberId} room={state.room}
+      <GameStage gameId={state.gameId} device={device} memberId={state.memberId} room={state.room}
         onOverlay={open => post({ type: 'cosmetic-overlay', open })} title={state.game.name} social={social} fullscreen={gameFullscreen}
         onFullscreen={active => onFullscreenChange?.(active)}
         onBack={() => ready ? post({ type: 'request-back' }) : onLeft()}
         sound={sound} onVolume={volume => post({ type: 'master-volume', volume })}
-        onResize={resizeStage} pending={!ready || failed}>
+        onResize={resizeStage} onFrameSizeChange={handleFrameSizeChange} pending={!ready || failed}>
         {frame}
       </GameStage>
     );
