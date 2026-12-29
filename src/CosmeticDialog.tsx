@@ -25,9 +25,9 @@ const styles: Record<string, [string, string, string]> = {
 function Preview({slot, choice}: {slot: string; choice: Choice}) {
   const uid = useId().replace(/:/g, '');
   const [light,dark,ink] = styles[choice.id] ?? styles.classic;
-  const [broken,setBroken] = useState(false);
-  if (choice.preview && /^\/(?!\/)/.test(choice.preview) && !broken)
-    return <img className="look-art" src={choice.preview} alt="" onError={()=>setBroken(true)}/>;
+  const [broken,setBroken] = useState<string>();
+  if (choice.preview && /^\/(?!\/)/.test(choice.preview) && broken !== choice.preview)
+    return <img className="look-art" src={choice.preview} alt="" onError={()=>setBroken(choice.preview)}/>;
   const Icon = ({victory:Trophy, deck:Layers, chess:Crown, makruk:Crown, caps:Disc, kill:Skull,
     axe:Axe, bow:Crosshair, arrow:MoveUpRight, rod:Fish, torch:Flame, armor:Shield, outfit:Shirt, cloak:Shirt,
     squares:Grid2X2, grid:Grid2X2, token:MapPin, disc:Disc, dart:Target, move:Footprints, capture:Swords} as Record<string, typeof Trophy>)[slot] ?? Sparkles;
