@@ -169,13 +169,13 @@
 .game-stage :is(.stage-toolbar > button,summary):hover { background: #8a91aa24; }
 .game-stage :is(.stage-toolbar > button,summary,.stage-recovery) svg { width: 17px; height: 17px; }
 .game-stage .stage-toolbar :is(.stage-expand, .stage-back), .game-stage .stage-recovery button {
-  background: #086348;
+  background: var(--club-action, var(--primary));
   color: white;
   min-width: 36px;
   padding-inline: 9px;
 }
-.game-stage .stage-toolbar :is(.stage-expand, .stage-back):hover { background: #087b58; }
-.stage-toolbar input { width: clamp(55px, 9cqw, 104px); margin: 0 10px 0 0; accent-color: #11996b; }
+.game-stage .stage-toolbar :is(.stage-expand, .stage-back):hover { background: var(--club-action-hover, var(--primary-dark)); }
+.stage-toolbar input { width: clamp(55px, 9cqw, 104px); margin: 0 10px 0 0; accent-color: var(--club-action, var(--primary)); }
 .stage-recovery { position: absolute; right: 8px; top: 8px; }
 .stage-social summary::-webkit-details-marker { display: none; }
 .stage-social .room-social-strip {
@@ -225,8 +225,8 @@
   border-radius: 0;
   color: #f1f5f9;
 }
-.game-stage .stage-toolbar .stage-cosmetics { background: #15977916; }
-.game-stage .stage-toolbar .stage-cosmetics:hover { background: #15977932; }
+.game-stage .stage-toolbar .stage-cosmetics { background: color-mix(in srgb, var(--club-action, var(--primary)) 14%, transparent); }
+.game-stage .stage-toolbar .stage-cosmetics:hover { background: color-mix(in srgb, var(--club-action, var(--primary)) 26%, transparent); }
 .stage-toolbar .stage-social { margin-right: auto; min-width: 0; }
 .stage-toolbar .stage-social summary { max-width: 100%; padding-inline: 0 6px; }
 .stage-toolbar .stage-social .stage-title { display: block; text-align: left; }
@@ -258,7 +258,7 @@
   display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 7px; border-radius: 10px;
 }
 .cosmetic-dialog button:enabled:hover { background: #8a91aa18; }
-.cosmetic-dialog button:focus-visible { outline: 2px solid #12a882; outline-offset: 1px; }
+.cosmetic-dialog button:focus-visible { outline: 2px solid var(--club-action, var(--primary)); outline-offset: 1px; }
 .cosmetic-scroll { padding: 16px 22px; overflow: auto; overscroll-behavior: contain; }
 .cosmetic-scroll section + section { margin-top: 18px; }
 .cosmetic-options { display: grid; gap: 6px; }
@@ -267,10 +267,10 @@
   justify-content: flex-start; font-size: .9rem; text-align: left;
 }
 .cosmetic-options button:disabled { opacity: 1; cursor: default; }
-.cosmetic-options [data-active=true] { border-color: #1eaf8a99; background: #10b98110; }
+.cosmetic-options [data-active=true] { border-color: color-mix(in srgb, var(--club-action, var(--primary)) 60%, transparent); background: color-mix(in srgb, var(--club-action, var(--primary)) 10%, transparent); }
 .cosmetic-options [data-pending=true] { border-color: #e5a337; background: #e5a33714; }
 .cosmetic-options small { margin-left: auto; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-.cosmetic-options small svg { color: #18ac86; }
+.cosmetic-options small svg { color: var(--club-action, var(--primary)); }
 .cosmetic-options [data-pending=true] svg { color: #da971d; }
 .cosmetic-dialog footer { border-top: 1px solid var(--line); font-size: .84rem; padding-block: 12px; }
 @media (max-height: 480px) {
@@ -282,10 +282,10 @@
 .cosmetic-dialog.is-catalog { width:min(764px,94vw); }
 .cosmetic-dialog .game-picker-modal { padding:16px 20px; overflow:hidden; }
 .cosmetic-dialog .game-picker-card { padding:0; border:1.5px solid var(--line); background:var(--surface-soft); align-items:stretch; }
-.cosmetic-dialog .game-picker-card.is-selected { border-color:#1eaf8a; box-shadow:0 0 0 2px #1eaf8a44; }
+.cosmetic-dialog .game-picker-card.is-selected { border-color: var(--club-action, var(--primary)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--club-action, var(--primary)) 28%, transparent); }
 .cosmetic-dialog .game-picker-thumb { display:grid; place-items:center; color:#b7ecdf; background:radial-gradient(ellipse at 50% 36%,#2e4962,#0f1829); aspect-ratio:1.4; }
 .cosmetic-dialog .game-picker-thumb .look-art { width:54%; height:auto; max-height:90%; object-fit:contain; filter:drop-shadow(0 5px 6px #070b1699); }
-.cosmetic-dialog .game-picker-badge.is-selected { background:#086d59; color:white; }
+.cosmetic-dialog .game-picker-badge.is-selected { background: var(--club-action, var(--primary)); color:white; }
 .cosmetic-dialog .game-picker-info strong { white-space:normal; }
 .cosmetic-options .look-art { width:32px; height:32px; flex:none; object-fit:contain; }
 .cosmetic-options em { display:block; color:#d89c37; font-size:.8rem; font-style:normal; }
