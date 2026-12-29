@@ -15,7 +15,7 @@
 .shop-card-info > span:not(.coin) { font-size: .83rem; }
 .shop-art { aspect-ratio: 8 / 5; overflow: hidden; border-radius: .6rem; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--item-color) 24%, #15192f), #15192f); }
 .shop-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.shop-preview { width: 100%; height: 214px; border: 0; border-radius: .8rem; background: #15192f; }
+.shop-preview { width: 100%; height: 230px; border: 0; border-radius: .8rem; background: #15192f; }
 .shop-actions { justify-content: space-between; margin-top: 1rem; }
 .player-shop dialog.centered-modal:not(:has(.game-picker-modal)) { height: fit-content; max-height: calc(100dvh - 32px); }
 .player-shop dialog.centered-modal .drawer-body { min-height: 0; }
