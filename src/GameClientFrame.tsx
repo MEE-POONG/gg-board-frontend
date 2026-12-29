@@ -13,7 +13,7 @@ const roomActions = new Set([
   'chat:send',
   'game:action', 'game:refresh', 'game:resign',
   'room:close', 'room:set-friend-join', 'room:kick', 'room:leave', 'room:pause', 'room:pick-order',
-  'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
+  'room:bot', 'room:promote', 'room:ready', 'room:rematch', 'room:reopen', 'room:reset',
   'room:set-game', 'room:set-password', 'room:set-role', 'room:set-rules',
   'room:set-spectators', 'room:set-wager', 'room:shuffle-board', 'room:start',
 ]);

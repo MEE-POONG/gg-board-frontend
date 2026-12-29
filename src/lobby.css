@@ -394,6 +394,17 @@ dialog.centered-modal:has(> .drawer-body > .game-picker-modal) {
   align-items: center;
   gap: 7px;
 }
+.waiting-add-bot, .waiting-bot-note { margin-bottom: 12px; }
+.waiting-bot-note { display: block; color: var(--muted); line-height: 1.6; }
+.waiting-bot-slot > span, .waiting-bot-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.waiting-bot-actions { justify-content: flex-end; }
+.waiting-bot-actions select { width: auto; min-width: 100px; min-height: 40px; padding: 6px 25px 6px 12px; }
+.waiting-bot-actions button { min-width: 40px; min-height: 40px; }
+.waiting-player-panel:has(.waiting-add-bot, .waiting-bot-slot) .waiting-player-heading { flex-wrap: wrap; }
 .waiting-heading-actions {
   display: flex;
   align-items: center;

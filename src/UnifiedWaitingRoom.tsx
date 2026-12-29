@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import {
-  ArrowLeftRight,
+  ArrowLeftRight, Bot, XCircle,
   Check,
   Coins,
   Copy,
@@ -147,6 +147,7 @@ export default function UnifiedWaitingRoom({
   const spectatorCount = room.spectatorCount ?? 0;
   const hostInSpectators = Boolean(room.hostInSpectators);
   const onlinePlayers = room.players.filter(p => p.online).length;
+  const onlineHumans = room.players.filter(p => p.online && !p.botLevel).length;
   const missing = hasGame ? Math.max(0, room.minPlayers - onlinePlayers) : 0;
   const readyIds = room.ready || [];
   const requireReady = Boolean(hasGame && !solo && room.requireReady);
@@ -229,8 +230,8 @@ export default function UnifiedWaitingRoom({
         <button
           type="button"
           className="button secondary small"
-          title={onlinePlayers <= 1 ? needsPlayer : undefined}
-          disabled={busy || !connected || onlinePlayers <= 1}
+          title={onlineHumans <= 1 ? needsPlayer : undefined}
+          disabled={busy || !connected || onlineHumans <= 1}
           onClick={() => void send('room:set-role', { role: 'spectator' })}
         >
           <Eye size={14} />
@@ -543,8 +544,31 @@ export default function UnifiedWaitingRoom({
             </div>
           </div>
 
+          {isHost && room.botAvailable && !solo && room.players.length<room.maxPlayers && (
+            <button type="button" className="button secondary waiting-add-bot" disabled={busy||!connected||!!room.coinWager}
+              onClick={()=>void send('room:bot',{level:'normal'})}>
+              <Bot size={17}/> {room.coinWager?'ปิดเดิมพันก่อนเพิ่มบอท':'เพิ่มบอท'}
+            </button>
+          )}
+          {room.players.some(p=>p.botLevel)&&<small className="waiting-bot-note">{room.players.filter(p=>!p.botLevel).length===1?'ฝึกกับบอท · ไม่นับอันดับและรางวัล':'นับผลการแข่งขันตามปกติ · ปิดเดิมพัน'}</small>}
           <div className="waiting-player-slots">
             {room.players.map((player, index) => {
+              if(player.botLevel)return (
+                <div key={player.id} className="waiting-player-slot occupied waiting-bot-slot">
+                  <span>
+                    <Bot size={21}/><strong>{isHost?player.name.split(' · ')[0]:player.name}</strong>
+                  </span>
+                  <div className="waiting-bot-actions">
+                    {isHost&&room.runtime!=='snakes'&&<select aria-label={'ระดับ '+player.name}
+                      disabled={busy||!connected} value={player.botLevel}
+                      onChange={e=>void send('room:bot',{id:player.id,level:e.target.value})}>
+                      <option value="easy">มือใหม่</option><option value="normal">ปกติ</option><option value="hard">เซียน</option>
+                    </select>}
+                    {isHost&&<button type="button" className="icon-button kick-button" aria-label={'นำ '+player.name+' ออก'}
+                      disabled={busy||!connected} onClick={()=>void send('room:bot',{id:player.id,remove:true})}><XCircle size={16}/></button>}
+                  </div>
+                </div>
+              );
               const isPlayerHost = player.id === room.hostId;
               const isReady = readyIds.includes(player.id);
               const mySlot = player.id === memberId;
@@ -600,8 +624,8 @@ export default function UnifiedWaitingRoom({
                         type="button"
                         className="icon-button kick-button"
                         aria-label={`เตะ ${player.name} ออกจากห้อง`}
-                        title={player.online && onlinePlayers <= 1 ? needsPlayer : `เชิญ ${player.name} ออกจากห้อง`}
-                        disabled={busy || !connected || (player.online && onlinePlayers <= 1)}
+                        title={player.online && onlineHumans <= 1 ? needsPlayer : `เชิญ ${player.name} ออกจากห้อง`}
+                        disabled={busy || !connected || (player.online && onlineHumans <= 1)}
                         onClick={() => void send('room:kick', { memberId: player.id })}
                       >
                         <UserX size={16} />

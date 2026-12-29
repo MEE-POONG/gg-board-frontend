@@ -491,6 +491,23 @@ html:has(.play-stage.is-active){overflow:hidden}
 .result-draw{background:#eef0f4;color:#525a6b}
 .result-solo{background:var(--pale,#ebeeff);color:var(--green,#3f51e5)}
 .result-unfinished{background:#fff4dc;color:#8a5b09}
+.practice-caption { padding:12px 20px; color:var(--muted); font-size:.82rem; }
+.practice-history :is(td,th):nth-child(4) { display:none; }
+@media (max-width:650px) {
+  .history-view .table-scroll.practice-history > table, .practice-history tbody { display:block; width:100%; min-width:0; }
+  .practice-history thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .practice-history tbody tr {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:10px;
+    padding:16px 18px;
+    align-items:center;
+    border-top:1px solid var(--line);
+  }
+  .practice-history tbody tr td { padding:0; border:0; white-space:normal; overflow-wrap:anywhere; }
+  .practice-history td:nth-child(3) { grid-column:2; grid-row:1; justify-self:end; }
+  .practice-history td:nth-child(5) { grid-column:2; grid-row:2; }
+}
 .history-score{display:flex;flex-direction:column}
 .history-score strong{font-size:1rem}
 .detail-scores{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px;width:100%}

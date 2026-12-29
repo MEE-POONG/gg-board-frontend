@@ -9,7 +9,7 @@ import { RESULT_LABEL, STATUS, VARIANT_LABELS, resultOf, scoreUnitFor, type Hist
 /** Play history page: every match, split by result (win / loss / draw / unfinished) and filtered by game. */
 export default function MatchHistory({ games, matches, memberId, initialGameId, onOpenProfile }: { games: Game[]; matches: MatchRecord[]; memberId?: string | null; initialGameId?: string; onOpenProfile?: (memberId: string) => void }) {
   const [historyGame, setHistoryGame] = useState<string>(initialGameId || 'all');
-  const [historyTab, setHistoryTab] = useState<HistoryTab>('all');
+  const [historyTab, setHistoryTab] = useState<HistoryTab|'practice'>('all');
   const [detail, setDetail] = useState<MatchRecord | null>(null);
   useEffect(() => { if (initialGameId) setHistoryGame(initialGameId); }, [initialGameId]);
 
@@ -18,14 +18,17 @@ export default function MatchHistory({ games, matches, memberId, initialGameId, 
     return true;
   });
   const counts = gameMatches.reduce<Record<string, number>>((acc, m) => {
+    if(m.record?.practice){acc.practice=(acc.practice||0)+1;return acc;}
     const kind = resultOf(m, memberId);
     acc[kind] = (acc[kind] || 0) + 1;
     return acc;
   }, {});
-  const tabs: HistoryTab[] = memberId
+  const tabs: (HistoryTab|'practice')[] = memberId
     ? (['all', 'win', 'loss', 'draw', 'solo', 'unfinished'] as HistoryTab[]).filter(tab => tab === 'all' || tab === 'win' || tab === 'loss' || counts[tab])
     : (['all', 'unfinished'] as HistoryTab[]);
-  const history = historyTab === 'all' ? gameMatches : gameMatches.filter(m => resultOf(m, memberId) === historyTab);
+  if(memberId)tabs.push('practice');
+  const history = gameMatches.filter(m=>historyTab==='practice'?m.record?.practice:
+    historyTab==='all'||(!m.record?.practice&&resultOf(m,memberId)===historyTab));
   const playedGames = games.filter(g => matches.some(m => m.game_id === g.id));
 
   function download(match: MatchRecord) {
@@ -67,14 +70,15 @@ export default function MatchHistory({ games, matches, memberId, initialGameId, 
             const count = tab === 'all' ? gameMatches.length : counts[tab] || 0;
             return (
               <button key={tab} type="button" className={`history-tab tab-${tab} ${historyTab === tab ? 'selected' : ''}`} aria-pressed={historyTab === tab} onClick={() => setHistoryTab(tab)}>
-                {tab === 'all' ? 'ทั้งหมด' : RESULT_LABEL[tab]}
+                {tab === 'all' ? 'ทั้งหมด' : tab==='practice'?'ฝึกกับบอท':RESULT_LABEL[tab]}
                 <span>{count}</span>
               </button>
             );
           })}
         </nav>
+        {historyTab==='practice' && <p className="practice-caption">รอบฝึกไม่นับคะแนนแข่งขัน อันดับ หรือรางวัล</p>}
         {history.length ? (
-          <div className="table-scroll">
+          <div className={historyTab==='practice'?'table-scroll practice-history':'table-scroll'}>
             <table>
               <thead>
                 <tr>
@@ -100,12 +104,13 @@ export default function MatchHistory({ games, matches, memberId, initialGameId, 
                           {recVariant && VARIANT_LABELS[recVariant] ? ` · ${VARIANT_LABELS[recVariant]}` : ''}
                         </strong>
                         <small>{date(match.started)}</small>
+                        {match.record?.practice && historyTab!=='practice' && <Badge>ฝึกกับบอท</Badge>}
                       </td>
                       <td>
                         {match.participants.map((p, idx) => (
                           <span key={p.id}>
                             {idx > 0 ? ' vs ' : ''}
-                            {onOpenProfile && p.id !== memberId ? (
+                            {onOpenProfile && !p.botLevel && p.id !== memberId ? (
                               <button type="button" className="player-inline-link" onClick={() => onOpenProfile(p.id)}>
                                 {p.name}
                               </button>
@@ -150,7 +155,7 @@ export default function MatchHistory({ games, matches, memberId, initialGameId, 
           </div>
         ) : (
           <Empty
-            title={historyTab === 'all' ? 'ยังไม่มีประวัติ' : `ยังไม่มีเกมที่${RESULT_LABEL[historyTab as ResultKind]}`}
+            title={historyTab==='practice'?'ยังไม่มีประวัติฝึกกับบอท':historyTab === 'all' ? 'ยังไม่มีประวัติ' : `ยังไม่มีเกมที่${RESULT_LABEL[historyTab as ResultKind]}`}
             description="เมื่อเล่นจริง ระบบจะบันทึกผู้เล่น ผล และคะแนนไว้ที่นี่"
           />
         )}
